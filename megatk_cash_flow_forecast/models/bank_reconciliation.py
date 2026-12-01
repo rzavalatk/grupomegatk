@@ -18,7 +18,7 @@ class CashflowBankReconciliationSnapshot(models.Model):
         index=True,
     )
     company_id = fields.Many2one(
-        "res.company", required=True, index=True, check_company=True,
+        "res.company", required=True, index=True,
     )
     company_currency_id = fields.Many2one(
         "res.currency", related="company_id.currency_id", store=True,
@@ -103,7 +103,8 @@ class CashflowBankReconciliationSnapshot(models.Model):
         return max(0.0, 100.0 - (abs(real_balance - accounting_balance) / base * 100.0))
 
     @api.model
-    def action_capture_current_company(self):
+    def action_capture_current_company(self, _record_ids=None):
+        # A list-view object button passes record IDs, even when the list is empty.
         plan = self.env["cashflow.plan"].search([
             ("company_id", "=", self.env.company.id),
         ], limit=1)
