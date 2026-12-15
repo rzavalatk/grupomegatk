@@ -23,6 +23,6 @@ Required contract:
 
 ## Validation and deployment
 
-The GitHub workflow runs eight integration tests on Odoo 18 / PostgreSQL in a disposable synthetic database: exact state/company scope, permission denial, atomic mixed selection, retries, restoration, metadata integrity, blocked business edits and sudo denial. Local syntax/XML checks do not replace those ORM tests.
+The GitHub workflow runs nine integration tests on Odoo 18 / PostgreSQL in a disposable synthetic database: exact state/company scope, permission denial, atomic mixed selection, retries, restoration, metadata integrity, blocked business edits, sudo denial and forged context defaults. Local syntax/XML checks do not replace those ORM tests.
 
 Deploy to an Odoo.sh staging clone first; install and verify as the authorized administrator, including existing SAR and commercial addons. Take a production database/filestore backup before production installation. Do not create real invoices, consume fiscal sequences or archive customer quotations merely to test. Finish the local MCP edit and verify the tool in Noely's own Codex session before reporting end-to-end availability.
