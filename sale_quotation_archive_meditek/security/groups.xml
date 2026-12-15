@@ -1,0 +1,6 @@
+<odoo>
+  <record id="group_quotation_archiver" model="res.groups">
+    <field name="name">MEDITEK: archivar y restaurar cotizaciones</field>
+    <field name="comment">Archiva o restaura cotizaciones sin facturas ni entregas, en borrador o enviadas, de MEDITEK (9). Requiere los permisos de Ventas existentes. No concede ACLs ni grupos administrativos.</field>
+  </record>
+</odoo>
