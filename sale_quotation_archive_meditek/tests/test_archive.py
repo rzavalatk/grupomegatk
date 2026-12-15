@@ -98,3 +98,12 @@ class TestQuotationArchive(TransactionCase):
     def test_no_superuser_bypass(self):
         with self.assertRaises(AccessError):
             self.as_reader(self.quote()).sudo().action_archive()
+
+    def test_rpc_context_cannot_create_hidden_or_forged_history(self):
+        order = self.env['sale.order'].with_company(self.company9).with_context(
+            default_active=False, default_quotation_archive_uid=self.reader.id,
+            default_quotation_archive_date='2020-01-01 00:00:00',
+        ).create({'partner_id': self.partner.id})
+        self.assertTrue(order.active)
+        self.assertFalse(order.quotation_archive_uid)
+        self.assertFalse(order.quotation_archive_date)
