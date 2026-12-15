@@ -10,7 +10,8 @@ class TestQuotationArchive(TransactionCase):
         super().setUpClass()
         # This suite runs ONLY in a disposable CI database with synthetic records.
         while not cls.env['res.company'].browse(9).exists():
-            cls.env['res.company'].create({'name': 'Synthetic archive company'})
+            number = cls.env['res.company'].search_count([]) + 1
+            cls.env['res.company'].create({'name': 'Synthetic archive company %s' % number})
         cls.company9 = cls.env['res.company'].browse(9)
         cls.company8 = cls.env['res.company'].browse(8)
         cls.reader = new_test_user(cls.env, login='synthetic_archive_operator',
