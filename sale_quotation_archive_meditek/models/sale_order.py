@@ -29,10 +29,19 @@ class SaleOrder(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        safe_values = []
         for vals in vals_list:
             if vals.get('active', True) is not True or PROTECTED_METADATA.intersection(vals):
                 raise AccessError(_('Las cotizaciones se crean activas; el archivado y su autor se registran mediante la acción autorizada.'))
-        return super().create(vals_list)
+            # Explicit server defaults also neutralize forged default_* RPC context.
+            safe_values.append(dict(vals, active=True, quotation_archive_uid=False,
+                                    quotation_archive_date=False))
+        return super().create(safe_values)
+
+    def _lock_archive_rows(self):
+        if self:
+            self.env.cr.execute('SELECT id FROM sale_order WHERE id IN %s ORDER BY id FOR UPDATE', (tuple(self.ids),))
+            self.invalidate_recordset(['active', 'state', 'company_id', 'invoice_ids'])
 
     def write(self, vals):
         if PROTECTED_METADATA.intersection(vals):
@@ -44,8 +53,7 @@ class SaleOrder(models.Model):
             self._check_archive_scope()
             if not self:
                 return True
-            self.env.cr.execute('SELECT id FROM sale_order WHERE id IN %s ORDER BY id FOR UPDATE', (tuple(self.ids),))
-            self.invalidate_recordset()
+            self._lock_archive_rows()
             self._check_archive_scope()
             changed = self.filtered(lambda order: order.active != vals['active'])
             if not changed:
@@ -56,6 +64,10 @@ class SaleOrder(models.Model):
                                quotation_archive_date=fields.Datetime.now())
             # Preserve all native/custom write hooks and native tracking; never sudo.
             return super(SaleOrder, changed).write(changes)
+        # Serialize business edits as well: a confirmation waiting behind an
+        # archive must re-check active after it acquires the same row lock.
+        self.check_access('write')
+        self._lock_archive_rows()
         if any(not order.active for order in self):
             raise UserError(_('Restaure la cotización antes de modificarla o confirmarla.'))
         return super().write(vals)
@@ -74,6 +86,8 @@ class SaleOrder(models.Model):
         return self.write({'active': not self[0].active}) if self else True
 
     def unlink(self):
+        self.check_access('unlink')
+        self._lock_archive_rows()
         if any(not order.active for order in self):
             raise UserError(_('Una cotización archivada se conserva. Restáurela antes de aplicar las reglas habituales de eliminación.'))
         return super().unlink()
