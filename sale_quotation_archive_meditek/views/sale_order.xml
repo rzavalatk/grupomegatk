@@ -1,0 +1,28 @@
+<odoo>
+  <record id="view_order_archive_meditek" model="ir.ui.view">
+    <field name="name">sale.order.form.archive.meditek</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_order_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//sheet" position="inside">
+        <field name="active" invisible="1"/>
+        <widget name="web_ribbon" title="Archivada" bg_color="text-bg-secondary" invisible="active"/>
+        <group string="Historial de archivado" invisible="not quotation_archive_date">
+          <field name="quotation_archive_uid" readonly="1"/>
+          <field name="quotation_archive_date" readonly="1"/>
+        </group>
+      </xpath>
+    </field>
+  </record>
+  <record id="view_order_filter_archive_meditek" model="ir.ui.view">
+    <field name="name">sale.order.search.archive.meditek</field>
+    <field name="model">sale.order</field>
+    <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+    <field name="arch" type="xml">
+      <xpath expr="//search" position="inside">
+        <separator/>
+        <filter name="meditek_archived_quotations" string="Cotizaciones archivadas" domain="[('active', '=', False), ('company_id', '=', 9)]"/>
+      </xpath>
+    </field>
+  </record>
+</odoo>
