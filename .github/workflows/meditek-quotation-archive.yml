@@ -1,0 +1,45 @@
+name: MEDITEK quotation archive (Odoo 18)
+on:
+  pull_request:
+    paths: ['sale_quotation_archive_meditek/**', '.github/workflows/meditek-quotation-archive.yml']
+  push:
+    branches: ['codex/meditek-quotation-archive-20261215-v2']
+    paths: ['sale_quotation_archive_meditek/**', '.github/workflows/meditek-quotation-archive.yml']
+permissions:
+  contents: read
+jobs:
+  odoo18:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test in a disposable synthetic database
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create meditek-archive-ci
+          docker run -d --name meditek-db --network meditek-archive-ci -e POSTGRES_USER=odoo -e POSTGRES_PASSWORD=synthetic_ci_only -e POSTGRES_DB=postgres postgres:16
+          for attempt in $(seq 1 30); do
+            if docker exec meditek-db pg_isready -U odoo; then break; fi
+            sleep 1
+          done
+          docker run --rm --name meditek-archive-test --network meditek-archive-ci --entrypoint odoo \
+            -v "$PWD/sale_quotation_archive_meditek:/mnt/extra-addons/sale_quotation_archive_meditek:ro" \
+            odoo:18.0 --db_host=meditek-db --db_user=odoo --db_password=synthetic_ci_only \
+            --database=synthetic_meditek_archive --init=sale_quotation_archive_meditek --without-demo=all \
+            --test-enable --test-tags=/sale_quotation_archive_meditek --stop-after-init \
+            --workers=0 --max-cron-threads=0 --http-port=8069 --log-level=test \
+            2>&1 | tee meditek-archive-tests.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('meditek-archive-tests.log').read_text()
+          assert re.search(r'0 failed, 0 error', log), 'No successful Odoo test summary found'
+          assert 'Starting TestQuotationArchive.' in log, 'Archive integration tests did not run'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: meditek-quotation-archive-tests
+          path: meditek-archive-tests.log
+          retention-days: 14
