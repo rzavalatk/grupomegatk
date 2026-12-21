@@ -28,6 +28,16 @@ class LenkaFinancialOperation(models.Model):
     rate_period = fields.Selection([('monthly', 'Mensual'), ('annual', 'Anual')], default='monthly', required=True)
     term_months = fields.Integer(string='Plazo (meses)', required=True, default=12)
     first_payment_date = fields.Date(string='Primera cuota')
+    prorate_first_interest = fields.Boolean(
+        string='Primera cuota por dias reales / 30', default=False, tracking=True,
+        help='Opcional para prestamos con cuota nivelada. Ajusta solo los intereses de la primera cuota; '
+             'conserva su capital y las cuotas posteriores. No modifica prestamos anteriores al actualizar.')
+    first_interest_start_date = fields.Date(
+        string='Fecha de otorgamiento / desembolso', tracking=True,
+        help='Fecha pactada desde la que se devengan los primeros intereses. '
+             'Al activar la opcion se propone la fecha de la operacion. '
+             'No registra un desembolso ni cambia su fecha contable.')
+    first_interest_days = fields.Integer(string='Dias del primer periodo', compute='_compute_first_interest_days')
     calculation_method = fields.Selection([
         ('level', 'Cuota nivelada'),
         ('interest_then_level', 'Solo intereses y luego cuota nivelada'),
@@ -76,6 +86,36 @@ class LenkaFinancialOperation(models.Model):
     guarantee_ids = fields.One2many('lenka.guarantee', 'operation_id', string='Garantias')
     notes = fields.Text(string='Observaciones')
 
+    @api.depends('prorate_first_interest', 'first_interest_start_date', 'first_payment_date', 'date')
+    def _compute_first_interest_days(self):
+        for rec in self:
+            end = rec.first_payment_date or (fields.Date.add(rec.date, months=1) if rec.date else False)
+            start = rec.first_interest_start_date
+            rec.first_interest_days = (end - start).days if rec.prorate_first_interest and start and end else 0
+
+    @api.onchange('prorate_first_interest')
+    def _onchange_prorate_first_interest(self):
+        if self.prorate_first_interest and not self.first_interest_start_date:
+            self.first_interest_start_date = self.date
+
+    @api.constrains('prorate_first_interest', 'first_interest_start_date', 'first_payment_date',
+                    'date', 'operation_type', 'calculation_method')
+    def _check_first_interest_period(self):
+        for rec in self.filtered('prorate_first_interest'):
+            if rec.operation_type != 'loan' or rec.calculation_method != 'level':
+                raise ValidationError(_('La primera cuota por dias reales / 30 solo admite prestamos con cuota nivelada.'))
+            if not rec.first_interest_start_date or rec.first_interest_days <= 0:
+                raise ValidationError(_('Indique la fecha de otorgamiento / desembolso y una primera cuota posterior a esa fecha.'))
+
+    def _prorated_first_interest(self, principal):
+        self.ensure_one()
+        # Actual/30: se excluye el dia inicial y se incluye el vencimiento.
+        # No redondear el interes mensual antes de multiplicar por los dias.
+        divisor = Decimal('100') if self.rate_period == 'monthly' else Decimal('1200')
+        amount = (Decimal(str(principal)) * Decimal(str(self.interest_rate))
+                  * self.first_interest_days / divisor / Decimal('30'))
+        return self.currency_id.round(float(amount))
+
     @api.depends('principal_amount', 'down_payment')
     def _compute_financed_amount(self):
         for rec in self:
@@ -95,6 +135,8 @@ class LenkaFinancialOperation(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if vals.get('prorate_first_interest') and not vals.get('first_interest_start_date'):
+                vals['first_interest_start_date'] = vals.get('date') or fields.Date.context_today(self)
             if vals.get('name', 'Nuevo') == 'Nuevo':
                 vals['name'] = self.env['ir.sequence'].next_by_code('lenka.financial.operation') or 'Nuevo'
         return super().create(vals_list)
@@ -122,6 +164,7 @@ class LenkaFinancialOperation(models.Model):
             'partner_id', 'operation_type', 'product_id', 'company_id', 'currency_id',
             'principal_amount', 'down_payment', 'interest_rate', 'rate_period',
             'term_months', 'first_payment_date', 'calculation_method',
+            'prorate_first_interest', 'first_interest_start_date',
             'interest_only_months', 'late_fee_rate', 'late_fee_method', 'grace_days',
             'balloon_base_payment', 'residual_purchase_percent', 'recalculation_policy',
         }
@@ -129,7 +172,23 @@ class LenkaFinancialOperation(models.Model):
             locked = self.filtered(lambda r: r.state in ('approved', 'contracted', 'active', 'done'))
             if locked:
                 raise ValidationError(_('Las condiciones financieras no pueden modificarse despues de aprobar la operacion. Use una reestructuracion para conservar el historial.'))
-        return super().write(vals)
+        # Una cotizacion editable debe recalcularse si cambia la base del prorrateo.
+        # Nunca se toca un plan historico por instalar la nueva opcion.
+        period_fields = {
+            'prorate_first_interest', 'first_interest_start_date', 'date', 'first_payment_date',
+            'principal_amount', 'down_payment', 'interest_rate', 'rate_period', 'term_months',
+            'operation_type', 'calculation_method',
+        }
+        changed = self.filtered(lambda r: (
+            r.prorate_first_interest or vals.get('prorate_first_interest')) and any(
+                r[name] != (fields.Date.to_date(value) if name in {
+                    'first_interest_start_date', 'date', 'first_payment_date'} else value)
+                for name, value in vals.items() if name in period_fields))
+        if changed.filtered(lambda r: r.state not in ('draft', 'review', 'rejected')):
+            raise ValidationError(_('El primer periodo solo puede modificarse antes de aprobar el prestamo.'))
+        result = super().write(vals)
+        changed.schedule_line_ids.sudo().unlink()
+        return result
 
     @api.constrains('funding_line_ids')
     def _check_funding_total(self):
@@ -154,6 +213,9 @@ class LenkaFinancialOperation(models.Model):
         self.check_access('write')
         # Validar el lote antes de reemplazar tablas existentes.
         for rec in self:
+            rec._check_first_interest_period()
+            if rec.prorate_first_interest and rec.state not in ('draft', 'review', 'rejected'):
+                raise ValidationError(_('El plan con primera cuota por dias solo puede calcularse antes de aprobar el prestamo.'))
             if rec.state in ('active', 'done') or rec.disbursement_ids.filtered(lambda d: d.state == 'posted'):
                 raise ValidationError(_('No se puede reemplazar la tabla de amortizacion despues de un desembolso. Use una reestructuracion para conservar el historial contractual.'))
             if rec.calculation_method != 'custom' and rec.financed_amount <= 0:
@@ -210,6 +272,10 @@ class LenkaFinancialOperation(models.Model):
                 if number == n and end_balance:
                     capital = rounding(capital + end_balance)
                     end_balance = 0.0
+                # El capital se obtiene con el interes mensual ordinario. El ajuste
+                # inicial no cambia la amortizacion ni las cuotas restantes.
+                if number == 1 and rec.prorate_first_interest:
+                    interest = rec._prorated_first_interest(balance)
                 total = rounding(capital + interest)
                 lines.append((0, 0, {
                     'sequence': number,

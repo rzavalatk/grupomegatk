@@ -31,6 +31,7 @@
                             </tbody>
                         </table>
 
+                        <p t-if="o.prorate_first_interest">Primera cuota con intereses por dias reales / 30: desde <span t-field="o.first_interest_start_date"/> hasta <span t-field="o.schedule_line_ids.sorted('sequence')[:1].date"/>, <span t-field="o.first_interest_days"/> dias. Se conserva el capital de la primera cuota y el plan ordinario posterior.</p>
                         <h3>Tabla de amortizacion</h3>
                         <table class="table table-sm table-bordered">
                             <thead>

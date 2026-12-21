@@ -51,6 +51,8 @@ class LenkaContractDateCorrection(models.Model):
         self._require_contract_date_authorizer()
         if self.state != 'contracted' or self.operation_type != 'loan' or self.is_quote:
             raise ValidationError(_('La correccion solo admite prestamos contratados, todavia sin activar.'))
+        if self.prorate_first_interest:
+            raise ValidationError(_('Este prestamo tiene intereses iniciales por dias. Cambiar sus fechas requiere revisar tambien los importes y el contrato; no admite la correccion que conserva importes.'))
         if self.security_mode == 'sole_signature' and (
                 self.sole_signature_status != 'approved'
                 or self.approved_by != self.company_id.lenka_sole_signature_approver_id):

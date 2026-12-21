@@ -68,7 +68,9 @@ tables = {'account_move': moves.ids, 'account_move_line': moves.line_ids.ids,
           'account_account': accounts.ids, 'lenka_investment': investment.ids,
           'lenka_investment_interest': interest.ids, 'lenka_payment': payment.ids,
           'lenka_payment_allocation': payment.allocation_line_ids.ids,
-          'lenka_disbursement': disbursement.ids}
+          'lenka_disbursement': disbursement.ids,
+          'lenka_financial_operation': operation.ids,
+          'lenka_amortization_line': operation.schedule_line_ids.ids}
 snapshot = {'tables': {}, 'constraints': None}
 for table, ids in tables.items():
     env.cr.execute('SELECT id, to_jsonb(t) FROM %s t WHERE id IN %%s ORDER BY id' % table, [tuple(ids)])
