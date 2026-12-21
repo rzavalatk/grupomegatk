@@ -41,11 +41,12 @@ El cobro completo del ejemplo separa L120,000 de intereses y L250,000 de capital
 La accion contable prepara un borrador en las cuentas correspondientes; no
 publica asientos ni envia dinero al banco.
 
-La solicitud no define la liquidacion anticipada. Hasta acordar esa regla, un
-cobro o calculo automatico de liquidacion antes del vencimiento requiere revision
-y se bloquea expresamente. Asi no se perdonan intereses futuros ni se cobra todo
-el plazo anticipadamente sin una regla aprobada. Los metodos anteriores conservan
-su tratamiento de anticipos.
+Luis confirmo el 21/12/2026 que los anticipos requieren revision manual y que,
+por ahora, los cobros de esta modalidad se registran desde el vencimiento. Un
+cobro o calculo automatico de liquidacion anterior se bloquea expresamente.
+Asi no se perdonan intereses futuros ni se cobra todo el plazo anticipadamente
+sin revision de sus condiciones. Los metodos anteriores conservan su tratamiento
+de anticipos.
 
 El contrato y la cotizacion muestran la modalidad, el vencimiento unico y el
 desglose de capital e intereses. El estado de cuenta muestra las condiciones

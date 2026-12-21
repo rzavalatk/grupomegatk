@@ -115,7 +115,7 @@ class TestSingleMaturityLoan(TransactionCase):
     def test_form_exposes_one_due_date_and_simple_interest_preview(self):
         op = self._loan()
         with Form(op) as form:
-            self.assertEqual(form.single_maturity_date, fields.Date.to_date('2027-12-22'))
+            self.assertEqual(fields.Date.to_date(form.single_maturity_date), fields.Date.to_date('2027-12-22'))
             self.assertEqual(form.single_maturity_interest, 120000)
             self.assertEqual(form.single_maturity_total, 370000)
 
