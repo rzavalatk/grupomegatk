@@ -43,9 +43,13 @@ class LenkaFinancialOperation(models.Model):
         ('interest_then_level', 'Solo intereses y luego cuota nivelada'),
         ('balance', 'Interes sobre saldo / capital fijo'),
         ('interest_only', 'Solo intereses + capital al final'),
+        ('single_maturity', 'Pago unico al vencimiento - Capital e intereses acumulados'),
         ('balloon', 'Cuota bomba / extraordinarios'),
         ('custom', 'Plan personalizado'),
     ], string='Metodo de calculo', required=True, default='level')
+    single_maturity_date = fields.Date(string='Vencimiento del pago unico', compute='_compute_single_maturity_terms')
+    single_maturity_interest = fields.Monetary(string='Intereses simples del plazo', compute='_compute_single_maturity_terms')
+    single_maturity_total = fields.Monetary(string='Pago unico pactado', compute='_compute_single_maturity_terms')
     interest_only_months = fields.Integer(string='Meses de solo intereses', default=0, tracking=True)
     level_payment_months = fields.Integer(string='Meses de cuota nivelada', compute='_compute_mixed_plan')
     level_payment_start_date = fields.Date(string='Inicio de cuota nivelada', compute='_compute_mixed_plan')
@@ -85,6 +89,25 @@ class LenkaFinancialOperation(models.Model):
     funding_line_ids = fields.One2many('lenka.funding.line', 'operation_id', string='Fondeo')
     guarantee_ids = fields.One2many('lenka.guarantee', 'operation_id', string='Garantias')
     notes = fields.Text(string='Observaciones')
+
+    @api.depends('calculation_method', 'date', 'term_months', 'financed_amount',
+                 'interest_rate', 'rate_period', 'currency_id')
+    def _compute_single_maturity_terms(self):
+        for rec in self:
+            enabled = rec.calculation_method == 'single_maturity'
+            rec.single_maturity_date = (fields.Date.add(rec.date, months=rec.term_months)
+                                        if enabled and rec.date and rec.term_months > 0 else False)
+            divisor = Decimal('100') if rec.rate_period == 'monthly' else Decimal('1200')
+            amount = (Decimal(str(rec.financed_amount or 0)) * Decimal(str(rec.interest_rate or 0))
+                      * rec.term_months / divisor) if enabled else Decimal('0')
+            rounding = rec.currency_id.round if rec.currency_id else float
+            rec.single_maturity_interest = rounding(float(amount))
+            rec.single_maturity_total = rounding(rec.financed_amount + rec.single_maturity_interest) if enabled else 0.0
+
+    @api.constrains('calculation_method', 'operation_type')
+    def _check_single_maturity_method(self):
+        if self.filtered(lambda r: r.calculation_method == 'single_maturity' and r.operation_type != 'loan'):
+            raise ValidationError(_('El pago unico de capital e intereses acumulados corresponde a prestamos.'))
 
     @api.depends('prorate_first_interest', 'first_interest_start_date', 'first_payment_date', 'date')
     def _compute_first_interest_days(self):
@@ -180,13 +203,14 @@ class LenkaFinancialOperation(models.Model):
             'operation_type', 'calculation_method', 'currency_id',
         }
         changed = self.filtered(lambda r: (
-            r.prorate_first_interest or vals.get('prorate_first_interest')) and any(
+            r.prorate_first_interest or vals.get('prorate_first_interest')
+            or r.calculation_method == 'single_maturity' or vals.get('calculation_method') == 'single_maturity') and any(
                 (r[name].id if name == 'currency_id' else r[name]) != (fields.Date.to_date(value) if name in {
                     'first_interest_start_date', 'date', 'first_payment_date'} else value)
                 for name, value in vals.items() if name in period_fields))
         if changed and (vals.get('state', 'draft') not in ('draft', 'review', 'rejected')
                         or changed.filtered(lambda r: r.state not in ('draft', 'review', 'rejected'))):
-            raise ValidationError(_('El primer periodo solo puede modificarse antes de aprobar el prestamo.'))
+            raise ValidationError(_('El periodo de intereses solo puede modificarse antes de aprobar el prestamo.'))
         result = super().write(vals)
         changed.schedule_line_ids.sudo().unlink()
         return result
@@ -215,8 +239,9 @@ class LenkaFinancialOperation(models.Model):
         # Validar el lote antes de reemplazar tablas existentes.
         for rec in self:
             rec._check_first_interest_period()
-            if rec.prorate_first_interest and rec.state not in ('draft', 'review', 'rejected'):
-                raise ValidationError(_('El plan con primera cuota por dias solo puede calcularse antes de aprobar el prestamo.'))
+            rec._check_single_maturity_method()
+            if (rec.prorate_first_interest or rec.calculation_method == 'single_maturity') and rec.state not in ('draft', 'review', 'rejected'):
+                raise ValidationError(_('Este plan solo puede calcularse antes de aprobar el prestamo.'))
             if rec.state in ('active', 'done') or rec.disbursement_ids.filtered(lambda d: d.state == 'posted'):
                 raise ValidationError(_('No se puede reemplazar la tabla de amortizacion despues de un desembolso. Use una reestructuracion para conservar el historial contractual.'))
             if rec.calculation_method != 'custom' and rec.financed_amount <= 0:
@@ -231,6 +256,8 @@ class LenkaFinancialOperation(models.Model):
             monthly_rate = rec._monthly_rate()
             balance = principal
             payment_date = rec.first_payment_date or fields.Date.add(rec.date, months=1)
+            if rec.calculation_method == 'single_maturity':
+                payment_date = rec.single_maturity_date
             first_payment_date = payment_date
             lines = []
             level_periods = n - rec.interest_only_months if rec.calculation_method == 'interest_then_level' else n
@@ -241,14 +268,18 @@ class LenkaFinancialOperation(models.Model):
                 extras[line.installment_number] = extras.get(line.installment_number, 0.0) + line.amount
             rounding = rec.currency_id.round if rec.currency_id else (lambda value: value)
 
-            for number in range(1, n + 1):
+            installment_count = 1 if rec.calculation_method == 'single_maturity' else n
+            for number in range(1, installment_count + 1):
                 balance = rounding(balance)
                 if balance <= 0:
                     break
                 interest = rounding(balance * monthly_rate)
                 extra = rounding(extras.get(number, 0.0)) if rec.calculation_method == 'balloon' else 0.0
 
-                if rec.calculation_method == 'interest_then_level' and number <= rec.interest_only_months:
+                if rec.calculation_method == 'single_maturity':
+                    capital = balance
+                    interest = rec.single_maturity_interest
+                elif rec.calculation_method == 'interest_then_level' and number <= rec.interest_only_months:
                     capital = 0.0
                 elif rec.calculation_method in ('level', 'interest_then_level'):
                     capital = rounding(min(max(level_payment - interest, 0.0), balance))

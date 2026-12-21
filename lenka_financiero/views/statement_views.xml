@@ -45,6 +45,13 @@
                             <field name="sent_date" readonly="1"/>
                         </group>
                     </group>
+                    <field name="operation_calculation_method" invisible="1"/>
+                    <group string="Condiciones del pago unico pactado" invisible="statement_type != 'operation' or operation_calculation_method != 'single_maturity'">
+                        <field name="single_maturity_date"/>
+                        <field name="single_maturity_interest"/>
+                        <field name="single_maturity_total"/>
+                        <div class="text-muted">Importes originales del contrato, sin capitalizacion de intereses ni cuotas mensuales exigibles. Los cobros del periodo se detallan abajo; el saldo final corresponde al capital.</div>
+                    </group>
                     <group string="Resumen">
                         <field name="opening_balance" readonly="1"/>
                         <field name="period_capital" readonly="1" invisible="statement_type != 'operation'"/>

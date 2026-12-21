@@ -1,6 +1,6 @@
 # Primera cuota de prestamos por dias reales / 30
 
-Version preparada: `18.0.1.0.20`.
+Version preparada: `18.0.1.0.21` (incluye tambien el pago unico al vencimiento).
 
 En **Condiciones financieras**, para un **Prestamo** con **Cuota nivelada**, active
 **Primera cuota por dias reales / 30** e indique la **Fecha de otorgamiento /
@@ -56,7 +56,7 @@ conservando importes rechaza estos prestamos porque su interes depende de ellas.
 
 Actualizar exclusivamente `lenka_financiero` mediante el despliegue autorizado.
 No actualizar otros modulos, crear datos demo ni tocar prestamos reales para
-probar. Comprobar version `18.0.1.0.20`, carga de la vista, acceso a la opcion en
+probar. Comprobar version `18.0.1.0.21`, carga de la vista, acceso a la opcion en
 cotizaciones de prestamos nivelados y conservacion de planes formalizados.
 
 Las pruebas automatizadas usan registros sinteticos en bases aisladas. Incluyen

@@ -21,6 +21,12 @@
                         <p><strong>Cliente:</strong> <span t-field="o.partner_id"/></p>
                         <p><strong>Periodo:</strong> <span t-field="o.date_from"/> al <span t-field="o.date_to"/></p>
                         <p><strong>Moneda:</strong> <span t-field="o.currency_id"/></p>
+                        <div t-if="o.statement_type == 'operation' and o.operation_calculation_method == 'single_maturity'" name="single_maturity_terms">
+                            <h3>Pago unico al vencimiento - condiciones originales del contrato</h3>
+                            <p><strong>Vencimiento:</strong> <span t-field="o.single_maturity_date"/>. <strong>Capital financiado:</strong> <span t-field="o.operation_id.financed_amount"/>.</p>
+                            <p><strong>Intereses simples del plazo:</strong> <span t-field="o.single_maturity_interest"/>. <strong>Pago unico pactado:</strong> <span t-field="o.single_maturity_total"/>.</p>
+                            <p>Sin capitalizacion de intereses ni cuotas mensuales exigibles. No se genera mora antes del vencimiento. Estos importes son los pactados originalmente; los cobros realizados se muestran por separado. El saldo final de este estado corresponde al capital pendiente al corte.</p>
+                        </div>
                         <table t-if="o.statement_type == 'operation'" class="table table-sm">
                             <thead>
                                 <tr>

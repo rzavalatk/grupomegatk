@@ -154,6 +154,15 @@ class TestContractDates(TransactionCase):
             op.action_open_contract_date_correction()
         self.assertEqual(before, op._contract_dates_snapshot())
 
+    def test_single_maturity_cannot_use_monthly_calendar_correction(self):
+        op = self._contracted(calculation_method='single_maturity', interest_only_months=0,
+                              date='2026-10-14', first_payment_date=False)
+        before = op._contract_dates_snapshot()
+        self.assertFalse(op.can_correct_contract_dates)
+        with self.assertRaisesRegex(ValidationError, 'pago unico'), self.cr.savepoint():
+            op.action_open_contract_date_correction()
+        self.assertEqual(before, op._contract_dates_snapshot())
+
     def test_paid_or_late_fee_line_prevents_correction(self):
         op = self._contracted()
         for key in ('capital_paid', 'interest_paid', 'late_fee_paid', 'late_fee_due'):
