@@ -22,11 +22,12 @@ class LenkaContractDateCorrection(models.Model):
     can_correct_contract_dates = fields.Boolean(compute='_compute_can_correct_contract_dates')
 
     @api.depends_context('uid', 'allowed_company_ids')
-    @api.depends('state', 'company_id.lenka_sole_signature_approver_id')
+    @api.depends('state', 'company_id.lenka_sole_signature_approver_id', 'prorate_first_interest')
     def _compute_can_correct_contract_dates(self):
         for rec in self:
             rec.can_correct_contract_dates = (
                 rec.state == 'contracted'
+                and not rec.prorate_first_interest
                 and rec.company_id in self.env.companies
                 and rec.company_id.lenka_sole_signature_approver_id == self.env.user
                 and self.env.user.has_group('lenka_financiero.group_lenka_sole_authorizer')

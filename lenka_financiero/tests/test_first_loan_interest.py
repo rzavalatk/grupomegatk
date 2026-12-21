@@ -1,6 +1,7 @@
 """Synthetic quotes only: optional Actual/30 first interest, unchanged amortization."""
 from odoo import fields
 from odoo.exceptions import ValidationError
+from odoo.tests import Form
 from odoo.tests.common import TransactionCase
 
 
@@ -56,6 +57,14 @@ class TestFirstLoanInterest(TransactionCase):
         self.assertEqual(op.first_interest_days, 0)
         self.assertAlmostEqual(line.interest, 6750, places=2)
         self.assertAlmostEqual(line.payment, 12335.53, places=2)
+
+    def test_form_proposes_quote_date_when_option_is_enabled(self):
+        op = self._quote()
+        with Form(op) as form:
+            form.prorate_first_interest = True
+            self.assertEqual(form.first_interest_start_date, op.date)
+        self.assertTrue(op.prorate_first_interest)
+        self.assertEqual(op.first_interest_days, 46)
 
     def test_start_date_can_differ_from_quote_date(self):
         op = self._quote(prorate_first_interest=True, first_interest_start_date='2027-01-06')
