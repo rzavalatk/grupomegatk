@@ -177,14 +177,15 @@ class LenkaFinancialOperation(models.Model):
         period_fields = {
             'prorate_first_interest', 'first_interest_start_date', 'date', 'first_payment_date',
             'principal_amount', 'down_payment', 'interest_rate', 'rate_period', 'term_months',
-            'operation_type', 'calculation_method',
+            'operation_type', 'calculation_method', 'currency_id',
         }
         changed = self.filtered(lambda r: (
             r.prorate_first_interest or vals.get('prorate_first_interest')) and any(
-                r[name] != (fields.Date.to_date(value) if name in {
+                (r[name].id if name == 'currency_id' else r[name]) != (fields.Date.to_date(value) if name in {
                     'first_interest_start_date', 'date', 'first_payment_date'} else value)
                 for name, value in vals.items() if name in period_fields))
-        if changed.filtered(lambda r: r.state not in ('draft', 'review', 'rejected')):
+        if changed and (vals.get('state', 'draft') not in ('draft', 'review', 'rejected')
+                        or changed.filtered(lambda r: r.state not in ('draft', 'review', 'rejected'))):
             raise ValidationError(_('El primer periodo solo puede modificarse antes de aprobar el prestamo.'))
         result = super().write(vals)
         changed.schedule_line_ids.sudo().unlink()

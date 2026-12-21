@@ -166,9 +166,26 @@ class TestFirstLoanInterest(TransactionCase):
         op = self._quote(prorate_first_interest=True)
         original = self._lines(op)
         op.write({'prorate_first_interest': True, 'first_interest_start_date': '2026-12-21',
-                  'first_payment_date': '2027-02-05', 'interest_rate': 4.5})
+                  'first_payment_date': '2027-02-05', 'interest_rate': 4.5,
+                  'currency_id': self.currency.id})
         self.assertEqual(op.schedule_line_ids, original)
         self.assertTrue(original.exists())
+
+    def test_currency_change_requires_recalculation_of_editable_plan(self):
+        op = self._quote(prorate_first_interest=True)
+        self._lines(op)
+        op.currency_id = self.env.ref('base.USD')
+        self.assertFalse(op.schedule_line_ids)
+        self.assertEqual(self._lines(op)[0].interest, 10350)
+
+    def test_enabling_and_formalizing_in_same_write_is_rejected(self):
+        op = self._quote()
+        original = self._lines(op)
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            op.write({'prorate_first_interest': True, 'first_interest_start_date': op.date,
+                      'state': 'active'})
+        self.assertEqual(op.schedule_line_ids, original)
+        self.assertFalse(op.prorate_first_interest)
 
     def test_repeated_generation_is_idempotent_in_amounts_and_creates_no_moves(self):
         op = self._quote(prorate_first_interest=True)
