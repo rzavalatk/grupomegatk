@@ -6,6 +6,15 @@ for table, rows in snapshot['tables'].items():
     ids = tuple(row[0] for row in rows)
     env.cr.execute('SELECT id, to_jsonb(t) FROM %s t WHERE id IN %%s ORDER BY id' % table, [ids])
     actual = json.loads(json.dumps(env.cr.fetchall(), default=str))
+    if table == 'lenka_financial_operation':
+        for record_id, values in actual:
+            assert values.pop('prorate_first_interest') in (False, None)
+            assert values.pop('first_interest_start_date') in (False, None)
+            # Preserve EVERY original column, including approval and write_date.
+            original = next(v for i, v in rows if i == record_id)
+            for name in list(values):
+                if name not in original:
+                    values.pop(name)
     if table == 'res_company':
         for _record_id, values in actual:
             # The release adds one nullable company setting; never auto-select a journal.
@@ -38,7 +47,7 @@ assert json.loads(json.dumps(env.cr.fetchall())) == snapshot['constraints'], 'In
 modules = env['ir.module.module'].search([('name', 'in', ['lenka_financiero', 'lenka_banks'])])
 assert all(m.state == 'installed' for m in modules) and len(modules) == 2
 assert {m.name: m.installed_version for m in modules} == {
-    'lenka_financiero': '18.0.1.0.19', 'lenka_banks': '18.0.1.0.2'}
+    'lenka_financiero': '18.0.1.0.21', 'lenka_banks': '18.0.1.0.2'}
 from odoo.addons.lenka_financiero.models.accounting_guard import _has_guard
 for method in ('create', 'write', 'unlink'):
     assert _has_guard(getattr(type(env['account.move.line']), method)), 'Missing runtime protection: %s' % method

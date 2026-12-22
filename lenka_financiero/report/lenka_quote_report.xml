@@ -31,6 +31,8 @@
                             </tbody>
                         </table>
 
+                        <p t-if="o.prorate_first_interest">Primera cuota con intereses por dias reales / 30: desde <span t-field="o.first_interest_start_date"/> hasta <span t-field="o.schedule_line_ids.sorted('sequence')[:1].date"/>, <span t-field="o.first_interest_days"/> dias. Se conserva el capital de la primera cuota y el plan ordinario posterior.</p>
+                        <p t-if="o.calculation_method == 'single_maturity'">Un solo pago de <span t-field="o.single_maturity_total"/> el <span t-field="o.single_maturity_date"/>, integrado por capital de <span t-field="o.financed_amount"/> e intereses simples acumulados de <span t-field="o.single_maturity_interest"/>. Sin capitalizacion de intereses, cuotas mensuales exigibles ni mora antes del vencimiento.</p>
                         <h3>Tabla de amortizacion</h3>
                         <table class="table table-sm table-bordered">
                             <thead>

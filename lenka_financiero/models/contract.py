@@ -253,7 +253,17 @@ class LenkaFinancialOperationContract(models.Model):
         operation_label = dict(self._fields['operation_type'].selection).get(self.operation_type, '')
         rate_label = dict(self._fields['rate_period'].selection).get(self.rate_period, '')
         first_payment = self.first_payment_date or (self.schedule_line_ids.sorted('sequence')[0].date if self.schedule_line_ids else False)
-        if self.calculation_method == 'interest_then_level':
+        if self.calculation_method == 'single_maturity':
+            first_payment = self.single_maturity_date
+            stages = _('Se pacta un solo pago al vencimiento del %s por %s %s, '
+                       'integrado por capital de %s e intereses simples acumulados de %s. '
+                       'Los intereses se calculan sobre el capital financiado por todo el plazo, '
+                       'sin capitalizacion de intereses. No hay cuotas mensuales exigibles ni mora '
+                       'antes del vencimiento; despues se aplican los dias de gracia y la mora pactados.') % (
+                fields.Date.to_string(self.single_maturity_date), self.currency_id.name,
+                format(self.single_maturity_total, ',.2f'), format(self.financed_amount, ',.2f'),
+                format(self.single_maturity_interest, ',.2f'))
+        elif self.calculation_method == 'interest_then_level':
             stages = _('Se pactan %s meses de solo intereses y %s meses de cuota nivelada, que comienzan el %s. Durante la etapa de solo intereses no se amortiza capital; después se pagan las cuotas niveladas del anexo.') % (
                 self.interest_only_months, self.level_payment_months,
                 fields.Date.to_string(self.level_payment_start_date) or '')

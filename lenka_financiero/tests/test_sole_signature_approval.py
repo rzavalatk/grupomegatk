@@ -37,6 +37,17 @@ class TestExclusiveSoleSignatureApproval(TransactionCase):
         op.action_request_sole_signature()
         return op
 
+    def test_pending_request_locks_first_interest_option_and_start_date(self):
+        op = self._request()
+        op.write({'operation_type': 'loan', 'date': '2026-12-21', 'first_payment_date': '2027-02-05',
+                  'prorate_first_interest': True, 'first_interest_start_date': '2026-12-21'})
+        op.action_request_sole_signature()
+        before = op.schedule_line_ids.read(['capital', 'interest', 'payment', 'date'])
+        for vals in ({'prorate_first_interest': False}, {'first_interest_start_date': '2026-12-22'}):
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                op.write(vals)
+        self.assertEqual(before, op.schedule_line_ids.read(['capital', 'interest', 'payment', 'date']))
+
     def test_three_requests_have_three_activities_and_mail_before_approval(self):
         operations = self._request() | self._request() | self._request()
         operations.action_request_sole_signature()

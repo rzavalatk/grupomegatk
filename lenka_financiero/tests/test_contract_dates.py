@@ -40,15 +40,17 @@ class TestContractDates(TransactionCase):
             'name': 'FICTITIOUS calendar contract', 'company_id': cls.company.id,
             'document_type': 'contract', 'operation_type': 'all', 'body_html': '<p>FICTITIOUS signed original</p>'})
 
-    def _contracted(self):
-        op = self.env['lenka.financial.operation'].with_user(self.operator).create({
+    def _contracted(self, **extra):
+        vals = {
             'partner_id': self.client.id, 'company_id': self.company.id, 'operation_type': 'loan',
             'principal_amount': 12000, 'interest_rate': 3, 'rate_period': 'monthly',
             'term_months': 24, 'interest_only_months': 12, 'calculation_method': 'interest_then_level',
             'security_mode': 'sole_signature', 'is_quote': False, 'state': 'review',
             'date': '2026-11-16', 'first_payment_date': '2026-10-14',
             'approval_notes': 'FICTITIOUS calendar correction fixture', 'late_fee_rate': 2,
-        })
+        }
+        vals.update(extra)
+        op = self.env['lenka.financial.operation'].with_user(self.operator).create(vals)
         op.action_request_sole_signature()
         op = op.with_user(self.authorizer)
         op.action_approve()
@@ -142,6 +144,24 @@ class TestContractDates(TransactionCase):
         self.env['lenka.payment'].create({'operation_id': op.id, 'amount': 10})
         with self.assertRaisesRegex(ValidationError, 'cobros'), self.cr.savepoint():
             self._wizard(op).action_apply()
+
+    def test_prorated_first_interest_cannot_use_amount_preserving_date_correction(self):
+        op = self._contracted(prorate_first_interest=True, date='2026-10-14',
+                              first_payment_date='2026-11-14', calculation_method='level',
+                              interest_only_months=0)
+        before = op._contract_dates_snapshot()
+        with self.assertRaisesRegex(ValidationError, 'intereses iniciales por dias'), self.cr.savepoint():
+            op.action_open_contract_date_correction()
+        self.assertEqual(before, op._contract_dates_snapshot())
+
+    def test_single_maturity_cannot_use_monthly_calendar_correction(self):
+        op = self._contracted(calculation_method='single_maturity', interest_only_months=0,
+                              date='2026-10-14', first_payment_date=False)
+        before = op._contract_dates_snapshot()
+        self.assertFalse(op.can_correct_contract_dates)
+        with self.assertRaisesRegex(ValidationError, 'pago unico'), self.cr.savepoint():
+            op.action_open_contract_date_correction()
+        self.assertEqual(before, op._contract_dates_snapshot())
 
     def test_paid_or_late_fee_line_prevents_correction(self):
         op = self._contracted()

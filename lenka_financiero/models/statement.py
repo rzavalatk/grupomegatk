@@ -34,6 +34,10 @@ class LenkaStatement(models.Model):
         ('draft', 'Borrador'), ('generated', 'Generado'), ('sent', 'Enviado'), ('cancelled', 'Cancelado')
     ], default='draft', tracking=True, copy=False)
     sent_date = fields.Datetime(string='Enviado el', readonly=True, copy=False)
+    operation_calculation_method = fields.Selection(related='operation_id.calculation_method')
+    single_maturity_date = fields.Date(related='operation_id.single_maturity_date')
+    single_maturity_interest = fields.Monetary(related='operation_id.single_maturity_interest')
+    single_maturity_total = fields.Monetary(related='operation_id.single_maturity_total')
 
     @api.model_create_multi
     def create(self, vals_list):

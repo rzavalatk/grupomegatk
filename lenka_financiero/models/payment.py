@@ -108,6 +108,9 @@ class LenkaPayment(models.Model):
                 raise ValidationError(_('Solo se pueden aplicar cobros a operaciones activas.'))
             if not rec.operation_id.schedule_line_ids:
                 raise ValidationError(_('La operacion no tiene tabla de amortizacion.'))
+            if (rec.operation_id.calculation_method == 'single_maturity'
+                    and rec.payment_date < rec.operation_id.single_maturity_date):
+                raise ValidationError(_('Este prestamo tiene un pago unico al vencimiento. La liquidacion anticipada requiere revisar sus condiciones antes de registrar el cobro.'))
             if rec.allocation_line_ids:
                 raise ValidationError(_('El cobro en borrador ya tiene una distribucion. Revise su historial antes de aplicarlo.'))
 
@@ -365,6 +368,8 @@ class LenkaFinancialOperationPaymentMixin(models.Model):
     def get_payoff_amount(self):
         self.ensure_one()
         today = fields.Date.context_today(self)
+        if self.calculation_method == 'single_maturity' and today < self.single_maturity_date:
+            raise ValidationError(_('La liquidacion anticipada del pago unico requiere revisar las condiciones de intereses pactadas.'))
         pending_interest = sum(
             max(l.interest - l.interest_paid, 0.0)
             for l in self.schedule_line_ids if l.date and l.date <= today

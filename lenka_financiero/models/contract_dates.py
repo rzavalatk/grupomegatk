@@ -22,11 +22,13 @@ class LenkaContractDateCorrection(models.Model):
     can_correct_contract_dates = fields.Boolean(compute='_compute_can_correct_contract_dates')
 
     @api.depends_context('uid', 'allowed_company_ids')
-    @api.depends('state', 'company_id.lenka_sole_signature_approver_id')
+    @api.depends('state', 'company_id.lenka_sole_signature_approver_id', 'prorate_first_interest', 'calculation_method')
     def _compute_can_correct_contract_dates(self):
         for rec in self:
             rec.can_correct_contract_dates = (
                 rec.state == 'contracted'
+                and not rec.prorate_first_interest
+                and rec.calculation_method != 'single_maturity'
                 and rec.company_id in self.env.companies
                 and rec.company_id.lenka_sole_signature_approver_id == self.env.user
                 and self.env.user.has_group('lenka_financiero.group_lenka_sole_authorizer')
@@ -51,6 +53,10 @@ class LenkaContractDateCorrection(models.Model):
         self._require_contract_date_authorizer()
         if self.state != 'contracted' or self.operation_type != 'loan' or self.is_quote:
             raise ValidationError(_('La correccion solo admite prestamos contratados, todavia sin activar.'))
+        if self.prorate_first_interest:
+            raise ValidationError(_('Este prestamo tiene intereses iniciales por dias. Cambiar sus fechas requiere revisar tambien los importes y el contrato; no admite la correccion que conserva importes.'))
+        if self.calculation_method == 'single_maturity':
+            raise ValidationError(_('El pago unico requiere revisar su fecha de otorgamiento, plazo y vencimiento conjuntamente; no admite la correccion del calendario mensual.'))
         if self.security_mode == 'sole_signature' and (
                 self.sole_signature_status != 'approved'
                 or self.approved_by != self.company_id.lenka_sole_signature_approver_id):

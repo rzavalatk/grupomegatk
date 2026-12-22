@@ -16,6 +16,7 @@ TERMS_FIELDS = {
     'partner_id', 'company_id', 'currency_id', 'operation_type', 'product_id', 'date',
     'principal_amount', 'down_payment', 'interest_rate', 'rate_period', 'term_months',
     'first_payment_date', 'calculation_method', 'interest_only_months',
+    'prorate_first_interest', 'first_interest_start_date',
     'late_fee_rate', 'late_fee_method', 'grace_days',
     'balloon_base_payment', 'residual_purchase_percent', 'recalculation_policy',
     'guarantor_ids', 'guarantee_ids', 'security_mode', 'approval_notes',

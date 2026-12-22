@@ -62,8 +62,16 @@
                             <field name="level_payment_months" invisible="calculation_method != 'interest_then_level'"/>
                         </group>
                         <group>
-                            <field name="first_payment_date"/>
+                            <field name="first_payment_date" invisible="calculation_method == 'single_maturity'"/>
                             <field name="calculation_method"/>
+                            <field name="single_maturity_date" invisible="calculation_method != 'single_maturity'"/>
+                            <field name="single_maturity_interest" invisible="calculation_method != 'single_maturity'"/>
+                            <field name="single_maturity_total" invisible="calculation_method != 'single_maturity'"/>
+                            <div class="text-muted" invisible="calculation_method != 'single_maturity'">Un solo pago al finalizar el plazo, contado desde Fecha de la operacion como otorgamiento. Interes simple = monto financiado × tasa mensual × meses. No hay cuotas mensuales ni mora antes del vencimiento.</div>
+                            <field name="prorate_first_interest" invisible="operation_type != 'loan' or calculation_method != 'level'" readonly="state not in ('draft', 'review', 'rejected') or sole_signature_status in ('pending', 'approved')"/>
+                            <field name="first_interest_start_date" invisible="not prorate_first_interest" required="prorate_first_interest" readonly="state not in ('draft', 'review', 'rejected') or sole_signature_status in ('pending', 'approved')"/>
+                            <field name="first_interest_days" invisible="not prorate_first_interest"/>
+                            <div class="text-muted" invisible="not prorate_first_interest">Intereses iniciales = monto financiado × tasa mensual × dias reales / 30. Se conserva el abono a capital de la primera cuota y las cuotas posteriores. Si cambia estas condiciones, vuelva a Calcular plan antes de enviar a aprobacion.</div>
                             <field name="level_payment_start_date" invisible="calculation_method != 'interest_then_level'"/>
                             <field name="balloon_base_payment" invisible="calculation_method != 'balloon'"/>
                             <field name="recalculation_policy"/>
