@@ -69,22 +69,111 @@ class AccountMove(models.Model):
         if flag == 1:
             return self.env['ir.sequence'].search(domain)
 
-    def button_confirm(self):
-        for invoice in self:
-            if invoice.move_type in ('out_invoice', 'out_refund'):
-                sequence = self.env['ir.sequence'].next_by_id(
-                    invoice.sequence_ids.id)
-                invoice.internal_number = sequence
-        return super(AccountMove, self).button_confirm()
-
     @api.onchange('sequence_ids')
     def _compute_internal_number(self):
+        # Outgoing fiscal numbers are assigned at actual posting, not while
+        # editing or discarding a draft. Retain a legacy number already issued.
         for inv in self:
-            if inv.move_type == 'out_invoice' or inv.move_type == 'out_refund' or inv.move_type == 'in_invoice':
-                if not inv.internal_number and inv.sequence_ids:
-                    new_name = inv.sequence_ids.next_by_id()
-                    inv.internal_number = new_name
-                    
+            if inv.move_type == 'in_invoice' and not inv.internal_number and inv.sequence_ids:
+                inv.internal_number = inv.sequence_ids.next_by_id()
+
+    def _sar_validate_post_sequence(self):
+        self.ensure_one()
+        self.check_access('write')
+        sequence = self.sequence_ids
+        if not sequence:
+            raise UserError(_('Select a fiscal sequence before posting.'))
+        sequence.check_access('read')
+        # Serialize validation/allocation for this sequence without changing
+        # its access policy or allowing the caller to alter its configuration.
+        sequence.flush_recordset()
+        self.env.cr.execute(
+            'SELECT id FROM ir_sequence WHERE id = %s FOR UPDATE', (sequence.id,))
+        sequence.invalidate_recordset()
+        if (not sequence.active or not sequence.is_fiscal_sequence
+                or sequence.journal_id != self.journal_id
+                or (sequence.company_id and sequence.company_id != self.company_id)
+                or sequence.code != self.move_type):
+            raise UserError(_('The fiscal sequence does not match the active company, journal or document type.'))
+        if sequence.user_ids and self.env.user not in sequence.user_ids:
+            raise UserError(_('You are not authorized to use this fiscal sequence.'))
+        today = fields.Date.context_today(self)
+        invoice_date = self.invoice_date or today
+        if not sequence.expiration_date or max(today, invoice_date) > sequence.expiration_date:
+            raise UserError(_('The fiscal sequence has expired or has no expiration date.'))
+        regimes = sequence.fiscal_sequence_regime_ids.filtered(
+            lambda r: r.actived and r.journal_id == self.journal_id
+            and r.authorization_code_id.active
+            and r.authorization_code_id.company_id == self.company_id
+            and r.authorization_code_id.name == sequence.cai)
+        if len(regimes) != 1:
+            raise UserError(_('Select a sequence linked to exactly one active fiscal authorization.'))
+        regime = regimes[0]
+        authorization = regime.authorization_code_id
+        if (invoice_date < authorization.start_date
+                or max(today, invoice_date) > authorization.expiration_date):
+            raise UserError(_('The fiscal authorization is outside its valid dates or has expired.'))
+        # The existing SAR wizard creates fixed-range fiscal numbering, not
+        # date range sequences. Do not silently apply a different counter.
+        if sequence.use_date_range or not sequence.cai:
+            raise UserError(_('The fiscal sequence configuration is not supported.'))
+        lower = max(sequence.min_value, regime._from)
+        upper = min(sequence.max_value, regime._to)
+        if not lower or lower > upper:
+            raise UserError(_('The fiscal range is invalid.'))
+        if self.internal_number:
+            self._sar_validate_fiscal_number(sequence, self.internal_number, lower, upper)
+        elif not lower <= sequence.number_next_actual <= upper:
+            raise UserError(_('The range of fiscal sequence numbers is finished or invalid.'))
+        return sequence, lower, upper
+
+    def _sar_validate_fiscal_number(self, sequence, number, lower, upper):
+        self.ensure_one()
+        prefix, suffix = sequence._get_prefix_suffix()
+        end = -len(suffix) if suffix else None
+        digits = number[len(prefix):end]
+        if (not number.startswith(prefix) or not number.endswith(suffix)
+                or not digits.isascii() or not digits.isdigit()
+                or not lower <= int(digits) <= upper
+                or sequence.get_next_char(int(digits)) != number):
+            raise UserError(_('The fiscal number is outside the authorized range.'))
+        # A reserved legacy number must already have been issued by the
+        # counter. Do not accept arbitrary numbers set on a draft.
+        if int(digits) >= sequence.number_next_actual:
+            raise UserError(_('The fiscal number has not been issued by the sequence.'))
+        self.flush_model(['company_id', 'internal_number', 'move_type'])
+        self.env.cr.execute(
+            """SELECT 1 FROM account_move
+               WHERE company_id = %s AND internal_number = %s AND id != %s
+                 AND move_type IN ('out_invoice', 'out_refund')
+               LIMIT 1""", (self.company_id.id, number, self.id))
+        if self.env.cr.fetchone():
+            raise UserError(_('The fiscal number is already assigned to another document.'))
+
+    def _post(self, soft=True):
+        # Odoo 20 posts through _post, including scheduled invoices.
+        # Future moves marked for auto-post must not consume a number now.
+        today = fields.Date.context_today(self)
+        candidates = self.filtered(
+            lambda m: m.state == 'draft' and m.move_type in ('out_invoice', 'out_refund')
+            and (m.fiscal_control or m.sequence_ids)
+            and (not soft or m.date <= today))
+        # Stable lock order across batch invoices, especially with multiple
+        # authorized sequences, avoids locking them in conflicting orders.
+        for move in candidates.sorted(lambda m: (m.sequence_ids.id or 0, m.id)):
+            move._sar_validate_post_sequence()
+        posted = super()._post(soft=soft)
+        # Allocate only after native posting checks succeed; any exception
+        # still rolls the accounting transaction back. Standard sequences
+        # can have gaps on rollback; existing implementation is not changed.
+        for move in (posted & candidates).sorted(lambda m: (m.sequence_ids.id or 0, m.id)):
+            sequence, lower, upper = move._sar_validate_post_sequence()
+            if not move.internal_number:
+                number = sequence.next_by_id()
+                sequence.invalidate_recordset(['number_next_actual', 'number_next'])
+                move._sar_validate_fiscal_number(sequence, number, lower, upper)
+                move.internal_number = number
+        return posted
 
     fiscal_control = fields.Boolean(
         'Fiscal Control', help='If is a Fiscal Document')
@@ -371,23 +460,6 @@ class AccountMove(models.Model):
             self.company_id.id)
         self.sequence_ids = self._default_sequence(self.journal_id.id)
 
-    def action_date_assign(self):
-        res = super(AccountMove, self).action_date_assign()
-        if self.state:
-            if not self.invoice_date:
-                self.invoice_date = date.today()
-            if self.sequence_ids:
-                if not self.invoice_date:
-                    raise UserError(
-                        _('No existe fecha establecida para esta factura'))
-                if self.invoice_date > self.sequence_ids.expiration_date:
-                    raise UserError(_('The Expiration Date for this fiscal sequence is %s ') % (
-                        self.sequence_ids.expiration_date))
-                if self.sequence_ids.vitt_number_next_actual > self.sequence_ids.max_value:
-                    raise UserError(
-                        _('The range of sequence numbers is finished'))
-        return res
-
     @api.onchange("company_id")
     def onchange_company_id(self):
         flag = 0
@@ -407,19 +479,6 @@ class AccountMove(models.Model):
         #        ('company_id', '=', self.company_id.id),
         #    ]
         #    self.journal_id = self.env['account.journal'].search(domain).id
-
-    def action_move_create(self):
-        res = super(AccountMove, self).action_move_create()
-        for inv in self:
-            if inv.move_id and inv.move_type == 'out_invoice' or inv.move_type == 'out_refund':
-                if not inv.internal_number:
-                    if self.fiscal_control and self.sequence_ids:
-                        new_name = self.sequence_ids.next_by_id()
-                        inv.write({'internal_number': new_name})
-                        print("Este es un mensaje de depuración")
-                else:
-                    inv.move_id.write({'name': inv.move_id.date})
-        return res
 
     @api.onchange('cash_rounding_id', 'invoice_line_ids', 'tax_line_ids', 'price_total_total')
     def _onchange_cash_rounding_vt(self):
