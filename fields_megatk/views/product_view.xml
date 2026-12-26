@@ -84,7 +84,7 @@
 
 	<record id="marca_product_mega" model="ir.access">
         <field name="name">producto marca</field>
-        <field name="model_id" ref="model_product_marca"/>
+        <field name="model_id" ref="sistema_de_tickets.model_product_marca"/>
 	    <field name="operation">crud</field>
 	    <field name="domain">[]</field>
 	</record>

@@ -43,7 +43,7 @@ class Product(models.Model):
     def _onchange_marca_id(self):
         grupo = self.env['res.groups'].search([('id', '=', 264)], limit=1)
 
-        if grupo and self.env.user in grupo.users:
+        if grupo and grupo in self.env.user.group_ids:
             pass
         else:
             raise UserError(
@@ -53,18 +53,8 @@ class Product(models.Model):
     """def write(self, values):
         grupo = self.env['res.groups'].search([('id', '=', 264)], limit=1)
 
-        if grupo and self.env.user in grupo.users:
+        if grupo and grupo in self.env.user.group_ids:
             return super(Product, self).write(values)
         else:
             raise UserError(
                     _('No tiene permisos para cambiar la marca del producto, contactese con su administrador'))"""
-
-
-#Formulario al crear una marca
-class ProductMarca(models.Model):
-    _name = 'product.marca'
-    _order = 'name asc'
-
-    name = fields.Char("Nombre")
-    company_id = fields.Many2one("res.company", "Empresa", default=lambda self: self.env.user.company_id, required=True)
-    active = fields.Boolean(string='Activo', default=True)

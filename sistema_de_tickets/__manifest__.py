@@ -15,7 +15,7 @@
     'category': 'Aplicaciones',
     'version': '20.0.1.0.0',
     "license": "LGPL-3",
-    'depends': ['base'],
+    'depends': ['base', 'account', 'hr', 'product'],
     'data': [
         'security/groups.xml',
         'security/ir.access.csv',
