@@ -19,7 +19,7 @@
                 <div style="width: 100% !important;">
                   <div name="invoice_address" class="col-xs-2" style='border: 1px solid rgb(13, 143, 210); min-width: 450px; height: 138px;'>
                     <address t-field="o.partner_id" t-options="{&quot;widget&quot;: &quot;contact&quot;, &quot;fields&quot;: [&quot;address&quot;, &quot;name&quot;], &quot;no_marker&quot;: True}"/>
-                    <div t-if="o.partner_id.vat" class="mt16"><t t-esc="o.company_id.country_id.vat_label or 'RTN'"/>: <span t-field="o.partner_id.vat"/></div>
+                    <div t-if="o.partner_id.vat" class="mt16"><t t-out="o.company_id.country_id.vat_label or 'RTN'"/>: <span t-field="o.partner_id.vat"/></div>
                   
                   </div>
                 </div>
@@ -61,7 +61,7 @@
               </table>
           </div>
         <div class="article o_report_layout_standard" t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id">
-          <t t-raw="0"/>
+          <t t-out="0"/>
         </div>
     </template>
 
@@ -104,8 +104,8 @@
                     <span t-field="l.x_codigo"/>
                   </td>
                   <td style='max-width:140px; overflow-wrap: break-word;'>
-                    <span t-esc="(l.description_picking or l.product_id.display_name or '')[0:70] + '...'"/>
-                    <p t-if="l.x_series"><span t-esc="l.x_series"/></p>
+                    <span t-out="(l.description_picking or l.product_id.display_name or '')[0:70] + '...'"/>
+                    <p t-if="l.x_series"><span t-out="l.x_series"/></p>
                   </td>
                   <td style="text-align:right">
                       <span t-field="l.product_uom_qty"/>

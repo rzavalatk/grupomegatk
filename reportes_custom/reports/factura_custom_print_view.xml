@@ -26,7 +26,7 @@
                 <t t-else="">
                   <address t-field="o.partner_id" t-options="{&quot;widget&quot;: &quot;contact&quot;, &quot;fields&quot;: [&quot;address&quot;, &quot;name&quot;], &quot;no_marker&quot;: True}"/>
                 </t>
-                <div t-if="o.partner_id.vat" class="mt16"><t t-esc="o.company_id.country_id.vat_label or 'RTN'"/>: <span t-field="o.partner_id.vat"/></div>
+                <div t-if="o.partner_id.vat" class="mt16"><t t-out="o.company_id.country_id.vat_label or 'RTN'"/>: <span t-field="o.partner_id.vat"/></div>
               </div>
             </div>
           </div>
@@ -112,7 +112,7 @@
       </div>
 
       <div class="article o_report_layout_standard">
-        <t t-raw="0"/>
+        <t t-out="0"/>
       </div>
       
       <div class="footer" style='font-size:10pt !important;'>
@@ -128,7 +128,7 @@
               <t t-if="o.company_id.phone">Telefono: <span t-field="o.company_id.phone"/></t>
               <t t-if="o.company_id.email">Correo: <span t-field="o.company_id.email"/></t>
               <t t-if="o.company_id.website">Web: <span t-field="o.company_id.website"/></t>
-              <t t-if="o.company_id.vat"><t t-esc="o.company_id.country_id.vat_label or 'RTN'"/>: <span t-field="user.company_id.vat"/></t>
+              <t t-if="o.company_id.vat"><t t-out="o.company_id.country_id.vat_label or 'RTN'"/>: <span t-field="o.company_id.vat"/></t>
             </li>
           </ul>
           <div style='float:left; margin-top:-3px;'>
@@ -167,8 +167,8 @@
             <tbody class="invoice_tbody">
               <tr t-foreach="o.invoice_line_ids" t-as="l">
                 <td style="padding:1px !important; margin:1px !important; vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);">
-                  <span t-field="l.name"/>
-                  <p t-if="l.x_series"><span t-esc="l.x_series"/></p>
+                  <span t-field="l.label"/>
+                  <p t-if="l.x_series"><span t-out="l.x_series"/></p>
                 </td>
                 <td class="text-right" style="padding:1px !important; margin:1px !important; vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);">
                   <span t-field="l.quantity"/>
@@ -181,12 +181,12 @@
                 <t t-set="descuento_total" t-value="descuento_total + descuento_l"/>
                 <td class="text-right" style=" padding:1px !important; margin:1px !important;vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);">
                   <t t-if="display_discount" >
-                    <span t-esc="'%.4f'%(descuento_l)"/>
+                    <span t-out="'%.4f'%(descuento_l)"/>
                   </t>
                   <t t-else="" >0.00</t>
                 </td>
                 <td class="text-right" style="padding:1px !important; margin:1px !important; vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);">
-                  <span t-esc="', '.join(map(lambda x: (x.name), l.tax_ids))"/>
+                  <span t-out="', '.join(map(lambda x: (x.name), l.tax_ids))"/>
                   <t t-if="not l.tax_ids" >
                     <t t-set="_exento_total" t-value="_exento_total + l.price_subtotal"/>
                   </t>
@@ -266,7 +266,7 @@
                         <strong>Descuentos y Rebajas Otorgadas</strong>
                       </td>
                       <td class="text-right" style="padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt;">
-                        <span  t-esc="descuento_total" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                        <span  t-out="descuento_total" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                       </td>
                     </tr>
                     <tr>
@@ -275,10 +275,10 @@
                       </td>
                       <td class="text-right" style="padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt;">
                         <t t-if="not o.x_registro_exonerado == 'N/A'">
-                          <span t-esc="o.amount_total" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                          <span t-out="o.amount_total" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                         </t>
                         <t t-else="" >
-                          <span t-esc="null_num" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                          <span t-out="null_num" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                         </t>
                       </td>
                     </tr>
@@ -286,10 +286,10 @@
                       <td style=" padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt;  font-weight: bold;"><strong>Importe Exento</strong></td>
                       <td class="text-right" style="padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt;">
                         <t t-if="o.x_registro_exonerado == 'N/A'">
-                          <span t-esc="_exento_total" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                          <span t-out="_exento_total" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                         </t>
                         <t t-else="" >
-                          <span t-esc="null_num" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                          <span t-out="null_num" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                         </t>
                       </td>
                     </tr>
@@ -297,17 +297,17 @@
                       <td style=" padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt;  font-weight: bold;"><strong>Importe Gravado 15%</strong></td>
                       <td class="text-right" style="padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt;">
                         <t t-if="o.x_registro_exonerado == 'N/A'">
-                          <span t-esc="o.amount_untaxed - _exento_total" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                          <span t-out="o.amount_untaxed - _exento_total" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                         </t>
                         <t t-else="" >
-                          <span t-esc="null_num" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                          <span t-out="null_num" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                         </t>
                       </td>
                     </tr>
                     <tr>
                       <td style=" padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt;  font-weight: bold;"><strong>Importe Gravado 18%</strong></td>
                       <td class="text-right" style="padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt;">
-                        <span t-esc="null_num" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                        <span t-out="null_num" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                       </td>
                     </tr>
                     <tr>
@@ -328,7 +328,7 @@
                         <strong>ISV 18%</strong>
                       </td>
                       <td class="text-right" style="padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt;">
-                        <span t-esc="null_num" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                        <span t-out="null_num" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                       </td>
                     </tr>
                     <tr style="border-bottom: blacl 4px solid;">  
@@ -341,7 +341,7 @@
                         </t>
                         <t t-else="">
                           <t t-set="i" t-value="0.00"/>
-                          <span t-esc="i" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                          <span t-out="i" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                         </t>
                       </td>
                     </tr>
@@ -351,10 +351,10 @@
                         <t t-foreach="o.invoice_payments_widget['content']" t-as="payment_vals">
                             <tr style="margin-top: 15px;">
                                 <td style="padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt; font-style: italic; ">
-                                    <i class="oe_form_field text-right oe_payment_label">Pagado en <t t-esc="payment_vals['date']"/></i>
+                                    <i class="oe_form_field text-right oe_payment_label">Pagado en <t t-out="payment_vals['date']"/></i>
                                 </td>
                                 <td class="text-right" style="padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt; ">
-                                    <span t-esc="payment_vals['amount']" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                                    <span t-out="payment_vals['amount']" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                                 </td>
                             </tr>
                         </t>
@@ -363,7 +363,7 @@
                             <strong>Monto restante</strong>
                           </td>
                           <td class="text-right" style="padding:1px !important; margin:1px !important; font-family:'Arial'; font-size:11pt;">
-                            <span t-esc="o.amount_residual" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
+                            <span t-out="o.amount_residual" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.currency_id}"/>
                           </td>
                         </tr>
                       </t>  

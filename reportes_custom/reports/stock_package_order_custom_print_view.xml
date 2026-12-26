@@ -52,7 +52,7 @@
             <div name="invoice_address" class="col-xs-2" style='border: 1px solid rgb(13, 143, 210); min-width: 450px; height: 120px;'>
               <address t-field="o.partner_id" t-options="{&quot;widget&quot;: &quot;contact&quot;, &quot;fields&quot;: [&quot;address&quot;, &quot;name&quot;], &quot;no_marker&quot;: True}"/>
               <div t-if="o.partner_id.vat" class="mt16">
-                <t t-esc="o.company_id.country_id.vat_label or 'RTN'"/>
+                <t t-out="o.company_id.country_id.vat_label or 'RTN'"/>
 :                <span t-field="o.partner_id.vat"/>
               </div>
             </div>
@@ -93,7 +93,7 @@
       </div>
 
       <div class="article o_report_layout_standard">
-        <t t-raw="0"/>
+        <t t-out="0"/>
       </div>
 
       <div class="footer" style='font-size:10pt !important;'>
@@ -117,7 +117,7 @@
               <t t-if="o.company_id.website">Web: <span t-field="o.company_id.website"/>
               </t>
               <t t-if="o.company_id.vat">
-                <t t-esc="o.company_id.country_id.vat_label or 'RTN'"/>
+                <t t-out="o.company_id.country_id.vat_label or 'RTN'"/>
 :                <span t-field="o.company_id.vat"/>
               </t>
             </li>
@@ -162,7 +162,7 @@
               <td style='padding: 2px;'>
                 <span t-field="move.product_id"/>
                 <p t-if="move.x_series">
-                  <span t-esc="move.x_series"/>
+                  <span t-out="move.x_series"/>
                 </p>
               </td>
               <td style='padding: 2px;'>
@@ -180,7 +180,7 @@
         <t t-set="backorder" t-value="False"/>
 
         <p t-if="o.backorder_id">
-            This shipment is a backorder of <t t-esc="o.backorder_id.name"/>
+            This shipment is a backorder of <t t-out="o.backorder_id.name"/>
 .
         </p>
         <p>

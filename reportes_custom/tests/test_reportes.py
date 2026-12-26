@@ -1,3 +1,5 @@
+from lxml import html as lxml_html
+
 from odoo import Command, fields
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.tests import TransactionCase, tagged
@@ -10,13 +12,22 @@ class TestSyntheticReports(TransactionCase):
         product = self.env["product.product"].create({
             "name": "Synthetic report product", "list_price": 120.0,
         })
+        tax_group = self.env["account.tax.group"].create({
+            "name": "Synthetic tax group", "company_id": self.env.company.id,
+        })
+        tax = self.env["account.tax"].create({
+            "name": "Synthetic 15 percent tax", "amount": 15.0, "amount_type": "percent",
+            "type_tax_use": "sale", "tax_group_id": tax_group.id, "company_id": self.env.company.id,
+        })
         order = self.env["sale.order"].create({
             "partner_id": partner.id,
             "order_line": [Command.create({
                 "product_id": product.id, "product_uom_qty": 2,
-                "price_unit": 120.0,
+                "price_unit": 120.0, "tax_ids": [Command.set(tax.ids)],
             })],
         })
+        self.assertAlmostEqual(order.amount_untaxed, 240.0, places=2)
+        self.assertAlmostEqual(order.amount_total, 276.0, places=2)
         self.assertEqual(order.state, "draft")
         for xmlid in (
             "reportes_custom.sale_order_cotizacion_custom",
@@ -29,8 +40,13 @@ class TestSyntheticReports(TransactionCase):
                 self.assertTrue(report, f"Missing report action {xmlid}")
                 html, _type = self.env["ir.actions.report"]._render_qweb_html(xmlid, docids=order.ids)
                 text = html.decode() if isinstance(html, bytes) else str(html)
-                self.assertIn("Synthetic report customer", text)
-                self.assertIn("Synthetic report product", text)
+                visible = lxml_html.fromstring(text).text_content()
+                self.assertIn("Synthetic report customer", visible)
+                self.assertIn("Synthetic report product", visible)
+                self.assertIn("240", visible)
+                self.assertIn("276", visible)
+                if xmlid.endswith("printex"):
+                    self.assertIn(tax_group.name, visible)
         self.assertEqual(order.state, "draft")
 
 

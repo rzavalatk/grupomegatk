@@ -2,7 +2,7 @@
 <odoo>
     <template id="external_layout_standard_hoja_trabajo">
         <t t-call="web.basic_layout">
-            <t t-raw="0"/>
+            <t t-out="0"/>
         </t>
     </template>
 
@@ -92,68 +92,68 @@
                 <table style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 12px;">
                     <tr>
                         <td colspan="4" style="border-top: 1px solid #cfd6dd; border-bottom: 1px solid #cfd6dd; padding: 8px 0; font-weight: 700; color: #1f3b63;">
-                            <t t-esc="sheet_title"/>
+                            <t t-out="sheet_title"/>
                         </td>
                     </tr>
                     <tr>
                         <td style="width: 19%; border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Numero de ticket:</b></td>
-                        <td style="width: 31%; border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_numero_de_ticket', 'x_studio_ticket', 'ticket_id'], ['Numero de ticket', 'Número de ticket', 'Ticket'], default=(ticket.id if ticket else o.id))"/></td>
+                        <td style="width: 31%; border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_numero_de_ticket', 'x_studio_ticket', 'ticket_id'], ['Numero de ticket', 'Número de ticket', 'Ticket'], default=(ticket.id if ticket else o.id))"/></td>
                         <td style="width: 19%; border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Tipo de Equipo:</b></td>
-                        <td style="width: 31%; border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_categoria', 'categoria_id'], ['Tipo de Equipo', 'Categoria'])"/></td>
+                        <td style="width: 31%; border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_categoria', 'categoria_id'], ['Tipo de Equipo', 'Categoria'])"/></td>
                     </tr>
                     <tr>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Nombre de la empresa:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_nombre_de_la_empresa', 'partner_id', 'customer_id'], ['Nombre de la empresa', 'Empresa', 'Cliente'], default=((o.partner_id and o.partner_id.name) or (ticket and ticket.partner_id and ticket.partner_id.name) or ''))"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_nombre_de_la_empresa', 'partner_id', 'customer_id'], ['Nombre de la empresa', 'Empresa', 'Cliente'], default=((o.partner_id and o.partner_id.name) or (ticket and ticket.partner_id and ticket.partner_id.name) or ''))"/></td>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Direccion de visita:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0; line-height: 1.2;"><span t-esc="o._report_task_pick(['x_studio_direccin_de_visita', 'repor_direction'], ['Direccion de visita', 'Dirección de visita'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0; line-height: 1.2;"><span t-out="o._report_task_pick(['x_studio_direccin_de_visita', 'repor_direction'], ['Direccion de visita', 'Dirección de visita'])"/></td>
                     </tr>
                     <tr>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Persona que entrega:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_la_persona_que_reporto', 'reporto'], ['Persona que entrega', 'Persona que reporto', 'La persona que reporto'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_la_persona_que_reporto', 'reporto'], ['Persona que entrega', 'Persona que reporto', 'La persona que reporto'])"/></td>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Marca:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_marca', 'marca_id'], ['Marca'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_marca', 'marca_id'], ['Marca'])"/></td>
                     </tr>
                     <tr>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Telefono:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_telfono', 'x_studio_telfono_1', 'phone', 'repor_tel'], ['Telefono', 'Teléfono', 'Número de contacto'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_telfono', 'x_studio_telfono_1', 'phone', 'repor_tel'], ['Telefono', 'Teléfono', 'Número de contacto'])"/></td>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Modelo:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_modelo', 'modelo_id'], ['Modelo'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_modelo', 'modelo_id'], ['Modelo'])"/></td>
                     </tr>
                     <tr>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Correo Electronico:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_correo_electrnico', 'email_from', 'repor_email'], ['Correo Electronico', 'Correo electrónico', 'Correo'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_correo_electrnico', 'email_from', 'repor_email'], ['Correo Electronico', 'Correo electrónico', 'Correo'])"/></td>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Numero de Serie:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_numero_de_serie', 'serie'], ['Numero de Serie', 'Número de Serie'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_numero_de_serie', 'serie'], ['Numero de Serie', 'Número de Serie'])"/></td>
                     </tr>
                     <tr>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Fecha y hora de ingreso:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_fecha_y_hora_de_ingreso', 'x_studio_fecha_de_ingreso'], ['Fecha y hora de ingreso', 'Fecha de ingreso'], default='') or (context_timestamp(o.create_date).strftime('%d/%m/%Y %H:%M:%S') if o.create_date else '')"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_fecha_y_hora_de_ingreso', 'x_studio_fecha_de_ingreso'], ['Fecha y hora de ingreso', 'Fecha de ingreso'], default='') or (context_timestamp(o.create_date).strftime('%d/%m/%Y %H:%M:%S') if o.create_date else '')"/></td>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Accesorios:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_l', 'accesorio_ids'], ['Accesorios', 'Accesorios Incluidos'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_l', 'accesorio_ids'], ['Accesorios', 'Accesorios Incluidos'])"/></td>
                     </tr>
                     <tr>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Tipo de Atencion:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_tipo_de_atencion', 'x_studio_tipo_de_soporte', 'tipo_soporte'], ['Tipo de Atencion', 'Tipo de Atención', 'Tipo de Soporte'], selection=True)"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_tipo_de_atencion', 'x_studio_tipo_de_soporte', 'tipo_soporte'], ['Tipo de Atencion', 'Tipo de Atención', 'Tipo de Soporte'], selection=True)"/></td>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Diagnostico Inicial:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_tecnico_diagnostico', 'fallas'], ['Diagnostico Inicial', 'Diagnóstico Inicial', 'Fallas'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_tecnico_diagnostico', 'fallas'], ['Diagnostico Inicial', 'Diagnóstico Inicial', 'Fallas'])"/></td>
                     </tr>
                     <tr>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Tecnico que recibe:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="(ticket and ticket.user_id and ticket.user_id.name) or (o.user_ids and ', '.join(o.user_ids.mapped('name'))) or ''"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="(ticket and ticket.user_id and ticket.user_id.name) or (o.user_ids and ', '.join(o.user_ids.mapped('name'))) or ''"/></td>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Estado del Equipo:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_estado_del_equipo', 'estado_taller'], ['Estado del Equipo'], selection=True)"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_estado_del_equipo', 'estado_taller'], ['Estado del Equipo'], selection=True)"/></td>
                     </tr>
                     <tr>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Sucursal o Area:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_studio_sucursal_o_area', 'x_studio_area', 'team_id'], ['Sucursal o Area', 'Sucursal o Área', 'Area', 'Equipo'], default=((ticket and ticket.team_id and ticket.team_id.name) or ''))"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_studio_sucursal_o_area', 'x_studio_area', 'team_id'], ['Sucursal o Area', 'Sucursal o Área', 'Area', 'Equipo'], default=((ticket and ticket.team_id and ticket.team_id.name) or ''))"/></td>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Fallas reportadas:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['fallas', 'description'], ['Fallas reportadas', 'Fallas'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['fallas', 'description'], ['Fallas reportadas', 'Fallas'])"/></td>
                     </tr>
                     <tr>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Campo de observacion:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['description', 'x_tecnico_diagnostico'], ['Observaciones', 'Campo de observacion'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['description', 'x_tecnico_diagnostico'], ['Observaciones', 'Campo de observacion'])"/></td>
                         <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><b>Informe Tecnico:</b></td>
-                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-esc="o._report_task_pick(['x_tecnico_solucion', 'informe_tecnico'], ['Informe Tecnico', 'Informe Técnico'])"/></td>
+                        <td style="border-bottom: 1px solid #cfd6dd; padding: 7px 0;"><span t-out="o._report_task_pick(['x_tecnico_solucion', 'informe_tecnico'], ['Informe Tecnico', 'Informe Técnico'])"/></td>
                     </tr>
                 </table>
 
@@ -206,22 +206,22 @@
                     <tr>
                         <td style="width: 50%; border: 1px solid #e4e6eb; vertical-align: top; padding: 6px;">
                             <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
-                                <tr><td style="padding: 8px 0; width: 42%;"><b>Tipo de Soporte:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_tipo_de_soporte', 'tipo_soporte'], ['Tipo de Soporte'], selection=True)"/></td></tr>
-                                <tr><td style="padding: 8px 0;"><b>Proposito Llamada:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_propsito_llamada', 'proposito_llamada'], ['Proposito Llamada', 'Propósito Llamada'])"/></td></tr>
-                                <tr><td style="padding: 8px 0;"><b>Estado del Equipo:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_estado_del_equipo', 'estado_taller'], ['Estado del Equipo'], selection=True)"/></td></tr>
-                                <tr><td style="padding: 8px 0;"><b>Tipo de Visita:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_tipo_de_visita', 'tipo_visita'], ['Tipo de Visita'], selection=True)"/></td></tr>
-                                <tr><td style="padding: 8px 0;"><b>Proposito de la visita:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_propsito_de_la_visita', 'proposito'], ['Proposito de la visita', 'Propósito de la visita'])"/></td></tr>
-                                <tr><td style="padding: 8px 0;"><b>Hora de Llegada:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_hora_de_llegada'], ['Hora de Llegada'])"/></td></tr>
+                                <tr><td style="padding: 8px 0; width: 42%;"><b>Tipo de Soporte:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_tipo_de_soporte', 'tipo_soporte'], ['Tipo de Soporte'], selection=True)"/></td></tr>
+                                <tr><td style="padding: 8px 0;"><b>Proposito Llamada:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_propsito_llamada', 'proposito_llamada'], ['Proposito Llamada', 'Propósito Llamada'])"/></td></tr>
+                                <tr><td style="padding: 8px 0;"><b>Estado del Equipo:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_estado_del_equipo', 'estado_taller'], ['Estado del Equipo'], selection=True)"/></td></tr>
+                                <tr><td style="padding: 8px 0;"><b>Tipo de Visita:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_tipo_de_visita', 'tipo_visita'], ['Tipo de Visita'], selection=True)"/></td></tr>
+                                <tr><td style="padding: 8px 0;"><b>Proposito de la visita:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_propsito_de_la_visita', 'proposito'], ['Proposito de la visita', 'Propósito de la visita'])"/></td></tr>
+                                <tr><td style="padding: 8px 0;"><b>Hora de Llegada:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_hora_de_llegada'], ['Hora de Llegada'])"/></td></tr>
                             </table>
                         </td>
                         <td style="width: 50%; border: 1px solid #e4e6eb; vertical-align: top; padding: 6px;">
                             <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
-                                <tr><td style="padding: 8px 0; width: 42%;"><b>La persona que reporto:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_la_persona_que_reporto', 'reporto'], ['La persona que reporto', 'Persona que reporto'])"/></td></tr>
-                                <tr><td style="padding: 8px 0;"><b>Telefono:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_telfono', 'x_studio_telfono_1', 'phone', 'repor_tel'], ['Telefono', 'Teléfono', 'Número de contacto'])"/></td></tr>
-                                <tr><td style="padding: 8px 0;"><b>Correo Electronico:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_correo_electrnico', 'email_from', 'repor_email'], ['Correo Electronico', 'Correo electrónico'])"/></td></tr>
-                                <tr><td style="padding: 8px 0;"><b>Direccion de visita:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_direccin_de_visita', 'repor_direction'], ['Direccion de visita', 'Dirección de visita'])"/></td></tr>
-                                <tr><td style="padding: 8px 0;"><b>Informa de visita:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_informa_de_visita', 'x_studio_informe_de_visita'], ['Informa de visita', 'Informe de visita'])"/></td></tr>
-                                <tr><td style="padding: 8px 0;"><b>Constancia de la visita:</b></td><td style="padding: 8px 0;"><span t-esc="o._report_task_pick(['x_studio_constancia_de_la_visita'], ['Constancia de la visita'])"/></td></tr>
+                                <tr><td style="padding: 8px 0; width: 42%;"><b>La persona que reporto:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_la_persona_que_reporto', 'reporto'], ['La persona que reporto', 'Persona que reporto'])"/></td></tr>
+                                <tr><td style="padding: 8px 0;"><b>Telefono:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_telfono', 'x_studio_telfono_1', 'phone', 'repor_tel'], ['Telefono', 'Teléfono', 'Número de contacto'])"/></td></tr>
+                                <tr><td style="padding: 8px 0;"><b>Correo Electronico:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_correo_electrnico', 'email_from', 'repor_email'], ['Correo Electronico', 'Correo electrónico'])"/></td></tr>
+                                <tr><td style="padding: 8px 0;"><b>Direccion de visita:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_direccin_de_visita', 'repor_direction'], ['Direccion de visita', 'Dirección de visita'])"/></td></tr>
+                                <tr><td style="padding: 8px 0;"><b>Informa de visita:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_informa_de_visita', 'x_studio_informe_de_visita'], ['Informa de visita', 'Informe de visita'])"/></td></tr>
+                                <tr><td style="padding: 8px 0;"><b>Constancia de la visita:</b></td><td style="padding: 8px 0;"><span t-out="o._report_task_pick(['x_studio_constancia_de_la_visita'], ['Constancia de la visita'])"/></td></tr>
                             </table>
                         </td>
                     </tr>
