@@ -8,7 +8,7 @@
     'author': "David Zuniga - MegaTK",
     'website': "https://www.megatk.net",
     'category': 'Studio',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     "license": "LGPL-3",
     'depends': ['base', 'sale', 'purchase', 'account', 'stock'],
     'data': [

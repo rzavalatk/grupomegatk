@@ -13,7 +13,7 @@
     'author': "David Zuniga",
     'website': "dzuniga@megatk.com",
     'category': 'Usuarios',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     "license": "LGPL-3",
     'depends': ['base','sar'],
 

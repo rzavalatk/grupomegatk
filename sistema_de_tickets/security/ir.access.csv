@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id/id,operation,domain
+access_sorteo_tickets_manager,sorteo_ticket,model_sorteo_ticket,tickets_manager,crud,
+access_sorteo_sorteo_manager,sorteo_sorteo,model_sorteo_sorteo,sorteo_manager,crud,
+access_sorteo_fecha_festiva_manager,sorteo_fecha_festiva,model_sorteo_fecha_festiva,sorteo_manager,crud,
+access_sorteo_products_manager,sorteo_products,model_sorteo_products,sorteo_manager,crud,
+access_sorteo_marcas_manager,sorteo_marcas,model_sorteo_marcas,sorteo_manager,crud,

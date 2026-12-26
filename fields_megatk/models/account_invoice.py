@@ -172,7 +172,7 @@ class Account_Move(models.Model):
                 if term.line_ids and any(line.nb_days > 0 for line in term.line_ids):
                     partner = self.env['res.partner'].browse(vals.get('partner_id'))
                     if partner:
-                        if partner.mobile or partner.phone:
+                        if partner.phone:
                             if partner.street and partner.city:
                                 pass  # Continuar
                             else:
@@ -226,8 +226,8 @@ class Account_Move(models.Model):
     def button_draft(self):
         user = self.env.user
         has_new_group = user.has_group('fields_megatk.group_reset_invoice_to_draft')
-        has_admin_group = user.has_group('sign_orders.group_admins')
-        has_legacy_group_name = any(g.name == 'Permiso mandar a borrador facturas' for g in user.groups_id)
+        has_admin_group = bool(self.env.ref('sign_orders.group_admins', raise_if_not_found=False)) and user.has_group('sign_orders.group_admins')
+        has_legacy_group_name = any(g.name == 'Permiso mandar a borrador facturas' for g in user.group_ids)
 
         if not (has_new_group or has_admin_group or has_legacy_group_name):
             raise UserError(_('No tiene permisos para restablecer facturas a borrador.'))

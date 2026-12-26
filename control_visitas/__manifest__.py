@@ -1,6 +1,6 @@
 {
     'name': 'Control de Visitas',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     'description': 'Modulo para controlar visitas a las diferentes sucursales',
     'summary': 'Modulo para controlar visitas',
     'author': 'Alexander Reyes',
@@ -10,10 +10,12 @@
         'base',
         'mail',
         'web_legacy_shims',
+        'campos_referencia',
+        'formatos_papel_mega',
     ],
     'data': [
         'security/groups.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'views/control_visita_mail.xml',
         'views/registros_visitas_view.xml',
         'views/reportes_visitas_view.xml',

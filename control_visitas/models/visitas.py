@@ -22,10 +22,7 @@ class Visitas(models.Model):
     @api.depends('user_id')
     def _compute_region(self):
         for record in self:
-            if record.user_id.ubicacion_vendedor == '3':
-                record.region = 'TGU'
-            if record.user_id.ubicacion_vendedor == '2':
-                record.region = 'SPS'
+            record.region = {'3': 'TGU', '2': 'SPS'}.get(record.user_id.ubicacion_vendedor, False)
 
     @api.depends('user_id')
     def _compute_fecha(self):
@@ -45,12 +42,13 @@ class Visitas(models.Model):
             _logger.warning(f"Hora local: {zona_horaria_usuario}")
             record.hora = hora_local
  
-    @api.model
-    def create(self, vals):
-         user = self.env.user
-         if user.ubicacion_vendedor == "2" and vals.get('name') in ["Visita Lenka", "Visita Clínica", "Visita Administración"]:
-             raise ValidationError("No se puede registrar esta visita en SPS")
-         return super(Visitas, self).create(vals)  
+    @api.model_create_multi
+    def create(self, vals_list):
+        user = self.env.user
+        for vals in vals_list:
+            if user.ubicacion_vendedor == '2' and vals.get('name') in ['Visita Lenka', 'Visita Clínica', 'Visita Administración']:
+                raise ValidationError('No se puede registrar esta visita en SPS')
+        return super().create(vals_list)
       
     @api.model   
     def visita_administracion(self, zona, filtro):

@@ -2,17 +2,16 @@
 
 import { registry } from "@web/core/registry";
 import { rpc } from "@web/core/network/rpc";
-import { Component, useState, useRef, onMounted } from "@odoo/owl";
+import { Component, proxy, signal, onMounted } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 
 export class VisitasMenuActionComponent extends Component {
     static template = "VisitasMenuDashboard";
-    static props = ["*"];
 
     setup() {
         this.orm = useService("orm");
-        this.root = useRef("root");
-        this.state = useState({
+        this.root = signal.ref();
+        this.state = proxy({
             value_filtro: "reg_tgu",
             filtro_dias: "this_day_reg_tgu",
         });
@@ -21,7 +20,7 @@ export class VisitasMenuActionComponent extends Component {
     }
 
     _getRootEl() {
-        return this.root && this.root.el ? this.root.el : this.el;
+        return this.root();
     }
 
     async _initializeDashboard() {

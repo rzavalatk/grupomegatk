@@ -11,14 +11,15 @@ class Settings(models.TransientModel):
     def get_values(self):
         res = super(Settings, self).get_values()
         IrValues = self.env['ir.config_parameter'].sudo()
-        users_ids = IrValues.get_param('fields_megatk_stock.users_ids_foces_confirm_sales')
+        users_ids = IrValues.get_str('fields_megatk_stock.users_ids_foces_confirm_sales', '')
         if users_ids:
             users_ids = users_ids.replace('[','')
             users_ids = users_ids.replace(']','')
             users_ids = users_ids.split(',')
             ids = []
             for item in users_ids:
-                ids.append(int(item))
+                if item.strip():
+                    ids.append(int(item.strip()))
             lines = False
             if ids:
                 lines = [(6, 0, ids)]
@@ -27,5 +28,5 @@ class Settings(models.TransientModel):
 
     def set_values(self):
         IrValues = self.env['ir.config_parameter'].sudo()
-        IrValues.set_param('fields_megatk_stock.users_ids_foces_confirm_sales',self.users_ids.ids)
+        IrValues.set_str('fields_megatk_stock.users_ids_foces_confirm_sales', str(self.users_ids.ids))
         super(Settings, self).set_values()

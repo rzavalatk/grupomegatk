@@ -2,7 +2,7 @@
 {
     'name': 'Legacy Web JS Shims',
     'summary': 'Compatibilidad para módulos JS antiguos (web.*) en Odoo 18',
-    'version': '18.0.1.0.0',
+    'version': '20.0.1.0.0',
     'author': 'Migración automática',
     'license': 'LGPL-3',
     'depends': ['web'],

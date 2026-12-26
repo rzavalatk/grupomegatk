@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 {
+    "version": "20.0.1.0.0",
     "name": "Modulo de campos personalizados Stock",
     "author": "David Zuniga - MegaTK",
     "description": "Campos megatk, no facturar cero ni negativos(Cotización, Facturación)",

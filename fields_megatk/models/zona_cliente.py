@@ -12,6 +12,4 @@ class ZonaCliente(models.Model):
     sequence = fields.Integer(string='Secuencia', default=10)
     active = fields.Boolean(string='Activo', default=True)
 
-    _sql_constraints = [
-        ('zona_cliente_code_unique', 'unique(code)', 'El codigo de zona ya existe.'),
-    ]
+    _zona_cliente_code_unique = models.Constraint('unique(code)', 'El codigo de zona ya existe.')

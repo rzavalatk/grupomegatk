@@ -6,13 +6,21 @@
             <field name="description">Lista de precios Megatk</field>
             <field name="sequence">4</field>
 		</record>
+        <record id="privilege_manager_lista_precio_megatk" model="res.groups.privilege">
+            <field name="name">Manager de lista de precios Megatk</field>
+            <field name="category_id" ref="module_category_lista_precios_megatk"/>
+        </record>
         <record id="manager_lista_precio_megatk" model="res.groups">
-        	<field name="category_id" ref="module_category_lista_precios_megatk"/>
+            <field name="privilege_id" ref="privilege_manager_lista_precio_megatk"/>
             <field name="name">Manager de lista de precios Megatk</field>
         </record>
 
+        <record id="privilege_usuario_lista_precio_megatk" model="res.groups.privilege">
+            <field name="name">Usuario de lista de precios Megatk</field>
+            <field name="category_id" ref="module_category_lista_precios_megatk"/>
+        </record>
         <record id="usuario_lista_precio_megatk" model="res.groups">
-        	<field name="category_id" ref="module_category_lista_precios_megatk"/>
+            <field name="privilege_id" ref="privilege_usuario_lista_precio_megatk"/>
             <field name="name">Usuario de lista de precios Megatk</field>
         </record>
     </data>

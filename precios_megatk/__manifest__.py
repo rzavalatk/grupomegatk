@@ -9,7 +9,7 @@
          Módulo de gestion de lsta de precios y configuraciones de pedidos de ventas
     """,
     'author': 'David Zuniga.',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     'maintainer': '',
     'contributors': '',
     "license": "LGPL-3",
@@ -17,7 +17,7 @@
     'depends': ['base', 'sale', "product", "fields_megatk"],
     'data': [
         "security/groups.xml",
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         "views/lista_precios_view.xml",
         "views/sale_descuento.xml",
         "views/product_view.xml",

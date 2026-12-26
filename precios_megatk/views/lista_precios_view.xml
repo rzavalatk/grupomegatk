@@ -46,8 +46,8 @@
             <field name="arch" type="xml">
             <form string="Lista de Descuentos">
              <header>
-                <button name="back_draft" type="object" string="Volver a borrador" modifiers="{'invisible': [('state','!=','valida')]}" class="oe_highlight"/>  
-                <button name="validar_lista" type="object" string="Validar Lista de precios" modifiers="{'invisible': [('state','!=','borrador')]}" class="oe_highlight"/>
+                <button name="back_draft" type="object" string="Volver a borrador" invisible="state != &#x27;valida&#x27;" class="oe_highlight"/>
+                <button name="validar_lista" type="object" string="Validar Lista de precios" invisible="state != &#x27;borrador&#x27;" class="oe_highlight"/>
                 <button name="defaulprecio" type="object" string="Activar cotizacion" class="oe_highlight"/>
                 <field name="state" widget="statusbar" nolabel="1"/>
             </header>  
@@ -61,16 +61,16 @@
                  </div>
                 <group colspan="4">
                 <group cols="2">
-                    <field name="name" modifiers="{'readonly': [('state','!=','borrador')]}"/>
-                    <field name="company_id" modifiers="{'readonly': [('state','!=','borrador')]}"/>
+                    <field name="name" readonly="state != &#x27;borrador&#x27;"/>
+                    <field name="company_id" readonly="state != &#x27;borrador&#x27;"/>
                 </group>
                 <group cols="2">
-                    <field name="descuento" modifiers="{'readonly': [('state','!=','borrador')]}"/>
+                    <field name="descuento" readonly="state != &#x27;borrador&#x27;"/>
                 </group>
                 </group>
                 <notebook>
                 <page string="Productos">
-                    <field name="detalle_ids" modifiers="{'readonly': [('state','!=','borrador')]}">
+                    <field name="detalle_ids" readonly="state != &#x27;borrador&#x27;">
                         <list editable="bottom" colors="red:precio_publico == 0"> 
                             <field name="product_id" />
                             <field name="precio_publico"/>
@@ -97,13 +97,11 @@
             </field>
         </record>
 
-        <record id="precio_lista_rule" model="ir.rule">
+        <record id="precio_lista_rule" model="ir.access">
             <field name="name">precio lista</field>
             <field name="model_id" ref="model_lista_precios_megatk"/>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="True"/>
-            <field name="perm_unlink" eval="True"/>
+            <field name="operation">crud</field>
+            <field name="domain">[]</field>
         </record>
 
         <record model="ir.actions.act_window" id="action_lista_precios_megatk">

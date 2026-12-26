@@ -18,13 +18,21 @@
             <field name="sequence">5</field>
         </record>
 
+        <record id="privilege_visitas_manager" model="res.groups.privilege">
+            <field name="name">Registro Visitas</field>
+            <field name="category_id" ref="module_category_control_visitas"/>
+        </record>
         <record id="visitas_manager" model="res.groups">
-            <field name="category_id" ref="module_category_control_visitas" />
+            <field name="privilege_id" ref="privilege_visitas_manager"/>
             <field name="name">Registro Visitas</field>
         </record>
 
+        <record id="privilege_registros_manager" model="res.groups.privilege">
+            <field name="name">Reportes Visitas</field>
+            <field name="category_id" ref="module_category_control_visitas"/>
+        </record>
         <record id="registros_manager" model="res.groups">
-            <field name="category_id" ref="module_category_control_visitas" />
+            <field name="privilege_id" ref="privilege_registros_manager"/>
             <field name="name">Reportes Visitas</field>
         </record>
     

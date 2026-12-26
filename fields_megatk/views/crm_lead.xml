@@ -50,20 +50,20 @@
 							<group name="soporte">
 								<group name="data1">
 									<field name="tipo_soporte"/>
-									<field name="estado_taller" modifiers='{"invisible": [["tipo_soporte","not in",["taller","interno","in_costo"]]]}'/>
-									<field name="tipo_visita" modifiers='{"invisible": [["tipo_soporte","not in",["visita","visita_sin_costo"]]]}'/>
-									<field name="proposito" modifiers='{"invisible": [["tipo_soporte","not in",["visita","visita_sin_costo"]]]}'/>
+									<field name="estado_taller" invisible="tipo_soporte not in [&#x27;taller&#x27;, &#x27;interno&#x27;, &#x27;in_costo&#x27;]"/>
+									<field name="tipo_visita" invisible="tipo_soporte not in [&#x27;visita&#x27;, &#x27;visita_sin_costo&#x27;]"/>
+									<field name="proposito" invisible="tipo_soporte not in [&#x27;visita&#x27;, &#x27;visita_sin_costo&#x27;]"/>
 								</group>
 								<group name="data2">
-									<field name="reporto" modifiers='{"invisible": [["tipo_soporte","not in",["visita","visita_sin_costo","llamada"]]]}'/>
-									<field name="repor_tel" modifiers='{"invisible": [["tipo_soporte","not in",["visita","visita_sin_costo","llamada"]]]}'/>
-									<field name="repor_email" modifiers='{"invisible": [["tipo_soporte","not in",["visita","visita_sin_costo","llamada"]]]}'/>
-									<field name="repor_direction" modifiers='{"invisible": [["tipo_soporte","not in",["visita","visita_sin_costo","llamada"]]]}'/>
-									<field name="serie" modifiers='{"invisible": [["tipo_soporte","not in",["taller","interno","sin_costo"]]]}'/>
-									<field name="accesorio_ids" widget="many2many_tags" modifiers='{"invisible": [["tipo_soporte","not in",["taller","interno","sin_costo"]]]}'/>
+									<field name="reporto" invisible="tipo_soporte not in [&#x27;visita&#x27;, &#x27;visita_sin_costo&#x27;, &#x27;llamada&#x27;]"/>
+									<field name="repor_tel" invisible="tipo_soporte not in [&#x27;visita&#x27;, &#x27;visita_sin_costo&#x27;, &#x27;llamada&#x27;]"/>
+									<field name="repor_email" invisible="tipo_soporte not in [&#x27;visita&#x27;, &#x27;visita_sin_costo&#x27;, &#x27;llamada&#x27;]"/>
+									<field name="repor_direction" invisible="tipo_soporte not in [&#x27;visita&#x27;, &#x27;visita_sin_costo&#x27;, &#x27;llamada&#x27;]"/>
+									<field name="serie" invisible="tipo_soporte not in [&#x27;taller&#x27;, &#x27;interno&#x27;, &#x27;sin_costo&#x27;]"/>
+									<field name="accesorio_ids" widget="many2many_tags" invisible="tipo_soporte not in [&#x27;taller&#x27;, &#x27;interno&#x27;, &#x27;sin_costo&#x27;]"/>
 								</group>
 							</group>
-							<group name="soporte1" modifiers='{"invisible": [["tipo_soporte","not in",["taller","interno","sin_costo"]]]}'>
+							<group name="soporte1" invisible="tipo_soporte not in [&#x27;taller&#x27;, &#x27;interno&#x27;, &#x27;sin_costo&#x27;]">
 								<group name="data3">
 									<field name="marca_id"/>
 									<field name="categoria_id" domain="[('marca_id', '=', marca_id)]"/>
