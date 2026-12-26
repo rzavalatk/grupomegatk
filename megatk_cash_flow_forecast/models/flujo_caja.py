@@ -1,4 +1,3 @@
-import base64
 import csv
 import io
 
@@ -273,7 +272,7 @@ class CashflowPlan(models.Model):
         attachment = self.env["ir.attachment"].create({
             "name": f"flujo_caja_{self.company_id.name}.csv",
             "type": "binary",
-            "datas": base64.b64encode(output.getvalue().encode("utf-8-sig")),
+            "raw": output.getvalue().encode("utf-8-sig"),
             "mimetype": "text/csv",
             "res_model": self._name,
             "res_id": self.id,

@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, onWillStart, onWillUpdateProps, useState } from "@odoo/owl";
+import { Component, onWillStart, onWillUpdateProps, onWillDestroy, proxy, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
 import { useService } from "@web/core/utils/hooks";
@@ -22,10 +22,15 @@ const ROOT_PATHS = {
 };
 
 export class OdontogramChart extends Component {
+    static template = "odental_diagnostics.OdontogramChart";
+    props = useProps(standardFieldProps);
+
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = useState({ teeth: [], findings: [], loading: true, error: false });
+        this.state = proxy({ teeth: [], findings: [], loading: true, error: false });
+        this.loadVersion = 0;
+        onWillDestroy(() => { this.loadVersion++; });
         onWillStart(() => this.load());
         onWillUpdateProps((nextProps) => {
             if (nextProps.record.resId !== this.props.record.resId) {
@@ -52,8 +57,11 @@ export class OdontogramChart extends Component {
     rootPath(tooth) { return ROOT_PATHS[this.rootCount(tooth)]; }
 
     async load(props = this.props) {
+        const version = ++this.loadVersion;
         this.state.loading = true;
         this.state.error = false;
+        // Never show findings from the previous patient while switching charts.
+        this.state.findings = [];
         try {
             const chartId = props.record.resId;
             const [teeth, findings] = await Promise.all([
@@ -62,12 +70,14 @@ export class OdontogramChart extends Component {
                 chartId ? this.orm.searchRead("odental.odontogram.finding", [["odontogram_id", "=", chartId]],
                     ["tooth_id", "surface", "condition", "status", "notes"]) : Promise.resolve([]),
             ]);
-            this.state.teeth = teeth;
-            this.state.findings = findings;
+            if (version === this.loadVersion) {
+                this.state.teeth = teeth;
+                this.state.findings = findings;
+            }
         } catch (error) {
-            this.state.error = true;
+            if (version === this.loadVersion) this.state.error = true;
         } finally {
-            this.state.loading = false;
+            if (version === this.loadVersion) this.state.loading = false;
         }
     }
 
@@ -135,9 +145,6 @@ export class OdontogramChart extends Component {
         } });
     }
 }
-
-OdontogramChart.template = "odental_diagnostics.OdontogramChart";
-OdontogramChart.props = { ...standardFieldProps };
 
 registry.category("fields").add("odental_tooth_chart", {
     component: OdontogramChart,

@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
 import math
-import base64
 import re
 import unicodedata
 from lxml import etree
@@ -30,27 +29,25 @@ class StockPicking(models.Model):
         ids = context['active_ids']
         self = self.browse(id)
         try:
-            pdf_pos = self.env.ref(
-                'reportes_custom.stock_picking_custom_pos').render_qweb_pdf(ids)
-            pdf = self.env.ref(
-                'reportes_custom.stock_picking_custom').render_qweb_pdf(ids)
+            pdf_pos = self.env['ir.actions.report']._render_qweb_pdf(
+                'reportes_custom.stock_picking_custom_pos', res_ids=ids)
+            pdf = self.env['ir.actions.report']._render_qweb_pdf(
+                'reportes_custom.stock_picking_custom', res_ids=ids)
             self.env['ir.attachment'].create({
-                'name': f"Orden de entraga pos - {self.name}",
+                'name': f"Orden de entrega pos - {self.name}.pdf",
                 'type': 'binary',
-                'datas': base64.encodestring(pdf_pos[0]),
-                'datas_fname': f'Orden de entraga pos -  {self.name}.pdf',
+                'raw': pdf_pos[0],
                 'res_model': 'stock.picking',
                 'res_id': id,
-                'mimetype': 'application/x-pdf'
+                'mimetype': 'application/pdf'
             })
             self.env['ir.attachment'].create({
-                'name': f"Orden de entrega -  {self.name}",
+                'name': f"Orden de entrega - {self.name}.pdf",
                 'type': 'binary',
-                'datas': base64.encodestring(pdf[0]),
-                'datas_fname': f'Orden de entrega -  {self.name}.pdf',
+                'raw': pdf[0],
                 'res_model': 'stock.picking',
                 'res_id': id,
-                'mimetype': 'application/x-pdf'
+                'mimetype': 'application/pdf'
             })
         except:
             self.env.user.notify_danger(

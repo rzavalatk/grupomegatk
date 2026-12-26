@@ -40,6 +40,20 @@ class TestCashflowForecast(TransactionCase):
             "default_account_id": default_account.id,
         })
 
+    def test_export_csv_has_correct_raw_content_and_owner(self):
+        action = self.plan.action_export_cashflow_excel()
+        self.assertEqual(action['type'], 'ir.actions.act_url')
+        attachment = self.env['ir.attachment'].search([
+            ('res_model', '=', 'cashflow.plan'), ('res_id', '=', self.plan.id),
+            ('name', '=', f'flujo_caja_{self.company.name}.csv'),
+        ], limit=1)
+        self.assertTrue(attachment)
+        self.assertEqual(attachment.mimetype, 'text/csv')
+        self.assertIn(f'/web/content/{attachment.id}', action['url'])
+        content = attachment.raw.content
+        self.assertTrue(content.startswith(b'\xef\xbb\xbf'))
+        self.assertIn('Concepto;Saldo HNL;Saldo USD;Semana 1', content.decode('utf-8-sig'))
+
     def test_period_totals_include_manual_expense(self):
         self.env["cashflow.promise"].create({
             "plan_id": self.plan.id, "partner_id": self.partner.id,

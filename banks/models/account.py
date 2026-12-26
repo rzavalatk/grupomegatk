@@ -12,13 +12,12 @@ class AccountMove(models.Model):
 
 	@api.model_create_multi
 	def create(self, vals_list):
-		# Keep analytic optional: only preload a default analytic account when configured on the account.
-		config = self.env['res.config.settings']
-		listcon = config.search([('company_id', '=', self.env.user.company_id.id)])
-		acti = ""
-
-		for anali in listcon:
-			acti = anali.group_analytic_accounting
+		# Keep analytic optional: read exactly the native global enablement setting.
+		# Never search the administrator-only transient settings model on account.move.line creation.
+		analytic_group = self.env.ref('analytic.group_analytic_accounting').sudo()
+		employee_group = self.env.ref('base.group_user').sudo()
+		# Identical to Odoo res.config.settings group field default_get semantics.
+		acti = analytic_group in employee_group.all_implied_ids
 
 		if acti:
 			for vals in vals_list:

@@ -45,7 +45,10 @@ class TestSecuredLoanContract(TransactionCase):
         self.assertTrue(self.entity.lenka_is_company)
         self.assertIn(self.person, self.env['res.partner'].search([
             ('id', '=', self.person.id), ('lenka_is_company', '=', False)]))
-        op = self.operation(guarantor_ids=[(6, 0, self.entity.ids)])
+        legal_guarantor = self.env['res.partner'].sudo().with_context(no_vat_validation=True).create({
+            'name': 'Aval entidad separada ficticia', 'vat': 'RTN-AVAL-EMPRESA', 'lenka_legal_kind': 'juridical',
+        })
+        op = self.operation(guarantor_ids=[(6, 0, legal_guarantor.ids)])
         with self.assertRaisesRegex(ValidationError, 'persona natural'):
             op._render_lenka_template(self.template)
 

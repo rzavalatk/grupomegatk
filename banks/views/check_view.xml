@@ -125,6 +125,13 @@
             <field name="domain">[('company_id', 'in', company_ids + [False])]</field>
             </record>
 
+            <record id="rule_banco_cheque_detalle_empresa" model="ir.access">
+                <field name="name">Detalle cheque por empresa del encabezado</field>
+                <field name="model_id" ref="model_banks_check_line"/>
+                <field name="operation">crud</field>
+                <field name="domain">[('check_id.company_id', 'in', company_ids)]</field>
+            </record>
+
         <record id="action_check" model="ir.actions.act_window">
             <field name="name">Cheques a Terceros</field>
             <field name="res_model">banks.check</field>
