@@ -43,6 +43,9 @@ class TestSyntheticSARPosting(AccountTestInvoicingCommon):
         price_role = self.env.ref("precios_megatk.usuario_lista_precio_megatk", raise_if_not_found=False)
         if price_role:
             groups.append(price_role)
+        ticket_role = self.env.ref("sistema_de_tickets.tickets_manager", raise_if_not_found=False)
+        if ticket_role:
+            groups.append(ticket_role)
         self.env.user.write({"group_ids": [Command.link(g.id) for g in groups]})
         code_type = self.env["sar.authorization.code.type"].create({
             "name": "Synthetic fiscal type", "description": "Laboratory only",
@@ -108,7 +111,27 @@ class TestSyntheticSARPosting(AccountTestInvoicingCommon):
     def test_fictitious_expired_sequence_cannot_post(self):
         sequence = self._synthetic_sequence(expired=True)
         invoice = self._invoice(sequence)
-        with self.assertRaises((UserError, ValidationError)), self.cr.savepoint():
+        # AccessError inherits UserError; a denied ancillary model is not an expiry check.
+        with self.assertRaisesRegex((UserError, ValidationError), r"(?i)expir|venc"), self.cr.savepoint():
+            invoice.action_post()
+        self.assertEqual(invoice.state, "draft")
+        self.assertFalse(invoice.internal_number)
+        self.assertEqual(sequence.number_next_actual, 1)
+
+    def test_fictitious_credit_invoice_denied_before_posting(self):
+        role = self.env.ref("fields_megatk.factura_credito_manager", raise_if_not_found=False)
+        if not role:
+            self.skipTest("MEGATK credit module is not installed")
+        sequence = self._synthetic_sequence()
+        self.assertFalse(self.env.user.has_group("fields_megatk.factura_credito_manager"))
+        term = self.env["account.payment.term"].create({
+            "name": "QA credit terms", "public": True, "credit": True,
+            "company_id": self.env.company.id,
+            "line_ids": [Command.create({"value": "percent", "value_amount": 100, "nb_days": 30})],
+        })
+        invoice = self._invoice(sequence)
+        invoice.invoice_payment_term_id = term
+        with self.assertRaisesRegex(UserError, "No tienes permisos para validar esta factura"), self.cr.savepoint():
             invoice.action_post()
         self.assertEqual(invoice.state, "draft")
         self.assertFalse(invoice.internal_number)
