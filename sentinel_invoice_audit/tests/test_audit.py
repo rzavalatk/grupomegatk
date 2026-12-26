@@ -253,10 +253,10 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
         })
         # Odoo 20's actual _callback now commits. Suppress only that cursor
         # commit in this transactional test; execute native action and wrapper.
-        with patch.object(type(self.env.cr), 'commit', autospec=True) as commit:
+        with patch.object(self.env.cr, 'commit') as commit:
             cron.with_user(self.actor).with_context(allowed_company_ids=[8, 9])._callback(
                 'Synthetic audit cron', cron.ir_actions_server_id.id)
-            commit.assert_called_once_with(self.env.cr)
+            commit.assert_called_once_with()
         event = self._events(invoice, source_model='account.move')[-1]
         self.assertEqual(event.execution_kind, 'scheduled_job')
         self.assertEqual(event.actor_res_id, self.actor.id)
@@ -311,6 +311,7 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
     def test_audit_respects_native_invoice_record_rules(self):
         invoice = self._invoice()
         event = self._events(invoice, source_model='account.move')[-1]
+        message = invoice.message_post(body='Synthetic restricted invoice chatter')
         self.env['ir.access'].create({
             'name': 'Synthetic native invoice restriction',
             'model_id': self.env['ir.model']._get('account.move').id,
@@ -319,8 +320,16 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
         })
         model = self.env['sentinel.invoice.audit.event'].with_user(self.reader).with_context(allowed_company_ids=[8])
         self.assertFalse(model.search([('invoice_res_id', '=', invoice.id)]))
+        self.assertFalse(model.browse(event.id).has_access('read'))
+        self.assertFalse(model._search([('id', '=', event.id)], bypass_access=True).get_result_ids())
         with self.assertRaises(AccessError):
             model.browse(event.id).read(['before_snapshot'])
+        chatter = self.env['sentinel.invoice.audit.message'].with_user(self.reader).with_context(allowed_company_ids=[8])
+        self.assertFalse(chatter.search([('id', '=', message.id)]))
+        self.assertFalse(chatter.browse(message.id).has_access('read'))
+        self.assertFalse(chatter._search([('id', '=', message.id)], bypass_access=True).get_result_ids())
+        with self.assertRaises(AccessError):
+            chatter.browse(message.id).read(['body'])
 
     def test_coverage_has_real_start_and_no_backfilled_claim(self):
         coverage = self.env['sentinel.invoice.audit.coverage'].sudo().search([('company_id', '=', 8)])

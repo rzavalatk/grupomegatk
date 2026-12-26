@@ -40,6 +40,20 @@ class AuditMessage(models.Model):
             WHERE invoice.company_id IN (8,9)
         ''')
 
+    @api.model
+    def _access_domain(self, operation):
+        # Core 20 read/fetch may consult the access domain after a search misses.
+        # Native mail._search without a limit uses a SQL query on this model.
+        base = super()._access_domain(operation)
+        if operation != 'read' or self.env.su or base.is_false():
+            return base
+        invoice_query = self.env['account.move']._search([('company_id', 'in', [8, 9])], active_test=False)
+        message_query = self.env['mail.message']._search([
+            ('model', '=', 'account.move'), ('res_id', 'in', invoice_query),
+        ], active_test=False)
+        return Domain.AND([base, [('invoice_res_id', 'in', invoice_query),
+                                  ('source_message_id', 'in', message_query)]])
+
     def _search(self, domain, offset=0, limit=None, order=None, *, active_test=True, bypass_access=False):
         invoice_query = self.env['account.move']._search([('company_id', 'in', [8, 9])])
         scoped_domain = Domain.AND([domain, [('invoice_res_id', 'in', invoice_query)]])
@@ -73,17 +87,6 @@ class AuditMessage(models.Model):
         return super()._search(Domain.AND([scoped_domain, [('id', 'in', selected)]]),
                                offset=0, limit=None, order=order,
                                active_test=active_test, bypass_access=False)
-
-    def check_access(self, operation):
-        result = super().check_access(operation)
-        if operation == 'read' and self.ids:
-            # No ORM field read here: that would recursively call this access guard.
-            self.env.cr.execute('''SELECT invoice_res_id, source_message_id
-                                   FROM sentinel_invoice_audit_message WHERE id IN %s''', (tuple(self.ids),))
-            pairs = self.env.cr.fetchall()
-            self.env['account.move'].browse([row[0] for row in pairs]).check_access('read')
-            self.env['mail.message'].browse([row[1] for row in pairs]).check_access('read')
-        return result
 
     @api.depends('source_message_id')
     def _compute_tracking_details(self):

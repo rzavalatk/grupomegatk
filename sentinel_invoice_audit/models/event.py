@@ -67,16 +67,22 @@ class AuditEvent(models.Model):
     _event_uid_unique = models.Constraint('unique(event_uid)', 'Event UUID must be unique.')
     _scope_company = models.Constraint('CHECK(company_id IN (8,9))', 'Only MEGATK and MEDITEK are audited.')
 
-    def _search(self, domain, offset=0, limit=None, order=None, *, active_test=True, bypass_access=False):
+    @api.model
+    def _access_domain(self, operation):
+        # All ORM paths (including cached direct reads, exports and has_access)
+        # must enforce the native source/invoice restriction, not just search.
+        base = super()._access_domain(operation)
+        if operation != 'read' or self.env.su or base.is_false():
+            return base
         source_domains = []
         for model in SOURCES:
             native = self.env[model]
-            readable = native._search([], active_test=False)  # Native ACL and restrictions.
+            readable = native._search([], active_test=False)
             existing = native.sudo()._search([], active_test=False)
             source_domains.append(Domain.AND([
                 [('source_model', '=', model)],
                 Domain.OR([[('source_res_id', 'not in', existing)],
-                               [('source_res_id', 'in', readable)]]),
+                           [('source_res_id', 'in', readable)]]),
             ]))
         invoices = self.env['account.move']
         invoice_domain = Domain.OR([
@@ -84,23 +90,12 @@ class AuditEvent(models.Model):
             [('invoice_res_id', 'not in', invoices.sudo()._search([], active_test=False))],
             [('invoice_res_id', 'in', invoices._search([], active_test=False))],
         ])
-        return super()._search(Domain.AND([domain, Domain.OR(source_domains), invoice_domain]),
-                               offset=offset, limit=limit, order=order,
-                               active_test=active_test, bypass_access=False)
+        return Domain.AND([base, Domain.OR(source_domains), invoice_domain])
 
-    def check_access(self, operation):
-        result = super().check_access(operation)
-        if operation == 'read' and self.ids:
-            self.env.cr.execute('''SELECT source_model, source_res_id, invoice_res_id
-                                   FROM sentinel_invoice_audit_event WHERE id IN %s''', (tuple(self.ids),))
-            for model, res_id, invoice_id in self.env.cr.fetchall():
-                if model not in SOURCES:
-                    raise AccessError(_('Origen de auditoría no autorizado.'))
-                self.env[model].check_access('read')
-                self.env[model].browse(res_id).exists().check_access('read')
-                if invoice_id:
-                    self.env['account.move'].browse(invoice_id).exists().check_access('read')
-        return result
+    def _search(self, domain, offset=0, limit=None, order=None, *, active_test=True, bypass_access=False):
+        # A caller's bypass_access flag must not widen the auditor projection.
+        return super()._search(domain, offset=offset, limit=limit, order=order,
+                               active_test=active_test, bypass_access=False)
 
 
 class AuditCoverage(models.Model):
