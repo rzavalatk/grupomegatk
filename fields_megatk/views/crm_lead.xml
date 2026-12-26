@@ -113,8 +113,8 @@
 						<field name="producto2"/>
 						<field name="producto3"/>
 					</xpath>
-					<xpath expr="//form[1]/sheet[1]/group[1]/group[not(@name)][1]/field[@name='tag_ids']" position="attributes">
-						<attribute name="options">{"color_field": "color", "no_create_edit": true, "no_create": true}</attribute>
+					<xpath expr="//form/sheet//field[@name='tag_ids']" position="attributes">
+						<attribute name="options">{'color_field': 'color', 'no_create_edit': True, 'no_create': True}</attribute>
 					</xpath>
 				  	
 				</field>
@@ -142,7 +142,7 @@
 	  		<field name="inherit_id" ref="crm.crm_lead_lost_view_form" />
 			<field name="arch" type="xml">
 				<xpath expr="//form/group/field[@name='lost_reason_id']" position="attributes">
-					<attribute name="options">{"no_create_edit": true, "no_create": true}</attribute>
+					<attribute name="options">{'no_create_edit': True, 'no_create': True}</attribute>
 				</xpath>
 			</field>
 	   	</record>
