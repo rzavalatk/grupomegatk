@@ -166,7 +166,7 @@ class TestLenkaOperationalFlow(TransactionCase):
 
     def test_operator_partial_withdrawal_through_final_settlement(self):
         # Synthetic withholding configuration, not a statutory tax assumption.
-        self.env['ir.config_parameter'].sudo().set_param('lenka_financiero.passive_interest_tax_rate', '10')
+        self.env['ir.config_parameter'].sudo().set_str('lenka_financiero.passive_interest_tax_rate', '10')
         investment = self.env['lenka.investment'].with_user(self.operator).create({
             'interest_schedule': 'anniversary',  # Regression of historical settlement.
             'partner_id': self.client.id, 'principal_amount': 100000.0,

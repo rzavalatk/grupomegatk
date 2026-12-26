@@ -145,7 +145,7 @@ class TestLenkaInterestProration(TransactionCase):
         self.assertAlmostEqual(withdrawal.gross_interest_amount, 1166.67)
 
     def test_fractional_interest_tax_and_statement_end_at_zero(self):
-        self.env['ir.config_parameter'].sudo().set_param('lenka_financiero.passive_interest_tax_rate', '10')
+        self.env['ir.config_parameter'].sudo().set_str('lenka_financiero.passive_interest_tax_rate', '10')
         investment = self._investment()
         withdrawal = self._withdraw(investment, '2025-01-25', 100000.0)
         self.assertAlmostEqual(withdrawal.interest_tax_amount, 33.33, places=2)

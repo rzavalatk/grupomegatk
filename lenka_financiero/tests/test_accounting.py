@@ -485,7 +485,7 @@ class TestLenkaAccounting(TransactionCase):
 
     def test_early_settlement_accounting_does_not_reverse_withholding(self):
         self._configure_investment_accounting()
-        self.env['ir.config_parameter'].sudo().set_param('lenka_financiero.passive_interest_tax_rate', '10')
+        self.env['ir.config_parameter'].sudo().set_str('lenka_financiero.passive_interest_tax_rate', '10')
         investment = self.env['lenka.investment'].create({
             'partner_id': self.partner.id, 'principal_amount': 100000.0,
             'passive_rate': 1.5, 'early_withdrawal_rate': 1.0,

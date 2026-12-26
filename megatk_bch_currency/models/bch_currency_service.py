@@ -37,7 +37,7 @@ class BCHCurrencyService(models.AbstractModel):
 
 
     def _quote(self):
-        key = self.env["ir.config_parameter"].sudo().get_param(
+        key = self.env["ir.config_parameter"].sudo().get_str(
             "megatk_bch_currency.api_key"
         )
         if not key:

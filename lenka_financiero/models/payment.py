@@ -43,7 +43,7 @@ class LenkaPayment(models.Model):
     notes = fields.Text(string='Observaciones')
 
     def _default_card_fee_rate(self):
-        value = self.env['ir.config_parameter'].sudo().get_param('lenka_financiero.card_fee_rate', '3.5')
+        value = self.env['ir.config_parameter'].sudo().get_str('lenka_financiero.card_fee_rate', '3.5')
         try:
             return float(value)
         except (TypeError, ValueError):

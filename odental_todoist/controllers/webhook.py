@@ -34,7 +34,7 @@ class ODentalTodoistWebhook(http.Controller):
         body = request.httprequest.get_data()
         if len(body) > 262144:
             return Response(status=413)
-        secret = request.env["ir.config_parameter"].sudo().get_param(
+        secret = request.env["ir.config_parameter"].sudo().get_str(
             "odental_todoist.webhook_client_secret"
         )
         if not secret:

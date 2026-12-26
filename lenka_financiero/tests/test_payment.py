@@ -304,9 +304,9 @@ class TestLenkaPayment(TransactionCase):
 
     def test_card_fee_rate_can_be_configured_globally(self):
         parameter = self.env['ir.config_parameter'].sudo()
-        old_value = parameter.get_param('lenka_financiero.card_fee_rate')
+        old_value = parameter.get_str('lenka_financiero.card_fee_rate', None)
         try:
-            parameter.set_param('lenka_financiero.card_fee_rate', '4.25')
+            parameter.set_str('lenka_financiero.card_fee_rate', '4.25')
             operation = self._operation()
             payment = self.env['lenka.payment'].create({
                 'operation_id': operation.id,
@@ -318,9 +318,9 @@ class TestLenkaPayment(TransactionCase):
             self.assertAlmostEqual(payment.net_bank_amount, 957.50, places=2)
         finally:
             if old_value is None:
-                parameter.set_param('lenka_financiero.card_fee_rate', '3.5')
+                parameter.set_str('lenka_financiero.card_fee_rate', '3.5')
             else:
-                parameter.set_param('lenka_financiero.card_fee_rate', old_value)
+                parameter.set_str('lenka_financiero.card_fee_rate', old_value)
 
     def test_due_payment_after_extra_capital_cannot_collect_capital_twice(self):
         today = fields.Date.context_today(self.env.user)

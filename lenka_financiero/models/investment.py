@@ -394,7 +394,7 @@ class LenkaInvestmentInterest(models.Model):
 
 
     def _default_tax_rate(self):
-        value = self.env['ir.config_parameter'].sudo().get_param('lenka_financiero.passive_interest_tax_rate', '0')
+        value = self.env['ir.config_parameter'].sudo().get_str('lenka_financiero.passive_interest_tax_rate', '0')
         try:
             return float(value)
         except (TypeError, ValueError):

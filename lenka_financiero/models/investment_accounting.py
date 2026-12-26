@@ -1,5 +1,6 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
+from odoo.tools import SQL
 
 
 class ResCompanyLenkaInvestmentAccounting(models.Model):
@@ -111,9 +112,8 @@ class LenkaReceiptSequenceIsolation(models.Model):
     def _get_last_sequence_domain(self, relaxed=False):
         # Entries using journal numbering must not continue Lenka's explicitly
         # allocated receipt series. No historical entry or counter is changed.
-        where, params = super()._get_last_sequence_domain(relaxed=relaxed)
-        return where + " AND name NOT LIKE %(lenka_receipt_prefix)s", dict(
-            params, lenka_receipt_prefix='LENKA-REC-%')
+        condition = super()._get_last_sequence_domain(relaxed=relaxed)
+        return SQL("%s AND name NOT LIKE %s", condition, 'LENKA-REC-%')
 
 
 class LenkaInvestmentInterestAccounting(models.Model):

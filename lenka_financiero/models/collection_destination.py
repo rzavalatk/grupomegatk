@@ -1,6 +1,7 @@
 """Per-payment receipt destination. Upgrades never account historical payments."""
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
+from odoo.tools import SQL
 
 
 class LenkaCollectionDestination(models.Model):
@@ -120,9 +121,8 @@ class AccountMoveCollectionDestination(models.Model):
     _inherit = 'account.move'
 
     def _get_last_sequence_domain(self, relaxed=False):
-        where, params = super()._get_last_sequence_domain(relaxed=relaxed)
-        return where + ' AND name NOT LIKE %(lenka_collection_prefix)s', dict(
-            params, lenka_collection_prefix='LENKA-COB-%')
+        condition = super()._get_last_sequence_domain(relaxed=relaxed)
+        return SQL("%s AND name NOT LIKE %s", condition, 'LENKA-COB-%')
 
     def _check_lenka_target_collection_unlinked(self):
         if self and self.env['lenka.payment'].sudo().search_count([

@@ -241,7 +241,7 @@ class TestLenkaStatement(TransactionCase):
         statement, _ = self._taxed_investment_statement(withdraw=True)
         investment = statement.investment_id
         self.assertEqual(investment.state, 'closed')
-        self.env['ir.config_parameter'].sudo().set_param('lenka_financiero.auto_send_statements', 'False')
+        self.env['ir.config_parameter'].sudo().set_str('lenka_financiero.auto_send_statements', 'False')
         model = self.env['lenka.statement']
         with patch('odoo.addons.lenka_financiero.models.statement.fields.Date.context_today',
                    return_value=fields.Date.to_date('2025-03-01')):
@@ -267,7 +267,7 @@ class TestLenkaStatement(TransactionCase):
             'maturity_date': '2026-03-15',
         })
         investment.action_activate()
-        self.env['ir.config_parameter'].sudo().set_param('lenka_financiero.auto_send_statements', 'False')
+        self.env['ir.config_parameter'].sudo().set_str('lenka_financiero.auto_send_statements', 'False')
         with patch('odoo.addons.lenka_financiero.models.statement.fields.Date.context_today',
                    return_value=fields.Date.to_date('2025-03-01')):
             self.env['lenka.statement']._cron_generate_monthly_statements()

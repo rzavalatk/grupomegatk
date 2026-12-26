@@ -236,7 +236,7 @@ class TestLenkaMonthEndDeposits(TransactionCase):
             self._deposit(rec, journal_id=journal.id)
 
     def test_net_interest_is_capitalized_after_withholding(self):
-        self.env['ir.config_parameter'].sudo().set_param('lenka_financiero.passive_interest_tax_rate', '10')
+        self.env['ir.config_parameter'].sudo().set_str('lenka_financiero.passive_interest_tax_rate', '10')
         rec = self._investment()
         lines = self._generate(rec, '2025-10-31')
         self.assertAlmostEqual(lines[0].amount, 1500)

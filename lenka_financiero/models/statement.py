@@ -284,7 +284,7 @@ class LenkaStatement(models.Model):
         first_this_month = today.replace(day=1)
         last_prev_month = first_this_month - timedelta(days=1)
         first_prev_month = last_prev_month.replace(day=1)
-        auto_send = self.env['ir.config_parameter'].sudo().get_param(
+        auto_send = self.env['ir.config_parameter'].sudo().get_str(
             'lenka_financiero.auto_send_statements', 'False'
         ) == 'True'
 
