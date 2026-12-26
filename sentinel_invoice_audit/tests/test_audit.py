@@ -1,4 +1,5 @@
 from datetime import date
+import re
 from unittest.mock import patch
 
 from odoo import Command
@@ -15,15 +16,38 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        # Synthetic CI database only. Never override production company identifiers.
-        while not cls.env['res.company'].browse(9).exists():
-            company = cls.env['res.company'].create({
-                'name': 'Synthetic scope %s' % cls.env['res.company'].search_count([]),
-                'country_id': cls.env.company.country_id.id,
-                'currency_id': cls.env.company.currency_id.id,
-            })
-            if company.id > 9:
-                raise AssertionError('Tests require a fresh synthetic database with company IDs 8 and 9 available')
+        # This exact-scope fixture must never run against a real customer database.
+        # Odoo 20 core post-install tests can consume sequence values and roll back
+        # the rows. Keep Sentinel's actual hard-coded company scope under test.
+        dbname = cls.env.cr.dbname
+        if not (dbname == 'sentinel_synthetic_ci' or re.fullmatch(
+                r'grupomegatk-codex-odoo20-parallel-20261224-\d+', dbname)):
+            raise AssertionError('Audit fixture requires the explicitly isolated synthetic test database')
+        companies = cls.env['res.company'].sudo()
+        cr = cls.env.cr
+        cr.execute("SELECT pg_get_serial_sequence('res_company', 'id')")
+        if cr.fetchone()[0] != 'public.res_company_id_seq':
+            raise AssertionError('Unexpected company sequence in synthetic database')
+        cr.execute('SELECT last_value FROM res_company_id_seq')
+        original_sequence = cr.fetchone()[0]
+        try:
+            for company_id in (8, 9):
+                if companies.browse(company_id).exists():
+                    continue  # Existing fixture rows in this synthetic DB are never rewritten.
+                with cr.savepoint():
+                    cr.execute("SELECT setval('res_company_id_seq', %s, false)", (company_id,))
+                    company = companies.create({
+                        'name': 'Synthetic Sentinel scope %s' % company_id,
+                        'country_id': cls.env.company.country_id.id,
+                        'currency_id': cls.env.company.currency_id.id,
+                    })
+                    if company.id != company_id:
+                        raise AssertionError('Synthetic company ID reservation failed')
+        finally:
+            # PostgreSQL sequences are nontransactional; preserve the high-water mark.
+            cr.execute("SELECT setval('res_company_id_seq', GREATEST(%s, "
+                       "(SELECT last_value FROM res_company_id_seq), "
+                       "(SELECT COALESCE(MAX(id), 1) FROM res_company)), true)", (original_sequence,))
         cls.company8, cls.company9 = cls.env['res.company'].browse([8, 9])
         cls._use_chart_template(cls.company8)
         cls._use_chart_template(cls.company9)
