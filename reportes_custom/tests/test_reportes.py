@@ -1,4 +1,5 @@
-from odoo import Command
+from odoo import Command, fields
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.tests import TransactionCase, tagged
 
 
@@ -31,3 +32,75 @@ class TestSyntheticReports(TransactionCase):
                 self.assertIn("Synthetic report customer", text)
                 self.assertIn("Synthetic report product", text)
         self.assertEqual(order.state, "draft")
+
+
+    def test_purchase_and_dispatch_render_without_confirming(self):
+        partner = self.env["res.partner"].create({"name": "Synthetic purchasing customer"})
+        product = self.env["product.product"].create({
+            "name": "Synthetic dispatch product", "type": "consu", "is_storable": True,
+        })
+        purchase = self.env["purchase.order"].create({
+            "partner_id": partner.id,
+            "order_line": [Command.create({
+                "product_id": product.id, "name": product.name, "product_qty": 2,
+                "uom_id": product.uom_id.id, "price_unit": 100,
+                "date_planned": fields.Datetime.now(),
+            })],
+        })
+        html, _type = self.env["ir.actions.report"]._render_qweb_html(
+            "reportes_custom.purchase_order_custom", res_ids=purchase.ids,
+        )
+        text = html.decode() if isinstance(html, bytes) else str(html)
+        self.assertIn(product.name, text)
+        self.assertEqual(purchase.state, "draft")
+        self.assertEqual(purchase.etapa_orden, "orden_p_s")
+        self.assertEqual([key for key, _label in purchase._fields["etapa_orden"].selection],
+                         ["orden_p_s", "orden_p_t", "orden_p_d", "orden_t", "orden_a", "orden_i", "orden_l"])
+        warehouse = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1)
+        customer = self.env.ref("stock.stock_location_customers")
+        picking = self.env["stock.picking"].create({
+            "partner_id": partner.id, "picking_type_id": warehouse.out_type_id.id,
+            "location_id": warehouse.lot_stock_id.id, "location_dest_id": customer.id,
+            "move_ids": [Command.create({
+                "product_id": product.id, "product_uom_qty": 2, "uom_id": product.uom_id.id,
+                "location_id": warehouse.lot_stock_id.id, "location_dest_id": customer.id,
+            })],
+        })
+        for xmlid in ("reportes_custom.stock_picking_custom", "reportes_custom.stock_picking_custom_pos"):
+            with self.subTest(xmlid=xmlid):
+                html, _type = self.env["ir.actions.report"]._render_qweb_html(xmlid, res_ids=picking.ids)
+                text = html.decode() if isinstance(html, bytes) else str(html)
+                self.assertIn(product.name, text)
+        self.assertEqual(picking.state, "draft")
+
+
+@tagged("post_install", "-at_install")
+class TestSyntheticInvoiceReports(AccountTestInvoicingCommon):
+    def test_invoice_variants_render_without_posting(self):
+        self.partner_a.name = "Synthetic invoice customer"
+        self.product_a.name = "Synthetic invoice product"
+        invoice = self.env["account.move"].create({
+            "move_type": "out_invoice", "partner_id": self.partner_a.id,
+            "company_id": self.env.company.id,
+            "journal_id": self.company_data["default_journal_sale"].id,
+            "invoice_date": fields.Date.today(),
+            "invoice_line_ids": [Command.create({
+                "product_id": self.product_a.id, "name": self.product_a.name,
+                "quantity": 2, "price_unit": 100,
+            })],
+        })
+        self.assertEqual(invoice.state, "draft")
+        for xmlid in (
+            "reportes_custom.account_factura_custom",
+            "reportes_custom.account_factura_custom_klam",
+            "reportes_custom.account_factura_custom_printex",
+            "reportes_custom.account_factura_pos_custom",
+        ):
+            with self.subTest(xmlid=xmlid):
+                report = self.env.ref(xmlid, raise_if_not_found=False)
+                self.assertTrue(report, f"Missing invoice report {xmlid}")
+                html, _type = self.env["ir.actions.report"]._render_qweb_html(xmlid, res_ids=invoice.ids)
+                text = html.decode() if isinstance(html, bytes) else str(html)
+                self.assertIn(self.product_a.name, text)
+        self.assertEqual(invoice.state, "draft")
+        self.assertFalse(invoice.internal_number)
