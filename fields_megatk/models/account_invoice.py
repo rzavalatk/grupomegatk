@@ -246,6 +246,11 @@ class Account_Move(models.Model):
                 
 
     def action_post(self):
+        for move in self:
+            if (move.move_type in ('out_invoice', 'in_invoice')
+                    and move.invoice_payment_term_id.credit
+                    and not self.env.user.has_group('fields_megatk.factura_credito_manager')):
+                raise UserError("No tienes permisos para validar esta factura.")
         # Asegurar team_id solo para documentos de venta ANTES de publicar
         for move in self:
             if self._move_requires_sales_team(move.move_type):
@@ -266,14 +271,8 @@ class Account_Move(models.Model):
                 move.team_id = False
         
         res = super(Account_Move, self).action_post()
-        credit_term = self.env['account.payment.term'].search([('id', '=', self.invoice_payment_term_id.id)])
-        if credit_term.credit:
-            _logger.warning("Entra al action post " + str(self.move_type))
-            if self.move_type in ['out_invoice', 'in_invoice']:
-                if not self.env.user.has_group('fields_megatk.factura_credito_manager'):
-                    raise UserError("No tienes permisos para validar esta factura.")
-    
-        self.generate_tickets()
+        for move in self:
+            move.generate_tickets()
         return res
     
     def enviar_email_qr(self):

@@ -82,12 +82,12 @@ class ResCurrencyInherit(models.Model):
         fractional_value = int(parts[2] or 0)
 
         lang = tools.get_lang(self.env)
-        amount_words = tools.ustr('{amt_value} {amt_word}').format(
+        amount_words = '{amt_value} {amt_word}'.format(
                         amt_value=_num2words(integer_value, lang=lang.iso_code),
                         amt_word=self.currency_unit_label,
                         )
         if not self.is_zero(amount - integer_value):
-            amount_words += ' ' + _('con') + tools.ustr(' {amt_value} {amt_word}').format(
+            amount_words += ' ' + _('con') + ' {amt_value} {amt_word}'.format(
                         amt_value=_num2words(fractional_value, lang=lang.iso_code),
                         amt_word=self.currency_subunit_label,
                         )

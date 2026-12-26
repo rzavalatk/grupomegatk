@@ -52,15 +52,11 @@ class Saleorder(models.Model):
         return super().write(vals)
 
     def action_confirm(self):
-        res = super(Saleorder, self).action_confirm()
-        
-        if self.payment_term_id.id:
-            quote_term =self.env['account.payment.term'].search([('id', '=', self.payment_term_id.id)])
-            if quote_term.credit:
-                if not self.env.user.has_group('fields_megatk.factura_credito_manager'):
-                    raise UserError(_("No tienes permiso para confirmar cotizaciones."))
-        
-        return res
+        for order in self:
+            if (order.payment_term_id.credit
+                    and not self.env.user.has_group('fields_megatk.factura_credito_manager')):
+                raise UserError(_("No tienes permiso para confirmar cotizaciones."))
+        return super(Saleorder, self).action_confirm()
 
 class SaleorderLine(models.Model):
     _inherit = "sale.order.line"

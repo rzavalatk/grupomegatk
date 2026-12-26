@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id/id,operation,domain
+payment_terms_user_rule_20,Restricted payment terms,account.model_account_payment_term,,crud,"[('public','=',True)] if user.has_group('payment_term_custom.payment_terms_user_group') else []"

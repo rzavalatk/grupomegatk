@@ -15,6 +15,7 @@
        	"purchase",
         "mail",
         "formatos_papel_mega",
+        "payment_term_custom",
 	    "sistema_de_tickets",
 	  ],
     "data": [

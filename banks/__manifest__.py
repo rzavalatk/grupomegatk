@@ -11,7 +11,7 @@
     'category': 'Accounting',
     "license": "LGPL-3",
     'version': '20.0.1.0.0',
-    'depends': ['base', 'account', 'analytic', 'purchase'],
+    'depends': ['base', 'account', 'analytic', 'purchase', 'formatos_papel_mega'],
     'data': [
         "security/groups.xml",
         "security/ir.access.csv",

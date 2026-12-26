@@ -14,12 +14,13 @@
     'website': "azelaya@megatk.com",
     "license": "LGPL-3",
     'category': 'Usuarios',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
 
     'depends': ['base','account','sale'],
 
     'data': [
         'security/groups.xml',
+        'security/ir.access.csv',
         'views/account_payment_term.xml',
     ],
 }

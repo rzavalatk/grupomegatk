@@ -115,6 +115,7 @@ class TestSyntheticInvoiceReports(AccountTestInvoicingCommon):
         if price_role:
             groups.append(price_role)
         self.env.user.write({"group_ids": [Command.link(g.id) for g in groups]})
+        self.env.company.company_registry = "SYNTHETIC-REGISTRY-ONLY"
         self.partner_a.name = "Synthetic invoice customer"
         self.product_a.name = "Synthetic invoice product"
         invoice = self.env["account.move"].create({
@@ -140,5 +141,9 @@ class TestSyntheticInvoiceReports(AccountTestInvoicingCommon):
                 html, _type = self.env["ir.actions.report"]._render_qweb_html(xmlid, docids=invoice.ids)
                 text = html.decode() if isinstance(html, bytes) else str(html)
                 self.assertIn(self.product_a.name, text)
+                if xmlid == "reportes_custom.account_factura_custom":
+                    self.assertIn("SYNTHETIC-REGISTRY-ONLY", text)
+                if xmlid.endswith("printex"):
+                    self.assertTrue(invoice.currency_id.amount_to_text(invoice.amount_total).strip())
         self.assertEqual(invoice.state, "draft")
         self.assertFalse(invoice.internal_number)
