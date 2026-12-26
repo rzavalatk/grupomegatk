@@ -46,7 +46,7 @@ class LenkaMobileService(models.AbstractModel):
                 'id': partner.id,
                 'name': partner.display_name,
                 'email': partner.email or '',
-                'phone': partner.phone or partner.mobile or '',
+                'phone': partner.phone or '',
             },
             'operations': {
                 'count': len(operations),

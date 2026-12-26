@@ -280,7 +280,7 @@ class LenkaFinancialOperationContract(models.Model):
             '{{RTN_CLIENTE}}': getattr(self.partner_id, 'vat', False) or '',
             '{{DIRECCION_CLIENTE}}': self.partner_id.contact_address or '',
             '{{CORREO_CLIENTE}}': self.partner_id.email or '',
-            '{{TELEFONO_CLIENTE}}': self.partner_id.phone or self.partner_id.mobile or '',
+            '{{TELEFONO_CLIENTE}}': self.partner_id.phone or '',
             '{{AVALES}}': guarantors,
             '{{MONEDA}}': self.currency_id.name or '',
             '{{MONTO}}': format(self.principal_amount or 0.0, ',.2f'),
