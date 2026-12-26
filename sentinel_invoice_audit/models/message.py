@@ -2,8 +2,6 @@
 from odoo import api, fields, models, tools
 from odoo.fields import Domain
 
-from .capture import SECRET
-
 
 class AuditMessage(models.Model):
     _name = 'sentinel.invoice.audit.message'
@@ -35,13 +33,14 @@ class AuditMessage(models.Model):
                    invoice.name AS invoice_name, message.date AS message_date,
                    message.create_date AS created_at, message.create_uid AS creator_uid,
                    message.author_id AS author_partner_id, message.message_type,
-                   message.subtype_id AS subtype_res_id, message.body
+                   message.subtype_id AS subtype_res_id,
+                   CASE WHEN message.message_type = 'tracking' THEN NULL ELSE message.body END AS body
             FROM mail_message message
             JOIN account_move invoice ON message.model = 'account.move' AND message.res_id = invoice.id
             WHERE invoice.company_id IN (8,9)
         ''')
 
-    def _search(self, domain, offset=0, limit=None, order=None):
+    def _search(self, domain, offset=0, limit=None, order=None, *, active_test=True, bypass_access=False):
         invoice_query = self.env['account.move']._search([('company_id', 'in', [8, 9])])
         scoped_domain = Domain.AND([domain, [('invoice_res_id', 'in', invoice_query)]])
         # Native mail.message._search materializes matching rows in Python to
@@ -53,7 +52,8 @@ class AuditMessage(models.Model):
         needed = offset + limit if limit else None
         while scanned < scan_limit:
             candidate_query = super()._search(
-                scoped_domain, offset=scanned, limit=batch_size, order=order)
+                scoped_domain, offset=scanned, limit=batch_size, order=order,
+                active_test=active_test, bypass_access=False)
             candidates = candidate_query.get_result_ids()
             if not candidates:
                 break
@@ -71,7 +71,8 @@ class AuditMessage(models.Model):
             raise UserError('Acote las fechas o las facturas del historial: se alcanzó el límite seguro de candidatos.')
         selected = accepted[offset:needed] if needed is not None else accepted[offset:]
         return super()._search(Domain.AND([scoped_domain, [('id', 'in', selected)]]),
-                               offset=0, limit=None, order=order)
+                               offset=0, limit=None, order=order,
+                               active_test=active_test, bypass_access=False)
 
     def check_access(self, operation):
         result = super().check_access(operation)
@@ -89,18 +90,20 @@ class AuditMessage(models.Model):
         self.check_access('read')
         for row in self:
             message = self.env['mail.message'].browse(row.source_message_id)
-            native = message.sudo().tracking_value_ids
-            visible = native._filter_has_field_access(self.env)
-            safe = visible.filtered(lambda tracking: tracking.field_id.model == 'account.move'
-                                     and tracking.field_id.ttype != 'binary'
-                                     and not SECRET.search(tracking.field_id.name))
+            # Odoo 20 renders tracking values into mail.message.body, rather than
+            # preserving the former mail.tracking.value field-level records.
+            # Do not infer field names/permissions from rendered HTML: redact the
+            # tracking body in the SQL view, and return explicit unavailability.
+            is_tracking = message.message_type == 'tracking'
             row.tracking_details = {
-                'source': 'mail.tracking.value',
-                'values': safe._tracking_value_format(),
-                'withheld_count': len(native) - len(safe),
-                'field_visibility_checked': True,
+                'source': 'mail.message.body',
+                'values': [],
+                'withheld_count': None if is_tracking else 0,
+                'tracking_body_withheld': is_tracking,
+                'field_visibility_checked': False,
                 'historical_completeness': 'not_proven',
-                'note': 'Only changes originally tracked by Odoo; removed or restricted fields withheld.',
+                'note': ('Rendered tracking withheld because field visibility cannot be proven.'
+                         if is_tracking else 'No separate structured tracking values in Odoo 20.'),
             }
             row.attribution = {
                 'source': 'native_message_metadata',

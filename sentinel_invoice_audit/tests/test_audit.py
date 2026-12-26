@@ -251,8 +251,12 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
             'model_id': self.env['ir.model']._get('account.move').id, 'state': 'code',
             'code': "env['account.move'].browse(%s).write({'ref': 'real cron entrypoint'})" % invoice.id,
         })
-        cron.with_user(self.actor).with_context(allowed_company_ids=[8, 9])._callback(
-            'Synthetic audit cron', cron.ir_actions_server_id.id)
+        # Odoo 20's actual _callback now commits. Suppress only that cursor
+        # commit in this transactional test; execute native action and wrapper.
+        with patch.object(type(self.env.cr), 'commit', autospec=True) as commit:
+            cron.with_user(self.actor).with_context(allowed_company_ids=[8, 9])._callback(
+                'Synthetic audit cron', cron.ir_actions_server_id.id)
+            commit.assert_called_once_with(self.env.cr)
         event = self._events(invoice, source_model='account.move')[-1]
         self.assertEqual(event.execution_kind, 'scheduled_job')
         self.assertEqual(event.actor_res_id, self.actor.id)
@@ -279,23 +283,24 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
     def test_native_chatter_projection_does_not_mark_notifications_read(self):
         invoice = self._invoice()
         message = invoice.message_post(body='Synthetic historical content')
-        self.env['mail.tracking.value'].sudo().create({
-            'mail_message_id': message.id,
-            'field_id': self.env['ir.model.fields']._get('account.move', 'invoice_payment_term_id').id,
-            'old_value_integer': self.pay_terms_a.id, 'old_value_char': self.pay_terms_a.name,
-            'new_value_integer': self.pay_terms_b.id, 'new_value_char': self.pay_terms_b.name,
-        })
+        tracking = invoice._message_log(
+            body='Synthetic rendered tracking, including a restricted value',
+            message_type='tracking',
+        )
+        self.assertIn('restricted value', tracking.body)
         invoice9 = self._invoice(self.company9)
         foreign = invoice9.message_post(body='OTHER COMPANY MUST NOT LEAK')
         model = self.env['sentinel.invoice.audit.message'].with_user(self.reader).with_context(allowed_company_ids=[8])
         rows = model.search_read([('invoice_res_id', '=', invoice.id)], ['id', 'body', 'tracking_details', 'attribution'])
         self.assertTrue(any('Synthetic historical content' in row['body'] for row in rows))
-        tracked = next(row for row in rows if row['id'] == message.id)['tracking_details']['values']
-        self.assertEqual(tracked[0]['fieldName'], 'invoice_payment_term_id')
-        self.assertEqual(tracked[0]['oldValue']['value'], self.pay_terms_a.name)
-        self.assertEqual(tracked[0]['newValue']['value'], self.pay_terms_b.name)
-        with self.assertRaises(AccessError):
-            self.env['mail.tracking.value'].with_user(self.reader).with_context(allowed_company_ids=[8]).search([])
+        tracked = next(row for row in rows if row['id'] == tracking.id)
+        self.assertFalse(tracked['body'])
+        self.assertEqual(tracked['tracking_details']['values'], [])
+        self.assertTrue(tracked['tracking_details']['tracking_body_withheld'])
+        self.assertFalse(tracked['tracking_details']['field_visibility_checked'])
+        self.assertIsNone(tracked['tracking_details']['withheld_count'])
+        self.assertFalse(model.browse(tracking.id).read(['body'])[0]['body'])
+        self.assertFalse(model.search([('body', 'ilike', 'restricted value')]))
         self.assertTrue(all(row['attribution']['executor_proven'] is False for row in rows))
         self.assertFalse(model.search([('id', '=', foreign.id)]))
         with self.assertRaises(AccessError):

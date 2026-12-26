@@ -67,12 +67,12 @@ class AuditEvent(models.Model):
     _event_uid_unique = models.Constraint('unique(event_uid)', 'Event UUID must be unique.')
     _scope_company = models.Constraint('CHECK(company_id IN (8,9))', 'Only MEGATK and MEDITEK are audited.')
 
-    def _search(self, domain, offset=0, limit=None, order=None):
+    def _search(self, domain, offset=0, limit=None, order=None, *, active_test=True, bypass_access=False):
         source_domains = []
         for model in SOURCES:
             native = self.env[model]
-            readable = native._search([])  # Native model ACL and record rules, without sudo.
-            existing = native.sudo()._search([])
+            readable = native._search([], active_test=False)  # Native ACL and restrictions.
+            existing = native.sudo()._search([], active_test=False)
             source_domains.append(Domain.AND([
                 [('source_model', '=', model)],
                 Domain.OR([[('source_res_id', 'not in', existing)],
@@ -81,11 +81,12 @@ class AuditEvent(models.Model):
         invoices = self.env['account.move']
         invoice_domain = Domain.OR([
             [('invoice_res_id', '=', 0)],
-            [('invoice_res_id', 'not in', invoices.sudo()._search([]))],
-            [('invoice_res_id', 'in', invoices._search([]))],
+            [('invoice_res_id', 'not in', invoices.sudo()._search([], active_test=False))],
+            [('invoice_res_id', 'in', invoices._search([], active_test=False))],
         ])
         return super()._search(Domain.AND([domain, Domain.OR(source_domains), invoice_domain]),
-                               offset=offset, limit=limit, order=order)
+                               offset=offset, limit=limit, order=order,
+                               active_test=active_test, bypass_access=False)
 
     def check_access(self, operation):
         result = super().check_access(operation)

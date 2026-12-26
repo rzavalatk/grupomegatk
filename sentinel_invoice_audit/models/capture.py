@@ -23,7 +23,7 @@ def _deny_auditor_write(records):
     # auditor's pre-existing accounting groups. No client context/sudo bypass.
     group = records.env.ref('sentinel_invoice_audit.group_audit_reader', raise_if_not_found=False)
     if group and group in records.env.user.sudo().all_group_ids:
-        raise AccessError(_('Auditor solo tiene lectura: no puede crear, modificar ni eliminar registros financieros.'))
+        raise AccessError(records.env._('Auditor solo tiene lectura: no puede crear, modificar ni eliminar registros financieros.'))
 
 
 def _value(value, field):
