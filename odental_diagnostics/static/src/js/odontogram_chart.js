@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, onWillStart, onWillUpdateProps, onWillDestroy, proxy, useProps } from "@odoo/owl";
+import { Component, onWillStart, onWillDestroy, proxy, useOnChange, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
 import { useService } from "@web/core/utils/hooks";
@@ -28,15 +28,13 @@ export class OdontogramChart extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = proxy({ teeth: [], findings: [], loading: true, error: false });
+        this.state = proxy({ teeth: [], findings: [], loading: true, error: false, loadedChartId: null });
         this.loadVersion = 0;
         onWillDestroy(() => { this.loadVersion++; });
         onWillStart(() => this.load());
-        onWillUpdateProps((nextProps) => {
-            if (nextProps.record.resId !== this.props.record.resId) {
-                return this.load(nextProps);
-            }
-        });
+        // Odoo 20 may mutate a record rather than replacing props. Follow the
+        // reactive record identity, and hide previous findings immediately.
+        useOnChange(() => [this.props.record.resId], () => this.load(), { initialRun: false });
     }
 
     get chartId() { return this.props.record.resId; }
@@ -58,12 +56,12 @@ export class OdontogramChart extends Component {
 
     async load(props = this.props) {
         const version = ++this.loadVersion;
+        const chartId = props.record.resId;
         this.state.loading = true;
         this.state.error = false;
         // Never show findings from the previous patient while switching charts.
         this.state.findings = [];
         try {
-            const chartId = props.record.resId;
             const [teeth, findings] = await Promise.all([
                 // Keep both catalogues in memory so changing dentition updates the arcs immediately.
                 this.orm.searchRead("odental.tooth", [], ["code", "ada_code", "name", "dentition", "tooth_type"]),
@@ -77,7 +75,10 @@ export class OdontogramChart extends Component {
         } catch (error) {
             if (version === this.loadVersion) this.state.error = true;
         } finally {
-            if (version === this.loadVersion) this.state.loading = false;
+            if (version === this.loadVersion) {
+                this.state.loadedChartId = chartId;
+                this.state.loading = false;
+            }
         }
     }
 
@@ -124,7 +125,7 @@ export class OdontogramChart extends Component {
     }
 
     async openZone(tooth, surface) {
-        if (!this.editable) return;
+        if (!this.editable || this.state.loading || this.state.loadedChartId !== this.chartId) return;
         // Keep the clinical record's regular save workflow and validation intact.
         const findings = this.findingsAt(tooth, surface);
         await this.action.doAction({

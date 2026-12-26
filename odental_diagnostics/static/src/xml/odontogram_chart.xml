@@ -9,7 +9,7 @@
                 <span t-else="" class="text-muted">Seleccione una pieza o superficie para registrar un hallazgo.</span>
                 <span class="odt-chart__notation" t-esc="notation === 'ada' ? 'Numeración ADA / Universal' : 'Numeración FDI'"/>
             </div>
-            <div t-if="state.loading" role="status">Cargando piezas y hallazgos…</div>
+            <div t-if="state.loading || state.loadedChartId !== chartId" role="status">Cargando piezas y hallazgos…</div>
             <div t-elif="state.error" role="alert">No se pudo cargar el odontograma.</div>
             <t t-else="">
                 <div t-foreach="arcs" t-as="arc" t-key="arc.kind" class="odt-arch">

@@ -82,6 +82,33 @@ class TestTreasuryIsolation(TransactionCase):
         self.assertEqual(transfer.number, number)
         self.assertEqual(self.env["account.move"].search_count([]), before)
 
+    def test_native_analytic_default_and_explicit_distribution(self):
+        # Enable the actual native setting only inside the test transaction.
+        group = self.env.ref('analytic.group_analytic_accounting').sudo()
+        employees = self.env.ref('base.group_user').sudo()
+        if group not in employees.all_implied_ids:
+            employees._apply_group(group)
+        self.assertIn(group, employees.all_implied_ids)
+        plan = self.env['account.analytic.plan'].sudo().create({'name': 'Synthetic treasury test plan'})
+        default, explicit = self.env['account.analytic.account'].sudo().create([
+            {'name': 'Synthetic analytics default', 'plan_id': plan.id, 'company_id': self.company.id},
+            {'name': 'Synthetic analytics explicit', 'plan_id': plan.id, 'company_id': self.company.id},
+        ])
+        source, destination = self.accounts[self.company.id]
+        source.analytic_id = default
+        transfer = self._ctx(self._transfer())
+        transfer.action_validate()
+        credit = transfer.move_id.line_ids.filtered(lambda line: line.credit)
+        self.assertEqual(credit.analytic_distribution, {str(default.id): 100.0})
+        move = self._ctx(self.env['account.move']).create({
+            'journal_id': self.journals[self.company.id][0].id, 'date': fields.Date.today(),
+            'line_ids': [Command.create({'account_id': destination.id, 'name': 'Synthetic debit', 'debit': 100}),
+                         Command.create({'account_id': source.id, 'name': 'Synthetic credit', 'credit': 100,
+                                         'analytic_distribution': {str(explicit.id): 100.0}})],
+        })
+        self.assertEqual(move.line_ids.filtered(lambda line: line.credit).analytic_distribution,
+                         {str(explicit.id): 100.0})
+
     def test_foreign_company_headers_reject_read_and_write(self):
         own_transfer = self._ctx(self._transfer())
         self.assertEqual(own_transfer.read(["total"])[0]["total"], 1000)
@@ -103,6 +130,22 @@ class TestTreasuryIsolation(TransactionCase):
                 denied.read(["amount"])
             with self.assertRaises(AccessError), self.cr.savepoint():
                 denied.write({"amount": 101})
+
+    def test_detail_cannot_be_created_or_reassigned_to_foreign_header(self):
+        for model, relation, parent_field in [("banks.check", "check_lines", "check_id"),
+                                             ("banks.debit", "debit_line", "debit_id")]:
+            own_header = self._check_debit(self.company, model)
+            foreign_header = self._check_debit(self.other, model)
+            own_line = self._ctx(own_header[relation])
+            with self.assertRaises((AccessError, ValidationError)), self.cr.savepoint():
+                own_line.write({parent_field: foreign_header.id})
+            self.assertEqual(own_line[parent_field], own_header)
+            with self.assertRaises((AccessError, ValidationError)), self.cr.savepoint():
+                self._ctx(self.env[own_line._name]).create({
+                    parent_field: foreign_header.id, "name": "Synthetic prohibited detail",
+                    "account_id": self.accounts[self.company.id][1].id, "amount": 22,
+                    "move_type": "debit",
+                })
 
     def test_mixed_company_transfer_does_not_create_move(self):
         count = self.env["account.move"].search_count([])

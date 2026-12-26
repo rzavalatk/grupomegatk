@@ -16,6 +16,7 @@
         "views/odental_diagnostics_menus.xml",
     ],
     "assets": {
+        "web.assets_unit_tests": ["odental_diagnostics/static/tests/odontogram_navigation.test.js"],
         "web.assets_backend": [
             "odental_diagnostics/static/src/js/odontogram_chart.js",
             "odental_diagnostics/static/src/xml/odontogram_chart.xml",
