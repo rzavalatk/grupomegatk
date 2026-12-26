@@ -2,7 +2,7 @@
 from odoo import models, fields, api, _
 import math
 from datetime import datetime
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class Check(models.Model):
@@ -600,6 +600,24 @@ class Check(models.Model):
 class check_line(models.Model):
 	_name = 'banks.check.line'
 	_description = "description"
+
+	def write(self, vals):
+		if 'check_id' in vals:
+			parents = self.mapped('check_id')
+			target = self.env['banks.check'].browse(vals['check_id'])
+			if not target:
+				raise ValidationError(_('El detalle necesita un encabezado de la misma empresa.'))
+			if parents != target:
+				# A record rule checks the old row before write; check the target too.
+				self.check_access('write')
+				parents.check_access('write')
+				target.check_access('write')
+				if any(parent.company_id != target.company_id for parent in parents):
+					raise ValidationError(_('No puede trasladar detalles entre empresas.'))
+				if target.state != 'draft' or parents.filtered(lambda header: header.state != 'draft'):
+					raise ValidationError(_('Solo puede trasladar detalles entre borradores.'))
+		return super().write(vals)
+
 
 	check_id = fields.Many2one('banks.check', 'Check')
 	partner_id = fields.Many2one('res.partner', 'Empresa', domain="[('company_id', '=', parent.company_id)]")

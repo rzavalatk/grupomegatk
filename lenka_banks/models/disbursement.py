@@ -133,6 +133,11 @@ class BanksCheckLineLenka(models.Model):
     def write(self, vals):
         if self.mapped('check_id.lenka_disbursement_id'):
             raise ValidationError(_('No puede modificar el detalle de un cheque vinculado a Lenka.'))
+        if vals.get('check_id'):
+            target = self.env['banks.check'].browse(vals['check_id'])
+            target.check_access('read')
+            if target.lenka_disbursement_id:
+                raise ValidationError(_('No puede agregar lineas a un cheque vinculado a Lenka.'))
         return super().write(vals)
 
     def unlink(self):

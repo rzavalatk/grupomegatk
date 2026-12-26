@@ -140,6 +140,9 @@ class TestTreasuryIsolation(TransactionCase):
             with self.assertRaises((AccessError, ValidationError)), self.cr.savepoint():
                 own_line.write({parent_field: foreign_header.id})
             self.assertEqual(own_line[parent_field], own_header)
+            other_draft = self._check_debit(self.company, model)
+            own_line.write({parent_field: other_draft.id})
+            self.assertEqual(own_line[parent_field], other_draft)
             with self.assertRaises((AccessError, ValidationError)), self.cr.savepoint():
                 self._ctx(self.env[own_line._name]).create({
                     parent_field: foreign_header.id, "name": "Synthetic prohibited detail",

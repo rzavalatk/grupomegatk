@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 import logging
 import math
@@ -541,6 +541,24 @@ class Debit(models.Model):
 class Debitline(models.Model):
 	_name = 'banks.debit.line'
 	_description = "description"
+
+	def write(self, vals):
+		if 'debit_id' in vals:
+			parents = self.mapped('debit_id')
+			target = self.env['banks.debit'].browse(vals['debit_id'])
+			if not target:
+				raise ValidationError(_('El detalle necesita un encabezado de la misma empresa.'))
+			if parents != target:
+				# A record rule checks the old row before write; check the target too.
+				self.check_access('write')
+				parents.check_access('write')
+				target.check_access('write')
+				if any(parent.company_id != target.company_id for parent in parents):
+					raise ValidationError(_('No puede trasladar detalles entre empresas.'))
+				if target.state != 'draft' or parents.filtered(lambda header: header.state != 'draft'):
+					raise ValidationError(_('Solo puede trasladar detalles entre borradores.'))
+		return super().write(vals)
+
 
 	@api.onchange("account_id")
 	def onchangecuenta(self):

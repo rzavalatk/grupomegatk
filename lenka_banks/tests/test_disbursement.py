@@ -85,6 +85,19 @@ class TestLenkaBanks(TransactionCase):
         with self.assertRaises(ValidationError):
             checks[0].move_id.button_draft()
 
+    def test_linked_check_cannot_receive_reassigned_detail(self):
+        disb = self._disbursement(self._operation(), 300000)
+        disb.action_post()
+        disb.action_create_account_move()
+        linked = disb.bank_check_ids
+        unrelated = self.env['banks.check'].create(disb._native_check_values(self.journals[0], 100))
+        line = unrelated.check_lines
+        before = linked.check_lines.ids
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            line.write({'check_id': linked.id})
+        self.assertEqual(line.check_id, unrelated)
+        self.assertEqual(linked.check_lines.ids, before)
+
     def test_capital_due_date_keeps_native_check_and_bank_unchanged(self):
         disb = self._disbursement(self._operation(), 300000)
         disb.capital_due_date = '2028-01-15'
