@@ -1,4 +1,5 @@
 import base64
+import hashlib
 
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests.common import TransactionCase, tagged
@@ -144,11 +145,12 @@ class TestODentalDiagnostics(TransactionCase):
                 "category": "intraoral_photo",
                 "modality": "PHOTO",
                 "filename": "test.jpg",
-                "file_data": base64.b64encode(content),
+                "file_data": base64.b64encode(content).decode("ascii"),
             }
         )
         self.assertEqual(image.file_size, len(content))
-        self.assertTrue(image.file_hash)
+        self.assertEqual(image.file_hash, hashlib.sha256(content).hexdigest())
+        self.assertEqual(image.file_data.content, content)
         image.action_finalize()
         self.assertEqual(image.state, "final")
         with self.assertRaises(UserError):
@@ -164,7 +166,7 @@ class TestODentalDiagnostics(TransactionCase):
         return self.env['odental.clinical.image'].with_user(self.operator).create({
             'clinical_record_id': self.record.id, 'professional_id': self.professional.id,
             'category': 'document', 'filename': 'synthetic.txt',
-            'file_data': base64.b64encode(b'Synthetic test document'),
+            'file_data': base64.b64encode(b'Synthetic test document').decode("ascii"),
         })
 
     def test_context_cannot_change_signed_chart(self):
@@ -201,9 +203,19 @@ class TestODentalDiagnostics(TransactionCase):
             image.write({'file_hash': 'fake'})
         with self.assertRaises(UserError):
             image.write({'finalized_by_user_id': self.operator.id})
+        replacement = b"Draft replacement"
+        image.write({"file_data": base64.b64encode(replacement).decode("ascii"), "filename": "scan.dcm"})
+        self.assertEqual(image.file_hash, hashlib.sha256(replacement).hexdigest())
+        self.assertEqual(image.file_data.content, replacement)
+        self.assertEqual(image.mimetype, "application/dicom")
+        image.write({"filename": "scan.txt"})
+        self.assertEqual(image.mimetype, "text/plain")
+        self.assertEqual(image.file_hash, hashlib.sha256(replacement).hexdigest())
+        with self.env.cr.savepoint(), self.assertRaises(ValidationError):
+            image.write({"file_data": ""})
         image.action_finalize()
         original_hash = image.file_hash
-        for values in ({'file_data': base64.b64encode(b'Altered')}, {'state': 'draft'},
+        for values in ({'file_data': base64.b64encode(b'Altered').decode("ascii")}, {'state': 'draft'},
                        {'file_hash': 'fake'}, {'active': False}):
             with self.assertRaises(UserError):
                 image.with_context(allow_image_transition=True).write(values)
@@ -220,7 +232,7 @@ class TestODentalDiagnostics(TransactionCase):
     def test_image_creation_requires_finalization_action(self):
         values = {'clinical_record_id': self.record.id, 'professional_id': self.professional.id,
                   'category': 'document', 'filename': 'synthetic.txt',
-                  'file_data': base64.b64encode(b'Synthetic test document')}
+                  'file_data': base64.b64encode(b'Synthetic test document').decode("ascii")}
         images = self.env['odental.clinical.image'].with_user(self.operator)
         with self.assertRaises(UserError):
             images.create(dict(values, state='final'))

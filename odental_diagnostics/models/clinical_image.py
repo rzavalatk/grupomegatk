@@ -1,5 +1,3 @@
-import base64
-import binascii
 import hashlib
 import mimetypes
 
@@ -113,8 +111,11 @@ class ODentalClinicalImage(models.Model):
     @api.model
     def _file_metadata(self, encoded_file, filename):
         try:
-            raw_file = base64.b64decode(encoded_file, validate=True)
-        except (binascii.Error, ValueError, TypeError) as error:
+            binary = self._fields['file_data'].convert_to_cache(encoded_file, self, validate=True)
+            raw_file = binary.content if binary else b''
+            if not raw_file:
+                raise ValueError('Empty clinical file')
+        except (ValueError, TypeError) as error:
             raise ValidationError("El archivo clínico no contiene datos válidos.") from error
         mimetype = mimetypes.guess_type(filename or "")[0]
         if (filename or "").lower().endswith((".dcm", ".dicom")):
@@ -189,9 +190,15 @@ class ODentalClinicalImage(models.Model):
                 and vals["state"] != image.state
             ):
                 raise UserError("El estado de una imagen finalizada no puede revertirse.")
-        if vals.get("file_data"):
-            filename = vals.get("filename") or (self[:1].filename if len(self) == 1 else False)
-            vals.update(self._file_metadata(vals["file_data"], filename))
+        if {"file_data", "filename"}.intersection(vals):
+            # Compute per record so that a batch cannot inherit another file's metadata.
+            for image in self:
+                updated = dict(vals)
+                uploaded = vals.get("file_data", image.file_data)
+                filename = vals.get("filename", image.filename)
+                updated.update(self._file_metadata(uploaded, filename))
+                super(ODentalClinicalImage, image).write(updated)
+            return True
         return super().write(vals)
 
     def unlink(self):
@@ -213,6 +220,9 @@ class ODentalClinicalImage(models.Model):
                 raise UserError("Solo las imágenes en borrador pueden finalizarse.")
             if not image.file_data or not image.file_hash:
                 raise ValidationError("Debe adjuntar un archivo clínico válido.")
+            metadata = image._file_metadata(image.file_data, image.filename)
+            if metadata["file_hash"] != image.file_hash or metadata["file_size"] != image.file_size:
+                raise ValidationError("La huella del archivo no coincide con los datos registrados.")
             super(ODentalClinicalImage, image).write(
                 {
                     "state": "final",
