@@ -7,13 +7,13 @@
                 <span t-if="!this.chartId" class="text-muted">Guarde el borrador para registrar hallazgos en el gráfico.</span>
                 <span t-elif="!this.editable" class="text-muted">Consulta de versión firmada o cerrada.</span>
                 <span t-else="" class="text-muted">Seleccione una pieza o superficie para registrar un hallazgo.</span>
-                <span class="odt-chart__notation" t-esc="this.notation === 'ada' ? 'Numeración ADA / Universal' : 'Numeración FDI'"/>
+                <span class="odt-chart__notation" t-out="this.notation === 'ada' ? 'Numeración ADA / Universal' : 'Numeración FDI'"/>
             </div>
             <div t-if="this.state.loading || this.state.loadedChartId !== this.chartId" role="status">Cargando piezas y hallazgos…</div>
             <div t-elif="this.state.error" role="alert">No se pudo cargar el odontograma.</div>
             <t t-else="">
                 <div t-foreach="this.arcs" t-as="arc" t-key="arc.kind" class="odt-arch">
-                    <div class="odt-arch__title" t-esc="arc.title"/>
+                    <div class="odt-arch__title" t-out="arc.title"/>
                     <div class="odt-arch__row odt-arch__row--upper" aria-label="Arcada superior">
                         <t t-foreach="arc.upper" t-as="tooth" t-key="tooth.id">
                             <t t-call="odental_diagnostics.Tooth"/>
@@ -39,7 +39,7 @@
 
     <t t-name="odental_diagnostics.Tooth">
         <div class="odt-tooth" t-att-class="arc.upper.includes(tooth) ? 'odt-tooth--upper' : 'odt-tooth--lower'">
-            <span class="odt-tooth__code" t-esc="this.displayCode(tooth)"/>
+            <span class="odt-tooth__code" t-out="this.displayCode(tooth)"/>
             <svg class="odt-tooth__shape" viewBox="0 0 48 72" role="img" t-att-aria-label="this.displayCode(tooth) + ' ' + tooth.name">
                 <path t-att-d="this.rootPath(tooth)"
                       t-att-class="this.zoneClass(tooth, 'root')" t-att-title="this.zoneTitle(tooth, 'root')"

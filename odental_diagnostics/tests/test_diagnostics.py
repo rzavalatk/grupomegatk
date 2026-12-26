@@ -248,3 +248,39 @@ class TestODentalDiagnostics(TransactionCase):
         for record, field in ((chart, 'summary'), (chart.finding_ids, 'notes'), (image, 'file_data')):
             with self.assertRaises(AccessError):
                 record.with_user(outsider).read([field])
+
+
+    def test_native_binary_upload_and_attachment_isolation(self):
+        image = self._image()
+        content = b"Native fixture"
+        values = {
+            "clinical_record_id": self.record.id,
+            "professional_id": self.professional.id,
+            "category": "document",
+            "filename": "fixture.txt",
+        }
+        native = image.create(dict(values, file_data={
+            "content": base64.b64encode(content).decode("ascii"), "filename": "fixture.txt",
+        }))
+        self.assertEqual(native.file_data.content, content)
+        self.assertEqual(native.file_hash, hashlib.sha256(content).hexdigest())
+        copied = image.create(dict(values, file_data=native.file_data))
+        self.assertEqual(copied.file_hash, native.file_hash)
+        native.action_finalize()
+        attachment = self.env["ir.attachment"].sudo().search([
+            ("res_model", "=", native._name), ("res_id", "=", native.id),
+            ("res_field", "=", "file_data"),
+        ])
+        self.assertEqual(len(attachment), 1)
+        outsider = self.operator.with_context(no_reset_password=True).copy({
+            "login": "odental-attachment-outsider", "name": "Synthetic attachment outsider",
+        })
+        with self.assertRaises(AccessError):
+            attachment.with_user(outsider).read(["raw"])
+        # Direct attachment access must not allow an alternate route around finalization.
+        with self.env.cr.savepoint(), self.assertRaises((AccessError, UserError)):
+            attachment.with_user(self.operator).write({"raw": b"Tampered content"})
+        with self.env.cr.savepoint(), self.assertRaises((AccessError, UserError)):
+            attachment.with_user(self.operator).unlink()
+        self.assertEqual(native.file_data.content, content)
+        self.assertEqual(native.file_hash, hashlib.sha256(content).hexdigest())
