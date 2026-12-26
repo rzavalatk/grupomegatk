@@ -35,13 +35,11 @@
 				<field name="model">sale.order</field>
 				<field name="inherit_id" ref="sale.view_order_form"/>
 				<field name="arch" type="xml">
-					<xpath expr="//form[1]/sheet[1]/notebook[1]/page[1]/field[@name='order_line']/list[1]/field[@name='product_template_id']" position="after">
-				 		<field name="x_user_id"/>
+					<xpath expr="//field[@name='order_line']/list/column[@name='product_and_description']" position="after">
+						<field name="x_user_id"/>
+						<field name="x_series"/>
 					</xpath>
-					<xpath expr="//form[1]/sheet[1]/notebook[1]/page[1]/field[@name='order_line']/list[1]/field[@name='name']" position="after">
-				 		<field name="x_series"/>
-					</xpath>
-					<xpath expr="//form[1]/sheet[1]/notebook[1]/page[1]/field[@name='order_line']/list[1]/field[@name='price_total']" position="after">
+					<xpath expr="//field[@name='order_line']/list/field[@name='tax_ids']" position="after">
 				 		<field name="tax_editable" optional="show" force_save="1"/>
 					</xpath>
 					
