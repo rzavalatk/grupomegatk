@@ -4,9 +4,8 @@ from odoo.exceptions import UserError
 from datetime import date, datetime
 import logging
 
-import base64
 import io
-from odoo.tools.misc import xlsxwriter
+import xlsxwriter
 
 _logger = logging.getLogger(__name__)
 
@@ -67,8 +66,9 @@ class Visitas_Record(models.Model):
         self.write({'state': 'borrador'})
     
     def exportar_excel(self):
+        self.ensure_one()
         output = io.BytesIO()
-        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+        workbook = xlsxwriter.Workbook(output, {'in_memory': True, 'strings_to_formulas': False, 'strings_to_urls': False})
 
         # Crear hojas de Excel
         worksheet = workbook.add_worksheet('Visitas')
@@ -113,7 +113,6 @@ class Visitas_Record(models.Model):
             for record in self.visita_diaria
         ]
         
-        _logger.warning(f'Datos de archivo xlsx {datos}')
         
         #Escribir datos en las hojas correspondientes y ajustar tamanio de las columnas
         escribir_hoja(worksheet, encabezados_report_visita, datos, col_widths_report_visita, formatos_report_visitas)
@@ -127,16 +126,20 @@ class Visitas_Record(models.Model):
                 attachment = self.env["ir.attachment"].create({
                     'name':f'reporte_control_visitas_{self.fecha_reporte}_{self.fecha_final}.xlsx',
                     'type':'binary',
-                    'datas':base64.b64encode(output.getvalue()),
-                    'store_fname':f'reporte_control_visitas_{self.fecha_reporte}_{self.fecha_final}.xlsx',
+                    'raw':output.getvalue(),
+                    'res_model':self._name,
+                    'res_id':self.id,
+                    'public':False,
                     'mimetype':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 })
             else:
                 attachment = self.env["ir.attachment"].create({
                     'name':f'reporte_control_visitas_{self.fecha_reporte}.xlsx',
                     'type':'binary',
-                    'datas':base64.b64encode(output.getvalue()),
-                    'store_fname':f'reporte_control_visitas_{self.fecha_reporte}.xlsx',
+                    'raw':output.getvalue(),
+                    'res_model':self._name,
+                    'res_id':self.id,
+                    'public':False,
                     'mimetype':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 })
                 

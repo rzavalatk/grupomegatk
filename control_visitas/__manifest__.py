@@ -13,6 +13,7 @@
         'campos_referencia',
         'formatos_papel_mega',
     ],
+    'external_dependencies': {'python': ['xlsxwriter']},
     'data': [
         'security/groups.xml',
         'security/ir.access.csv',

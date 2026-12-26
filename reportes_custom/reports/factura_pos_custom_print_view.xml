@@ -139,7 +139,7 @@
                   <tr t-foreach="o.invoice_line_ids" t-as="l">
                       <td>
                           <span t-field="l.quantity"/>
-                          <span t-field="l.uom_id" groups="product.group_uom"/>
+                          <span t-field="l.uom_id" groups="uom.group_uom"/>
                       </td>
                       <td style='max-width:140px; overflow-wrap: break-word;'>
                         <span t-esc="l.name[0:70] + '...'"/>

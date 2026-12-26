@@ -154,7 +154,7 @@
 									</td>
 									<td class="text-right" style="padding:1px !important; margin:1px !important; vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);">
 											<span t-field="l.product_uom_qty"/>
-											<span t-field="l.product_uom" groups="product.group_uom"/>
+											<span t-field="l.product_uom_id" groups="uom.group_uom"/>
 									</td>
 									<t t-if="o.x_consignacion == 'no'">
 										<td class="text-right" style="padding:1px !important; margin:1px !important; vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);">
@@ -164,7 +164,7 @@
 												<span t-field="l.discount"/>
 										</td>
 										<td class="text-right" style="padding:1px !important; margin:1px !important; vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);">
-												<span t-esc="', '.join(map(lambda x: (x.description or x.name), l.tax_id))"/>
+												<span t-esc="', '.join(map(lambda x: (x.description or x.name), l.tax_ids))"/>
 										</td>
 										<td class="text-right" style="padding:1px !important; margin:1px !important; vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);" >
 												<span t-field="l.price_subtotal" t-options="{&quot;widget&quot;: &quot;monetary&quot;, &quot;display_currency&quot;: o.pricelist_id.currency_id}"/>

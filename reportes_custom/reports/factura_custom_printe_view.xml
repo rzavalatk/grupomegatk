@@ -153,7 +153,7 @@
                 </td>
                 <td class="text-right" style="padding:1px !important; margin:1px !important; vertical-align: middle; border-left: 1px solid rgb(143,193,142);border-right: 1px solid rgb(143,193,142);">
                   <span t-field="l.quantity"/>
-                  <span t-field="l.uom_id" groups="product.group_uom"/>
+                  <span t-field="l.uom_id" groups="uom.group_uom"/>
                 </td>
                 <td class="text-right" style="padding:1px !important; margin:1px !important; vertical-align: middle; border-left: 1px solid rgb(143,193,142);border-right: 1px solid rgb(143,193,142);">
                   <span t-field="l.price_unit"/>

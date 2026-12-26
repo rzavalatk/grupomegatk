@@ -21,7 +21,7 @@ class StockPicking(models.Model):
 		elif hasattr(line, 'qty_done') and line.qty_done:
 			qty = line.qty_done
 
-		line_uom = getattr(line, 'product_uom_id', False) or move.product_uom
+		line_uom = line.uom_id or move.uom_id
 		if line_uom:
 			return line_uom._compute_quantity(qty, move.product_id.uom_id)
 		return qty
@@ -38,12 +38,12 @@ class StockPicking(models.Model):
 		product_cache = {}
 		location_cache = {}
 
-		for move in self.move_ids.filtered(lambda m: m.product_id.type == 'product'):
+		for move in self.move_ids.filtered(lambda m: m.product_id.is_storable):
 			product = move.product_id
 			product_cache[product.id] = product
 
 			if move.move_line_ids:
-				for line in move.move_line_ids.filtered(lambda l: l.product_id and l.product_id.type == 'product'):
+				for line in move.move_line_ids.filtered(lambda l: l.product_id and l.product_id.is_storable):
 					source_location = line.location_id or move.location_id or self.location_id
 					if not source_location:
 						continue
@@ -59,7 +59,7 @@ class StockPicking(models.Model):
 					continue
 
 				location_cache[source_location.id] = source_location
-				qty = move.product_uom._compute_quantity(move.product_uom_qty, product.uom_id)
+				qty = move.uom_id._compute_quantity(move.product_uom_qty, product.uom_id)
 				if qty <= 0:
 					continue
 				demand_by_key[(product.id, source_location.id)] += qty
@@ -67,20 +67,19 @@ class StockPicking(models.Model):
 		if not demand_by_key:
 			return messages
 
-		quant_groups = self.env['stock.quant'].read_group(
+		quant_groups = self.env['stock.quant']._read_group(
 			[
 				('product_id', 'in', list(product_cache.keys())),
 				('location_id', 'in', list(location_cache.keys())),
 			],
-			['product_id', 'location_id', 'quantity:sum'],
 			['product_id', 'location_id'],
-			lazy=False,
+			['quantity:sum'],
 		)
 
 		available_by_key = {
-			(group['product_id'][0], group['location_id'][0]): group['quantity']
-			for group in quant_groups
-			if group.get('product_id') and group.get('location_id')
+			(product.id, location.id): quantity
+			for product, location, quantity in quant_groups
+			if product and location
 		}
 
 		for (product_id, location_id), requested_qty in demand_by_key.items():
@@ -115,7 +114,7 @@ class StockPicking(models.Model):
 		for line in self:
 			if line.state == 'done':
 				raise UserError(_('No se puede eliminar un movimiento de inventario validado'))
-			return super(StockPicking, self).unlink()
+		return super(StockPicking, self).unlink()
 
 	def button_validate(self):
 		messages = []

@@ -1,4 +1,8 @@
-from odoo.exceptions import ValidationError
+from io import BytesIO
+from zipfile import ZipFile
+
+from odoo import Command, fields
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase, new_test_user
 
@@ -26,3 +30,22 @@ class TestSyntheticVisits(TransactionCase):
         self.assertIn('TGU', text)
         self.assertIn('SPS', text)
         self.assertFalse(self.env.ref('control_visitas.visitas_diarias_send_email').active)
+        report = self.env['registro.visitas'].create({
+            'fecha_reporte': fields.Date.today(), 'fecha_final': fields.Date.today(),
+            'visita_diaria': [Command.set((first | second).ids)],
+        })
+        action = report.exportar_excel()
+        self.assertEqual(action['type'], 'ir.actions.act_url')
+        attachment = self.env['ir.attachment'].search([
+            ('res_model', '=', report._name), ('res_id', '=', report.id),
+        ], limit=1)
+        self.assertTrue(attachment)
+        self.assertFalse(attachment.public)
+        with ZipFile(BytesIO(attachment.raw.content)) as workbook:
+            self.assertIn('xl/worksheets/sheet1.xml', workbook.namelist())
+            strings = workbook.read('xl/sharedStrings.xml').decode('utf-8')
+            self.assertIn('TGU', strings)
+            self.assertIn('SPS', strings)
+        outsider = new_test_user(self.env, login='synthetic_visit_outsider', groups='base.group_user')
+        with self.assertRaises(AccessError):
+            attachment.with_user(outsider).read(['raw'])

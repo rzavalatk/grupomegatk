@@ -99,12 +99,12 @@
                   </tr>
               </thead>
               <tbody>
-                <tr t-foreach="o.move_ids_without_package" t-as="l">
+                <tr t-foreach="o.move_ids.filtered(lambda m: not o.picking_type_entire_packs or not m.move_line_ids or any(not ml.is_entire_pack for ml in m.move_line_ids))" t-as="l">
                   <td>
                     <span t-field="l.x_codigo"/>
                   </td>
                   <td style='max-width:140px; overflow-wrap: break-word;'>
-                    <span t-esc="l.name[0:70] + '...'"/>
+                    <span t-esc="(l.description_picking or l.product_id.display_name or '')[0:70] + '...'"/>
                     <p t-if="l.x_series"><span t-esc="l.x_series"/></p>
                   </td>
                   <td style="text-align:right">

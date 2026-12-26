@@ -164,7 +164,7 @@
               </td>
               <td style='padding: 2px;'>
                 <span t-field="move.product_uom_qty"/>
-                <span t-field="move.product_uom"/>
+                <span t-field="move.uom_id"/>
               </td>
             </tr>
           </tbody>
