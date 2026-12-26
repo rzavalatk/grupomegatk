@@ -1,8 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
 <odoo>
+    <record id="module_category_partner_commercial_lock" model="ir.module.category">
+        <field name="name">Restricciones comerciales</field>
+        <field name="sequence">55</field>
+    </record>
     <record id="privilege_partner_commercial_lock" model="res.groups.privilege">
         <field name="name">Restricción reasignación comercial</field>
-        <field name="category_id" ref="base.module_category_usability" />
+        <field name="category_id" ref="module_category_partner_commercial_lock" />
     </record>
     <record id="group_no_reassign_partner_commercial" model="res.groups">
         <field name="name">No reasignar comercial de contactos</field>
