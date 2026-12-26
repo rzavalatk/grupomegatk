@@ -56,7 +56,7 @@ class TestSyntheticReports(TransactionCase):
             "name": "Synthetic dispatch product", "type": "consu", "is_storable": True,
         })
         purchase = self.env["purchase.order"].create({
-            "partner_id": partner.id,
+            "partner_id": partner.id, "note": "Synthetic purchasing terms",
             "order_line": [Command.create({
                 "product_id": product.id, "name": product.name, "product_qty": 2,
                 "uom_id": product.uom_id.id, "price_unit": 100,
@@ -68,6 +68,7 @@ class TestSyntheticReports(TransactionCase):
         )
         text = html.decode() if isinstance(html, bytes) else str(html)
         self.assertIn(product.name, text)
+        self.assertIn("Synthetic purchasing terms", text)
         self.assertEqual(purchase.state, "draft")
         self.assertEqual(purchase.etapa_orden, "orden_p_s")
         self.assertEqual([key for key, _label in purchase._fields["etapa_orden"].selection],
@@ -102,12 +103,18 @@ class TestSyntheticReports(TransactionCase):
         )
         text = html.decode() if isinstance(html, bytes) else str(html)
         self.assertIn(partner.name, text)
-        self.assertIn(task.name, text)
+        self.assertIn(task.name.upper(), text)  # Existing worksheet title is uppercase.
 
 
 @tagged("post_install", "-at_install")
 class TestSyntheticInvoiceReports(AccountTestInvoicingCommon):
     def test_invoice_variants_render_without_posting(self):
+        # Exercise the existing authorized fiscal/price roles, not a superuser or expanded ACL.
+        groups = [self.env.ref("sar.sar_fiscal_seq_user")]
+        price_role = self.env.ref("precios_megatk.usuario_lista_precio_megatk", raise_if_not_found=False)
+        if price_role:
+            groups.append(price_role)
+        self.env.user.write({"group_ids": [Command.link(g.id) for g in groups]})
         self.partner_a.name = "Synthetic invoice customer"
         self.product_a.name = "Synthetic invoice product"
         invoice = self.env["account.move"].create({

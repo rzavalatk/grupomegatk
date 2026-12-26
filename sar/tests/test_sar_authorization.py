@@ -39,7 +39,11 @@ class TestSyntheticSARPosting(AccountTestInvoicingCommon):
     def _synthetic_sequence(self, expired=False, start=1, maximum=3):
         today = fields.Date.today()
         expires = today - timedelta(days=1) if expired else today + timedelta(days=30)
-        self.env.user.write({"group_ids": [Command.link(self.env.ref("sar.sar_fiscal_seq_manager").id)]})
+        groups = [self.env.ref("sar.sar_fiscal_seq_manager")]
+        price_role = self.env.ref("precios_megatk.usuario_lista_precio_megatk", raise_if_not_found=False)
+        if price_role:
+            groups.append(price_role)
+        self.env.user.write({"group_ids": [Command.link(g.id) for g in groups]})
         code_type = self.env["sar.authorization.code.type"].create({
             "name": "Synthetic fiscal type", "description": "Laboratory only",
         })

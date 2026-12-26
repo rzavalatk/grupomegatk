@@ -204,7 +204,7 @@
           </div>
         </div>
 
-        <p t-field="o.notes"/>
+        <p t-field="o.note"/>
         <div class="oe_structure"/> 
   		</t>
   	</template>
