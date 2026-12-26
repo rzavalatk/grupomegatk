@@ -258,7 +258,7 @@ class LenkaStatement(models.Model):
             attachment = self.env['ir.attachment'].create({
                 'name': '%s.pdf' % rec.name,
                 'type': 'binary',
-                'datas': __import__('base64').b64encode(pdf_content),
+                'raw': pdf_content,
                 'mimetype': 'application/pdf',
                 'res_model': rec._name,
                 'res_id': rec.id,

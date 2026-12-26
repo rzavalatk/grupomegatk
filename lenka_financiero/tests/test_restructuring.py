@@ -420,7 +420,7 @@ class TestLenkaRestructuring(TransactionCase):
         })
         document.action_render()
         document.attachment_id = self.env['ir.attachment'].create({
-            'name': 'contrato-reestructuracion-prueba.pdf', 'datas': 'RklSTUFETw==',
+            'name': 'contrato-reestructuracion-prueba.pdf', 'raw': b'FIRMADO',
             'res_model': document._name, 'res_id': document.id,
         })
         document.action_mark_signed()

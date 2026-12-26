@@ -121,7 +121,7 @@ class TestLenkaEndToEnd(TransactionCase):
 
         document.attachment_id = self.env['ir.attachment'].create({
             'name': 'contrato-e2e-firmado.pdf',
-            'datas': 'RklSTUFETw==',
+            'raw': b'FIRMADO',
             'res_model': 'lenka.generated.document',
             'res_id': document.id,
         })

@@ -59,7 +59,7 @@ class TestContractDates(TransactionCase):
         doc.action_render()
         attachment = self.env['ir.attachment'].create({
             'name': 'fictitious-contract.txt', 'type': 'binary',
-            'datas': base64.b64encode(b'FICTITIOUS original signature fixture, no real customer'),
+            'raw': b'FICTITIOUS original signature fixture, no real customer',
             'res_model': doc._name, 'res_id': doc.id})
         doc.attachment_id = attachment
         doc.action_mark_signed()
@@ -90,7 +90,7 @@ class TestContractDates(TransactionCase):
         before = op.schedule_line_ids.read(plan_fields)
         approval = op.read(['approved_by', 'approval_date', 'sole_signature_status', 'contract_signed', 'state'])
         docs = op.generated_document_ids.read(['state', 'signed_date', 'attachment_id', 'rendered_html'])
-        attachment = op.generated_document_ids.attachment_id.datas
+        attachment = op.generated_document_ids.attachment_id.raw.content
         move = op.disbursement_ids.move_id
         accounting = move.line_ids.read(['debit', 'credit', 'account_id', 'partner_id', 'date', 'date_maturity'])
         count = self.env['account.move'].search_count([])
@@ -102,7 +102,7 @@ class TestContractDates(TransactionCase):
         self.assertEqual(before, op.schedule_line_ids.read(plan_fields))
         self.assertEqual(approval, op.read(['approved_by', 'approval_date', 'sole_signature_status', 'contract_signed', 'state']))
         self.assertEqual(docs, op.generated_document_ids.read(['state', 'signed_date', 'attachment_id', 'rendered_html']))
-        self.assertEqual(attachment, op.generated_document_ids.attachment_id.datas)
+        self.assertEqual(attachment, op.generated_document_ids.attachment_id.raw.content)
         self.assertEqual(accounting, move.line_ids.read(['debit', 'credit', 'account_id', 'partner_id', 'date', 'date_maturity']))
         self.assertEqual(count, self.env['account.move'].search_count([]))
         self.assertEqual(move.state, 'posted')

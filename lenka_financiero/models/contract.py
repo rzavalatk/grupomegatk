@@ -116,10 +116,10 @@ class LenkaGeneratedDocument(models.Model):
     signed_date = fields.Date()
     notes = fields.Text()
 
-    @api.depends('attachment_id', 'attachment_id.datas')
+    @api.depends('attachment_id', 'attachment_id.raw')
     def _compute_signed_file(self):
         for rec in self:
-            rec.signed_file = rec.attachment_id.with_context(bin_size=False).datas
+            rec.signed_file = rec.attachment_id.raw
 
     def _inverse_signed_file(self):
         for rec in self:
@@ -128,7 +128,7 @@ class LenkaGeneratedDocument(models.Model):
             if rec.signed_file:
                 rec.attachment_id = self.env['ir.attachment'].create({
                     'name': rec.signed_filename or '%s-firmado.pdf' % rec.name,
-                    'type': 'binary', 'datas': rec.signed_file,
+                    'type': 'binary', 'raw': rec.signed_file,
                     'res_model': rec._name, 'res_id': rec.id,
                 })
             else:

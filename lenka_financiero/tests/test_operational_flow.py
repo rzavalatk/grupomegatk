@@ -64,7 +64,7 @@ class TestLenkaOperationalFlow(TransactionCase):
         operation.action_generate_contract_documents()
         document = operation.generated_document_ids[0]
         document.attachment_id = self.env['ir.attachment'].create({
-            'name': 'contrato-prueba.pdf', 'datas': 'RklSTUFETw==',
+            'name': 'contrato-prueba.pdf', 'raw': b'FIRMADO',
             'res_model': document._name, 'res_id': document.id,
         })
         document.action_mark_signed()
@@ -238,14 +238,14 @@ class TestLenkaOperationalFlow(TransactionCase):
         self.assertIn(self.client.name, html.decode())
         with self.assertRaises(ValidationError):
             document.action_mark_signed()
-        payload = base64.b64encode(b'Archivo de prueba - no es una firma real')
-        document.write({'signed_filename': 'prueba-firmado.pdf', 'signed_file': payload})
+        payload = b'Archivo de prueba - no es una firma real'
+        document.write({'signed_filename': 'prueba-firmado.pdf', 'signed_file': base64.b64encode(payload).decode('ascii')})
         self.assertEqual(document.attachment_id.res_model, document._name)
         self.assertEqual(document.attachment_id.res_id, document.id)
         self.assertEqual(document.attachment_id.name, 'prueba-firmado.pdf')
-        self.assertEqual(document.attachment_id.datas, payload)
+        self.assertEqual(document.attachment_id.raw.content, payload)
         document.invalidate_recordset(['signed_file'])
-        self.assertEqual(document.with_context(bin_size=False).signed_file, payload)
+        self.assertEqual(document.signed_file.content, payload)
         document.action_mark_signed()
         self.assertTrue(operation.contract_signed)
         operation.action_mark_contracted()
@@ -265,7 +265,7 @@ class TestLenkaOperationalFlow(TransactionCase):
             'name': 'Carga de prueba', 'operation_id': operation.id, 'template_id': template.id,
         })
         document.action_render()
-        document.write({'signed_file': base64.b64encode(b'Prueba')})
+        document.write({'signed_file': base64.b64encode(b'Prueba').decode('ascii')})
         document.signed_file = False
         self.assertFalse(document.attachment_id)
         with self.assertRaises(ValidationError):

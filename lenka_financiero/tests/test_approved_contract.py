@@ -101,7 +101,7 @@ class TestApprovedEquipmentContract(TransactionCase):
         doc = op.generated_document_ids.filtered(lambda d: d.document_type == 'contract')
         with self.assertRaises(ValidationError):
             doc.action_mark_signed()
-        doc.write({'signed_filename': 'prueba.pdf', 'signed_file': base64.b64encode(b'PRUEBA SIN VALIDEZ')})
+        doc.write({'signed_filename': 'prueba.pdf', 'signed_file': base64.b64encode(b'PRUEBA SIN VALIDEZ').decode('ascii')})
         doc.action_mark_signed()
         self.assertTrue(op.contract_signed)
         with self.assertRaises(ValidationError):
