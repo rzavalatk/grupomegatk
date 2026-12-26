@@ -73,7 +73,7 @@ class LenkaInvestmentDeposit(models.Model):
             raise ValidationError(_('Las cuentas contables deben pertenecer a la empresa del inversionista.'))
         if bank.account_type != 'asset_cash' or liability.account_type not in ('liability_current', 'liability_non_current') or bank == liability:
             raise ValidationError(_('La recepcion requiere una cuenta de liquidez y una obligacion con inversionistas de pasivo.'))
-        if bank.deprecated or liability.deprecated:
+        if not bank.active or not liability.active:
             raise ValidationError(_('No puede recibir depositos en cuentas contables obsoletas.'))
         currency = self.currency_id
         if self.journal_id.currency_id and self.journal_id.currency_id != currency:

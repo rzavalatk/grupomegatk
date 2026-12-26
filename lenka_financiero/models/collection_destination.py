@@ -48,7 +48,7 @@ class LenkaCollectionDestination(models.Model):
         if journal.company_id != company or not account or company not in account.company_ids:
             raise ValidationError(_('El diario y su cuenta receptora deben pertenecer a la empresa del prestamo.'))
         account.check_access('read')
-        if account.deprecated:
+        if not account.active:
             raise ValidationError(_('La cuenta receptora esta obsoleta.'))
         if self.collection_destination == 'clearing':
             designated = journal == company.lenka_refinance_clearing_journal_id

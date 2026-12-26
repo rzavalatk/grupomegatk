@@ -140,7 +140,7 @@ class TestCollectionDestination(TransactionCase):
         with self.assertRaises(ValidationError):
             rec.action_apply_and_prepare_collection()
         rec.collection_destination = 'bank'
-        self.bank_a.deprecated = True
+        self.bank_a.active = False
         with self.assertRaises(ValidationError):
             rec.action_apply_and_prepare_collection()
 

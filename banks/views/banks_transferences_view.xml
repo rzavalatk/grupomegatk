@@ -8,39 +8,39 @@
             <field name="arch" type="xml">
                 <form string="Debits">
                     <header>
-                        <button name="action_validate" type="object" string="Validar" modifiers="{'invisible': [('state', '!=', 'draft')]}" class="oe_highlight"/>
+                        <button name="action_validate" type="object" string="Validar" invisible="state != 'draft'" class="oe_highlight"/>
                         <field name="state" widget="statusbar" statusbar_visible="draft,validated" statusbar_colors='{"validated":"blue"}'/>
                         <button name="action_anulate_debit" type="object" string="Anular Registro" 
-                        confirm="Esta seguro que quiere anular este registro?" modifiers="{'invisible': [('state', '!=', 'validated')]}" class="oe_highlight"/>
+                        confirm="Esta seguro que quiere anular este registro?" invisible="state != 'validated'" class="oe_highlight"/>
                         <button name="action_draft" type="object" string="Cambiar a Borrador" 
-                        modifiers="{'invisible': [('state', '!=', 'anulated')]}" class="oe_highlight"/>
+                        invisible="state != 'anulated'" class="oe_highlight"/>
                     </header>
                     <sheet>
                         <h1>
-                            <field name="number_calc" readonly='1' modifiers="{'invisible': [('state','!=','draft')]}"/>
-                            <field name="number" readonly='1' modifiers="{'invisible': [('state','!=','validated'), '|', ('state','!=','anulated')]}"/>
+                            <field name="number_calc" readonly='1' invisible="state != 'draft'"/>
+                            <field name="number" readonly='1' invisible="state not in ['validated', 'anulated']"/>
                         </h1>
                         <h2><strong><field name="msg"  class="oe_inline" readonly='1'/></strong></h2>
                         <group colspan="4">
                             <group cols="2">
                                 <!--<field name="company_id" groups="base.group_multi_company" widget="selection" modifiers="{'readonly': [('state','!=','draft')]}"/>-->
-                                <field name="company_id" widget="selection" modifiers="{'readonly': [('state','!=','draft')]}"/>
-                                <field name="journal_id_out"  modifiers="{'readonly': [('state','!=','draft')]}"
+                                <field name="company_id" widget="selection" readonly="state != 'draft'"/>
+                                <field name="journal_id_out"  readonly="state != 'draft'"
                                     domain="[('type', 'in',['bank']),('company_id', '=', company_id)]"/>
-                                <field name="total" modifiers="{'readonly': [('state','!=','draft')]}"/>
-                                <field name="currency_id" modifiers="{'readonly': [('state','!=','draft')]}"/>
+                                <field name="total" readonly="state != 'draft'"/>
+                                <field name="currency_id" readonly="state != 'draft'"/>
                             </group>
                             <group cols="2">
-                                <field name="journal_id_in" widget="selection" modifiers="{'readonly': [('state','!=','draft')]}" domain="[('type', 'in',['bank']),('company_id', '=', company_id)]"/>
-                                <field name="date" modifiers="{'readonly': [('state','!=','draft')]}"/>
+                                <field name="journal_id_in" widget="selection" readonly="state != 'draft'" domain="[('type', 'in',['bank']),('company_id', '=', company_id)]"/>
+                                <field name="date" readonly="state != 'draft'"/>
                                 <field name="es_moneda_base" invisible="1"/>
-                                <field name="currency_rate" modifiers="{'readonly': [('state','!=','draft')]}"/>
+                                <field name="currency_rate" readonly="state != 'draft'"/>
 
                                 <field name="move_id"/>
                             </group>
                         </group>
                         <group colspan="4">
-                            <field name="memo" placeholder="Descripción de transferencia bancaria" modifiers="{'readonly': [('state','!=','draft')]}"/>
+                            <field name="memo" placeholder="Descripción de transferencia bancaria" readonly="state != 'draft'"/>
                         </group>
                     </sheet>
                     <chatter reload_on_attachment="True"/>

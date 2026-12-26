@@ -36,7 +36,7 @@
                 <page string="Detalle de Transacción">
                     <field name="detalle_lines">
                         <list editable="top">
-                        <field name="account_id" options="{'no_create': True}" domain="[('company_ids', 'in', parent.company_id), ('deprecated', '=', False)]"/>
+                        <field name="account_id" options="{'no_create': True}" domain="[('company_ids', 'in', parent.company_id), ('active', '=', True)]"/>
                         <field name="name"/>
                         <field name="partner_id" options="{'no_create': True}" />
                         <field name="analytic_id" options="{'no_create': True}"/>
