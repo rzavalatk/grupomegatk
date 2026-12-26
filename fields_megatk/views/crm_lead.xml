@@ -141,8 +141,8 @@
 	  		<field name="model">crm.lead.lost</field>
 	  		<field name="inherit_id" ref="crm.crm_lead_lost_view_form" />
 			<field name="arch" type="xml">
-				<xpath expr="//form/group/field[@name='lost_reason_id']" position="attributes">
-					<attribute name="options">{'no_create_edit': True, 'no_create': True}</attribute>
+				<xpath expr="//form/field[@name='lost_reason_id']" position="attributes">
+					<attribute name="options">{'badge_limit': 8, 'no_create_edit': True, 'no_create': True}</attribute>
 				</xpath>
 			</field>
 	   	</record>

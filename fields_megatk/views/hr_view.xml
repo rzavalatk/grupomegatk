@@ -7,12 +7,12 @@
 	  		<field name="model">hr.employee</field>
 	  		<field name="inherit_id" ref="hr.view_employee_form" />
 				<field name="arch" type="xml">
-					<group name="active_group" position="after">
+					<xpath expr="//page[@name='hr_settings']/group[@name='settings_group']/group[@name='user']" position="after">
 						<group>
 							<field name="marcacion_id"/>
 							<field name="equipo_madrug_id"/>
 						</group>
-		      		</group>
+					</xpath>
 				</field>
 	   	</record>
 	</data>	
