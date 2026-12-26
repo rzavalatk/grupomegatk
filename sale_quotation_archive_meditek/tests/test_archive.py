@@ -47,12 +47,18 @@ class TestQuotationArchive(TransactionCase):
         cls.other = new_test_user(cls.env, login='synthetic_without_archive_role',
             groups='sales_team.group_sale_manager', company_id=9,
             company_ids=[Command.set([9])])
-        cls.partner = cls.env['res.partner'].create({'name': 'Synthetic archive customer'})
+        cls.partner = cls.env['res.partner'].with_company(cls.company9).create({
+            'name': 'Synthetic archive customer 9', 'company_id': 9,
+        })
+        cls.partner8 = cls.env['res.partner'].with_company(cls.company8).create({
+            'name': 'Synthetic archive customer 8', 'company_id': 8,
+        })
 
     def quote(self, company=None):
         company = company or self.company9
+        partner = self.partner8 if company == self.company8 else self.partner
         return self.env['sale.order'].with_company(company).create({
-            'partner_id': self.partner.id, 'company_id': company.id,
+            'partner_id': partner.id, 'company_id': company.id,
         })
 
     def as_reader(self, orders):
