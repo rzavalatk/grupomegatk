@@ -282,5 +282,19 @@ class TestODentalDiagnostics(TransactionCase):
             attachment.with_user(self.operator).write({"raw": b"Tampered content"})
         with self.env.cr.savepoint(), self.assertRaises((AccessError, UserError)):
             attachment.with_user(self.operator).unlink()
+        target = {"res_model": native._name, "res_id": native.id, "res_field": "file_data"}
+        with self.env.cr.savepoint(), self.assertRaises((AccessError, UserError)):
+            self.env["ir.attachment"].with_user(self.operator).create(dict(
+                target, name="Duplicate", raw=b"Replacement",
+            ))
+        other = self.env["ir.attachment"].sudo().search([
+            ("res_model", "=", copied._name), ("res_id", "=", copied.id),
+            ("res_field", "=", "file_data"),
+        ])
+        with self.env.cr.savepoint(), self.assertRaises((AccessError, UserError)):
+            other.with_user(self.operator).write(target)
+        native.action_archive_clinical()
+        with self.env.cr.savepoint(), self.assertRaises((AccessError, UserError)):
+            attachment.with_user(self.operator).write({"public": True})
         self.assertEqual(native.file_data.content, content)
         self.assertEqual(native.file_hash, hashlib.sha256(content).hexdigest())
