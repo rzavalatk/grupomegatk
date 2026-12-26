@@ -16,7 +16,6 @@
         <field name="model">lenka.generated.document</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">lenka_financiero.report_lenka_generated_document</field>
-        <field name="report_file">lenka_financiero.report_lenka_generated_document</field>
         <field name="paperformat_id" ref="paperformat_lenka_contract"/>
         <field name="binding_model_id" ref="model_lenka_generated_document"/>
         <field name="binding_type">report</field>

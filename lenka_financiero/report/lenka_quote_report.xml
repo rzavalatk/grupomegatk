@@ -5,7 +5,6 @@
         <field name="model">lenka.financial.operation</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">lenka_financiero.report_lenka_quote_document</field>
-        <field name="report_file">lenka_financiero.report_lenka_quote_document</field>
         <field name="binding_model_id" ref="model_lenka_financial_operation"/>
         <field name="binding_type">report</field>
         <field name="print_report_name">'Lenka - %s' % (object.name)</field>

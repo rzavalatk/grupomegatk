@@ -5,7 +5,6 @@
     <field name="model">cashflow.portfolio.snapshot</field>
     <field name="report_type">qweb-pdf</field>
     <field name="report_name">megatk_cash_flow_forecast.report_portfolio_document</field>
-    <field name="report_file">megatk_cash_flow_forecast.report_portfolio_document</field>
     <field name="binding_model_id" ref="model_cashflow_portfolio_snapshot"/>
     <field name="binding_type">report</field>
   </record>
@@ -76,7 +75,6 @@
     <field name="model">cashflow.plan</field>
     <field name="report_type">qweb-html</field>
     <field name="report_name">megatk_cash_flow_forecast.report_cashflow_document</field>
-    <field name="report_file">megatk_cash_flow_forecast.report_cashflow_document</field>
   </record>
 
   <record id="action_report_cashflow_pdf" model="ir.actions.report">
@@ -84,7 +82,6 @@
     <field name="model">cashflow.plan</field>
     <field name="report_type">qweb-pdf</field>
     <field name="report_name">megatk_cash_flow_forecast.report_cashflow_document</field>
-    <field name="report_file">megatk_cash_flow_forecast.report_cashflow_document</field>
     <field name="print_report_name">'Flujo de caja - %s' % object.company_id.name</field>
   </record>
 

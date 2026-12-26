@@ -6,7 +6,6 @@
 			<field name="model">banks.check</field>
 			<field name="report_type">qweb-pdf</field>
 			<field name="report_name">banks.check_print</field>
-			<field name="report_file">banks.check_print</field>
 			<field name="attachment_use" eval="True"/>
 			<field name="print_report_name">('Cheque'+((object.number).split('.'))[1])</field>
 			<field name="paperformat_id" ref="banks.checks_paper_format"/>
@@ -17,7 +16,6 @@
 			<field name="model">banks.check</field>
 			<field name="report_type">qweb-pdf</field>
 			<field name="report_name">banks.voucher_print</field>
-			<field name="report_file">banks.voucher_print</field>
 			<field name="attachment_use" eval="True"/>
 			<field name="print_report_name">('Voucher'+((object.number).split('.'))[1])</field>
 			<field name="paperformat_id" ref="banks.vaucher_paper_format"/>
@@ -29,7 +27,6 @@
 			<field name="model">banks.check</field>
 			<field name="report_type">qweb-pdf</field>
 			<field name="report_name">banks.voucher_print</field>
-			<field name="report_file">banks.voucher_print</field>
 			<field name="attachment_use" eval="True"/>
 			<field name="print_report_name">('Voucher'+((object.number).split('.'))[1])</field>
 			<field name="paperformat_id" ref="banks.vaucher_paper_format"/>
