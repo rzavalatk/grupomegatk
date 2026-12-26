@@ -1,3 +1,5 @@
+import re
+
 from odoo import Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
@@ -8,12 +10,37 @@ class TestQuotationArchive(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        # This suite runs ONLY in a disposable CI database with synthetic records.
-        while not cls.env['res.company'].browse(9).exists():
-            number = cls.env['res.company'].search_count([]) + 1
-            cls.env['res.company'].create({'name': 'Synthetic archive company %s' % number})
-        cls.company9 = cls.env['res.company'].browse(9)
-        cls.company8 = cls.env['res.company'].browse(8)
+        # Reserve the actual scope IDs only in an explicitly disposable test DB.
+        # Earlier test savepoints roll back records, not PostgreSQL sequences.
+        dbname = cls.env.cr.dbname
+        if not (dbname == 'archive_synthetic_ci' or re.fullmatch(
+                r'grupomegatk-codex-odoo20-parallel-20261224-\d+', dbname)):
+            raise AssertionError('Archive fixture requires the explicitly isolated synthetic test database')
+        companies = cls.env['res.company'].sudo()
+        cr = cls.env.cr
+        cr.execute("SELECT pg_get_serial_sequence('res_company', 'id')")
+        if cr.fetchone()[0] != 'public.res_company_id_seq':
+            raise AssertionError('Unexpected company sequence in synthetic database')
+        cr.execute('SELECT last_value FROM res_company_id_seq')
+        original_sequence = cr.fetchone()[0]
+        try:
+            for company_id in (8, 9):
+                if companies.browse(company_id).exists():
+                    continue
+                with cr.savepoint():
+                    cr.execute("SELECT setval('res_company_id_seq', %s, false)", (company_id,))
+                    company = companies.create({
+                        'name': 'Synthetic archive company %s' % company_id,
+                        'country_id': cls.env.company.country_id.id,
+                        'currency_id': cls.env.company.currency_id.id,
+                    })
+                    if company.id != company_id:
+                        raise AssertionError('Synthetic company ID reservation failed')
+        finally:
+            cr.execute("SELECT setval('res_company_id_seq', GREATEST(%s, "
+                       "(SELECT last_value FROM res_company_id_seq), "
+                       "(SELECT COALESCE(MAX(id), 1) FROM res_company)), true)", (original_sequence,))
+        cls.company8, cls.company9 = cls.env['res.company'].browse([8, 9])
         cls.reader = new_test_user(cls.env, login='synthetic_archive_operator',
             groups='sales_team.group_sale_manager,sale_quotation_archive_meditek.group_quotation_archiver',
             company_id=9, company_ids=[Command.set([8, 9])])
