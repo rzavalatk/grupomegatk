@@ -74,6 +74,21 @@ class TestSyntheticReports(TransactionCase):
         self.assertEqual(picking.state, "draft")
 
 
+    def test_task_report_fallback_without_studio_model(self):
+        partner = self.env["res.partner"].create({"name": "Synthetic service customer"})
+        project = self.env["project.project"].create({"name": "Synthetic service project"})
+        task = self.env["project.task"].create({
+            "name": "Synthetic service task", "project_id": project.id, "partner_id": partner.id,
+        })
+        self.assertFalse(task._get_task_worksheet_record())
+        html, _type = self.env["ir.actions.report"]._render_qweb_html(
+            "reportes_custom.action_report_hoja_trabajo_task", res_ids=task.ids,
+        )
+        text = html.decode() if isinstance(html, bytes) else str(html)
+        self.assertIn(partner.name, text)
+        self.assertIn(task.name, text)
+
+
 @tagged("post_install", "-at_install")
 class TestSyntheticInvoiceReports(AccountTestInvoicingCommon):
     def test_invoice_variants_render_without_posting(self):
