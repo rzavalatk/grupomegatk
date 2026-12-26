@@ -93,6 +93,7 @@ class TestSyntheticSARPosting(AccountTestInvoicingCommon):
         self.assertEqual(sequence.number_next_actual, 1)
         # Simulate a number reserved by the old version before migration.
         invoice.internal_number = sequence.next_by_id()
+        sequence.invalidate_recordset(["number_next_actual", "number_next"])
         number = invoice.internal_number
         self.assertEqual(number, "QA-FISCAL-0001")
         invoice._compute_internal_number()
@@ -102,6 +103,27 @@ class TestSyntheticSARPosting(AccountTestInvoicingCommon):
         self.assertEqual(invoice.state, "posted")
         self.assertEqual(invoice.internal_number, number)
         self.assertEqual(sequence.number_next_actual, 2)
+
+    def test_fictitious_batch_standard_range_preflight_no_consumption(self):
+        sequence = self._synthetic_sequence(start=3, maximum=3, implementation="standard")
+        invoices = self._invoice(sequence) | self._invoice(sequence)
+        with self.assertRaisesRegex(UserError, "range"), self.cr.savepoint():
+            invoices.action_post()
+        self.assertEqual(set(invoices.mapped("state")), {"draft"})
+        self.assertFalse(any(invoices.mapped("internal_number")))
+        sequence.invalidate_recordset(["number_next_actual", "number_next"])
+        self.assertEqual(sequence.number_next_actual, 3)
+
+    def test_fictitious_preissued_last_number_survives_exhaustion(self):
+        sequence = self._synthetic_sequence(start=3, maximum=3)
+        invoice = self._invoice(sequence)
+        invoice.internal_number = sequence.next_by_id()
+        sequence.invalidate_recordset(["number_next_actual", "number_next"])
+        self.assertEqual(sequence.number_next_actual, 4)
+        invoice.action_post()
+        self.assertEqual(invoice.state, "posted")
+        self.assertEqual(invoice.internal_number, "QA-FISCAL-0003")
+        self.assertEqual(sequence.number_next_actual, 4)
 
     def test_fictitious_range_exhausted_without_consumption(self):
         sequence = self._synthetic_sequence(start=4, maximum=3)

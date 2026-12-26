@@ -160,8 +160,17 @@ class AccountMove(models.Model):
             and (not soft or m.date <= today))
         # Stable lock order across batch invoices, especially with multiple
         # authorized sequences, avoids locking them in conflicting orders.
+        needed = {}
         for move in candidates.sorted(lambda m: (m.sequence_ids.id or 0, m.id)):
-            move._sar_validate_post_sequence()
+            sequence, lower, upper = move._sar_validate_post_sequence()
+            if not move.internal_number:
+                count = needed.get(sequence.id, 0) + 1
+                needed[sequence.id] = count
+                # Check the entire batch before native posting or consuming a
+                # standard counter, which PostgreSQL cannot roll back.
+                if (sequence.number_increment <= 0
+                        or sequence.number_next_actual + (count - 1) * sequence.number_increment > upper):
+                    raise UserError(_('The range of fiscal sequence numbers cannot cover the posting batch.'))
         posted = super()._post(soft=soft)
         # Allocate only after native posting checks succeed; any exception
         # still rolls the accounting transaction back. Standard sequences
