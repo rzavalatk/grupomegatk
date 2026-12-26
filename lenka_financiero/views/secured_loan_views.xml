@@ -6,7 +6,9 @@
         <field name="inherit_id" ref="base.view_partner_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='vat']" position="after">
-                <field name="lenka_identity_number" invisible="is_company"/>
+                <field name="lenka_legal_kind" groups="lenka_financiero.group_lenka_manager,base.group_system"/>
+                <field name="lenka_is_company" invisible="1"/>
+                <field name="lenka_identity_number" invisible="lenka_is_company"/>
             </xpath>
         </field>
     </record>

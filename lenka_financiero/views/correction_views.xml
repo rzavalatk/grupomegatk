@@ -19,7 +19,7 @@
             </xpath>
             <xpath expr="//field[@name='guarantor_ids']" position="attributes">
                 <attribute name="readonly">state not in ('draft', 'review', 'rejected') or sole_signature_status in ('pending', 'approved')</attribute>
-                <attribute name="domain">[('is_company', '=', False), '|', ('company_id', '=', company_id), ('company_id', '=', False)]</attribute>
+                <attribute name="domain">[('lenka_is_company', '=', False), '|', ('company_id', '=', company_id), ('company_id', '=', False)]</attribute>
                 <attribute name="context">{'default_company_id': company_id, 'lenka_show_company': True}</attribute>
             </xpath>
             <xpath expr="//group/group/field[@name='partner_id']" position="attributes">
@@ -36,7 +36,7 @@
                 <attribute name="readonly">state not in ('draft', 'review', 'rejected') or sole_signature_status in ('pending', 'approved')</attribute>
             </xpath>
             <xpath expr="//field[@name='contract_buyer_partner_id']" position="attributes">
-                <attribute name="domain">[('is_company', '=', False), '|', ('company_id', '=', company_id), ('company_id', '=', False)]</attribute>
+                <attribute name="domain">[('lenka_is_company', '=', False), '|', ('company_id', '=', company_id), ('company_id', '=', False)]</attribute>
                 <attribute name="context">{'default_company_id': company_id, 'lenka_show_company': True}</attribute>
             </xpath>
         </field>

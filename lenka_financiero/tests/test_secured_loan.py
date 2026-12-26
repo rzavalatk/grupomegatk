@@ -2,21 +2,22 @@ from datetime import date
 
 from lxml import html
 
-from odoo.exceptions import ValidationError
-from odoo.tests.common import TransactionCase
+from odoo.exceptions import AccessError, ValidationError
+from odoo.tests.common import TransactionCase, new_test_user
 
 
 class TestSecuredLoanContract(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        Partner = cls.env['res.partner'].with_context(no_vat_validation=True)
-        cls.entity = Partner.create({'name': 'Entidad ficticia', 'is_company': True, 'vat': 'RTN-PRUEBA'})
-        cls.person = Partner.create({'name': 'Representante ficticio', 'parent_id': cls.entity.id, 'vat': 'RTN-PERSONA', 'lenka_identity_number': 'ID-PRUEBA'})
-        cls.other = Partner.create({'name': 'Otro aval ficticio', 'parent_id': cls.entity.id, 'vat': 'RTN-OTRO', 'lenka_identity_number': 'OTRO-ID'})
-        # Odoo 20 derives company identity from VAT and the commercial parent.
-        # Keep fictitious persons as person-contacts; do not weaken the contract guard.
-        assert not cls.person.is_company and not cls.other.is_company
+        Partner = cls.env['res.partner'].sudo().with_context(no_vat_validation=True)
+        cls.entity = Partner.create({'name': 'Entidad ficticia', 'lenka_legal_kind': 'juridical', 'vat': 'RTN-PRUEBA'})
+        cls.person = Partner.create({'name': 'Representante ficticio', 'lenka_legal_kind': 'natural', 'vat': 'RTN-PERSONA', 'lenka_identity_number': 'ID-PRUEBA'})
+        cls.other = Partner.create({'name': 'Otro aval ficticio', 'lenka_legal_kind': 'natural', 'vat': 'RTN-OTRO', 'lenka_identity_number': 'OTRO-ID'})
+        # Both persons are independent taxpayers; the Lenka-only legal kind
+        # preserves their legal identity without changing core commercial data.
+        assert cls.person.is_company and cls.other.is_company
+        assert not cls.person.lenka_is_company and not cls.other.lenka_is_company
         cls.template = cls.env['lenka.contract.template']._approved_secured_loan_template(cls.env.company)
 
     def operation(self, **values):
@@ -35,6 +36,28 @@ class TestSecuredLoanContract(TransactionCase):
         })
         op.action_generate_schedule()
         return op
+
+    def test_explicit_legal_classification_preserves_independent_taxpayer(self):
+        self.assertFalse(self.person.parent_id)
+        self.assertEqual(self.person.vat, 'RTN-PERSONA')
+        self.assertTrue(self.person.is_company)  # core Odoo commercial heuristic
+        self.assertFalse(self.person.lenka_is_company)
+        self.assertTrue(self.entity.lenka_is_company)
+        self.assertIn(self.person, self.env['res.partner'].search([
+            ('id', '=', self.person.id), ('lenka_is_company', '=', False)]))
+        op = self.operation(guarantor_ids=[(6, 0, self.entity.ids)])
+        with self.assertRaisesRegex(ValidationError, 'persona natural'):
+            op._render_lenka_template(self.template)
+
+    def test_legal_type_is_not_writable_by_regular_operator(self):
+        user = new_test_user(self.env, login='lenka_legal_test_user',
+                             groups='lenka_financiero.group_lenka_user,base.group_partner_manager')
+        contact = self.env['res.partner'].sudo().browse(self.person.id)
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            contact.with_user(user).write({'lenka_legal_kind': 'juridical'})
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            contact.with_user(user).write({'lenka_is_company': True})
+        self.assertFalse(contact.lenka_is_company)
 
     def test_representative_is_not_automatically_guarantor(self):
         op = self.operation()

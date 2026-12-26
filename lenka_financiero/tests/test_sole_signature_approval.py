@@ -97,7 +97,11 @@ class TestExclusiveSoleSignatureApproval(TransactionCase):
         self.assertEqual(op.approved_by, self.luis)
         self.assertTrue(op.approval_date)
         self.assertTrue(op.sole_signature_decided_at)
-        self.assertFalse(activity.exists())
+        # Odoo 20 retains completed activities as archived history.
+        self.assertFalse(activity.active)
+        self.assertEqual(activity.state, 'done')
+        self.assertTrue(activity.date_done)
+        self.assertFalse(self.env['mail.activity'].search([('id', '=', activity.id)]))
         with self.assertRaises(ValidationError), self.cr.savepoint():
             op.action_approve()
 

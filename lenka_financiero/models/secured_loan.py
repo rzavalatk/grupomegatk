@@ -6,7 +6,7 @@ from lxml import html, etree
 from markupsafe import Markup
 
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tools import file_open
 
 
@@ -28,6 +28,46 @@ class LenkaPartnerIdentity(models.Model):
         string='Documento de identidad (Lenka)',
         help='DNI o documento de identidad de la persona. Es independiente del RTN / NIF fiscal.',
     )
+
+    # Odoo 20 derives is_company from VAT and commercial hierarchy. In Honduras,
+    # an independent natural person may have an RTN. Keep the explicit legal
+    # classification separate from the core commercial/financial hierarchy.
+    lenka_legal_kind = fields.Selection(
+        [('natural', 'Persona natural'), ('juridical', 'Persona jurídica')],
+        string='Tipo de persona (Lenka)', copy=False,
+        groups='lenka_financiero.group_lenka_manager,base.group_system',
+        help='Clasificación legal verificada por gerencia; no se deduce del RTN. Sin selección se usa el tipo de Odoo.',
+    )
+    lenka_is_company = fields.Boolean(
+        string='Persona jurídica para Lenka', compute='_compute_lenka_is_company',
+        store=True, compute_sudo=True, readonly=True, copy=False,
+    )
+
+    @api.depends('lenka_legal_kind', 'is_company')
+    def _compute_lenka_is_company(self):
+        for partner in self:
+            partner.lenka_is_company = partner._lenka_partner_is_company()
+
+    def _lenka_partner_is_company(self):
+        if not self:
+            return False
+        self.ensure_one()
+        # Read one explicit classification only after enforcing native access to
+        # the partner; normal contract users do not gain access to other contacts.
+        self.check_access('read')
+        kind = self.sudo().lenka_legal_kind
+        return kind == 'juridical' if kind else self.is_company
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if any('lenka_is_company' in vals for vals in vals_list):
+            raise AccessError(_('La clasificación calculada no se puede modificar directamente.'))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if 'lenka_is_company' in vals:
+            raise AccessError(_('La clasificación calculada no se puede modificar directamente.'))
+        return super().write(vals)
 
     @api.depends_context('lenka_show_company')
     def _compute_display_name(self):
@@ -137,7 +177,7 @@ class LenkaSecuredLoan(models.Model):
         person = self.contract_buyer_partner_id
         name = self.contract_buyer_representative or person.name
         identity = self.contract_buyer_identity or person.lenka_identity_number
-        if not self.partner_id.is_company:
+        if not self.partner_id._lenka_partner_is_company():
             name = self.partner_id.name
             identity = self.contract_buyer_identity or self.partner_id.lenka_identity_number
         return name or '', identity or ''
@@ -148,7 +188,7 @@ class LenkaSecuredLoan(models.Model):
             raise ValidationError(_('Este contrato corresponde a Préstamo con aval o garantía. Revise Tipo de operación y Modalidad de respaldo.'))
         if self.late_fee_method != 'balance_monthly':
             raise ValidationError(_('Revise Base de mora: seleccione Saldo de capital pendiente, mensual / 30 días para este contrato.'))
-        if self.contract_buyer_partner_id.is_company:
+        if self.contract_buyer_partner_id._lenka_partner_is_company():
             raise ValidationError(_('El representante legal / firmante debe ser una persona natural.'))
         guarantees = self.guarantee_ids.filtered(lambda g: g.state in ('proposed', 'accepted', 'active'))
         if not self.guarantor_ids and not guarantees:
@@ -166,10 +206,10 @@ class LenkaSecuredLoan(models.Model):
             missing.append(_('identidad del representante legal / firmante'))
         if not self.partner_id.vat:
             missing.append(_('RTN fiscal del deudor principal'))
-        if self.partner_id.is_company and not self.contract_buyer_authority:
+        if self.partner_id._lenka_partner_is_company() and not self.contract_buyer_authority:
             missing.append(_('facultades del representante de la empresa'))
         for guarantor in self.guarantor_ids:
-            if guarantor.is_company:
+            if guarantor._lenka_partner_is_company():
                 raise ValidationError(_('El aval %s debe registrarse como persona natural para esta plantilla de aval personal.') % guarantor.name)
             if not self._guarantor_identity(guarantor):
                 missing.append(_('identidad del aval %s') % guarantor.name)
@@ -188,7 +228,7 @@ class LenkaSecuredLoan(models.Model):
         debtor = bold('EL PRESTATARIO') + ': ' + bold(client.name)
         debtor += ', con RTN ' + bold(client.vat)
         debtor += ', domicilio ' + escape(client.contact_address or '________________') + '. '
-        if client.is_company:
+        if client._lenka_partner_is_company():
             debtor += 'Entidad deudora principal, representada en este acto por ' + bold(name)
             debtor += ', con documento de identidad ' + bold(identity)
             debtor += ', quien firma exclusivamente en nombre de la entidad conforme a las facultades acreditadas mediante: '
@@ -235,7 +275,7 @@ class LenkaSecuredLoan(models.Model):
             guarantees.append(paragraph('No se ha registrado garantía sobre bienes para esta operación. El respaldo corresponde al aval personal expresamente pactado.'))
         seller, seller_id, _payments = self._secured_lender_and_payments()
         primary = self._secured_signature(seller, 'PRESTAMISTA - Inversiones Lenka S. de R. L. de C.V.', seller_id)
-        role = ('REPRESENTANTE LEGAL DE ' + client.name + ' - por EL PRESTATARIO') if client.is_company else 'PRESTATARIO - en nombre propio'
+        role = ('REPRESENTANTE LEGAL DE ' + client.name + ' - por EL PRESTATARIO') if client._lenka_partner_is_company() else 'PRESTATARIO - en nombre propio'
         primary += self._secured_signature(name, role, identity)
         return {
             '{{DEUDOR_PRINCIPAL_HTML}}': paragraph(debtor),

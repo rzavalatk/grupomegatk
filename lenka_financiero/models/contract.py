@@ -189,7 +189,7 @@ class LenkaFinancialOperationContract(models.Model):
     contract_buyer_representative = fields.Char(string='Representante del comprador')
     contract_buyer_partner_id = fields.Many2one(
         'res.partner', string='Representante legal / firmante',
-        domain="[('is_company', '=', False)]", check_company=True,
+        domain="[('lenka_is_company', '=', False)]", check_company=True,
         help='Persona que firma por la entidad. Seleccionarla no la convierte en aval; agréguela expresamente en Avales si también responderá personalmente.',
     )
     contract_buyer_identity = fields.Char(string='Identidad del firmante comprador')
@@ -210,7 +210,7 @@ class LenkaFinancialOperationContract(models.Model):
         self.ensure_one()
         if self.operation_type != 'loan' or self.security_mode != 'backed':
             raise ValidationError(_('Esta acción corresponde a préstamos con aval o garantía.'))
-        if not self.contract_buyer_partner_id or self.contract_buyer_partner_id.is_company:
+        if not self.contract_buyer_partner_id or self.contract_buyer_partner_id._lenka_partner_is_company():
             raise ValidationError(_('Seleccione una persona en Representante legal / firmante antes de agregarla como aval.'))
         person = self.contract_buyer_partner_id
         identity = (self.contract_buyer_identity or person.lenka_identity_number or '').strip()
@@ -307,7 +307,7 @@ class LenkaFinancialOperationContract(models.Model):
             '{{TELEFONO_EMPRESA}}': self.company_id.phone or blank,
             '{{REPRESENTANTE_VENDEDOR}}': self.contract_seller_representative or blank,
             '{{IDENTIDAD_VENDEDOR}}': self.contract_seller_identity or blank,
-            '{{REPRESENTANTE_COMPRADOR}}': self.contract_buyer_representative or (self.partner_id.name if not self.partner_id.is_company else blank),
+            '{{REPRESENTANTE_COMPRADOR}}': self.contract_buyer_representative or (self.partner_id.name if not self.partner_id._lenka_partner_is_company() else blank),
             '{{IDENTIDAD_FIRMANTE_COMPRADOR}}': self.contract_buyer_identity or blank,
             '{{SERIE_EQUIPO}}': self.contract_equipment_serial or blank,
             '{{GARANTIA_EQUIPO}}': self.contract_warranty or blank,
