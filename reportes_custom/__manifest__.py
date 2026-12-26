@@ -12,7 +12,7 @@
     # Check https://github.com/odoo/odoo/blob/11.0/odoo/addons/base/module/module_data.xml
     # for the full list
     'category': 'Uncategorized',
-    'version': "18.0.1.0.0",
+    'version': "20.0.1.0.0",
     "license": "LGPL-3",
 
     # any module necessary for this one to work correctly
@@ -21,7 +21,7 @@
     # always loaded
     'data': [
         'security/groups.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'wizard/wizard_sign.xml',
         'reports/baecode_products_stickers.xml',
         'reports/reports.xml',

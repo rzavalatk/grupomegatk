@@ -1,0 +1,13 @@
+id,name,model_id:id,group_id/id,operation,domain
+access20_odental_clinical_image_professional_1,odental_clinical_image professional (Odoo 20 lab),model_odental_clinical_image,odental_core.group_odental_professional,cru,"['|', ('organization_id.owner_user_id', '=', user.id), ('organization_id.user_ids', 'in', [user.id])]"
+access20_odental_clinical_image_manager_1,odental_clinical_image manager (Odoo 20 lab),model_odental_clinical_image,odental_core.group_odental_manager,cru,"['|', ('organization_id.owner_user_id', '=', user.id), ('organization_id.user_ids', 'in', [user.id])]"
+access20_odental_clinical_image_admin_1,odental_clinical_image admin (Odoo 20 lab),model_odental_clinical_image,odental_core.group_odental_admin,crud,
+access20_odental_odontogram_professional_1,odental_odontogram professional (Odoo 20 lab),model_odental_odontogram,odental_core.group_odental_professional,cru,"['|', ('organization_id.owner_user_id', '=', user.id), ('organization_id.user_ids', 'in', [user.id])]"
+access20_odental_odontogram_manager_1,odental_odontogram manager (Odoo 20 lab),model_odental_odontogram,odental_core.group_odental_manager,cru,"['|', ('organization_id.owner_user_id', '=', user.id), ('organization_id.user_ids', 'in', [user.id])]"
+access20_odental_odontogram_admin_1,odental_odontogram admin (Odoo 20 lab),model_odental_odontogram,odental_core.group_odental_admin,crud,
+access20_odental_odontogram_finding_professional_1,odental_odontogram_finding professional (Odoo 20 lab),model_odental_odontogram_finding,odental_core.group_odental_professional,cru,"['|', ('organization_id.owner_user_id', '=', user.id), ('organization_id.user_ids', 'in', [user.id])]"
+access20_odental_odontogram_finding_manager_1,odental_odontogram_finding manager (Odoo 20 lab),model_odental_odontogram_finding,odental_core.group_odental_manager,cru,"['|', ('organization_id.owner_user_id', '=', user.id), ('organization_id.user_ids', 'in', [user.id])]"
+access20_odental_odontogram_finding_admin_1,odental_odontogram_finding admin (Odoo 20 lab),model_odental_odontogram_finding,odental_core.group_odental_admin,crud,
+access20_odental_tooth_professional_1,odental_tooth professional (Odoo 20 lab),model_odental_tooth,odental_core.group_odental_professional,r,
+access20_odental_tooth_manager_1,odental_tooth manager (Odoo 20 lab),model_odental_tooth,odental_core.group_odental_manager,r,
+access20_odental_tooth_admin_1,odental_tooth admin (Odoo 20 lab),model_odental_tooth,odental_core.group_odental_admin,crud,

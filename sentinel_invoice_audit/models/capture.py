@@ -22,7 +22,7 @@ def _deny_auditor_write(records):
     # Odoo ACL grants are additive. A read ACL alone cannot neutralize the
     # auditor's pre-existing accounting groups. No client context/sudo bypass.
     group = records.env.ref('sentinel_invoice_audit.group_audit_reader', raise_if_not_found=False)
-    if group and group.id in records.env.user.sudo().groups_id.ids:
+    if group and group in records.env.user.sudo().all_group_ids:
         raise AccessError(_('Auditor solo tiene lectura: no puede crear, modificar ni eliminar registros financieros.'))
 
 

@@ -13,7 +13,7 @@ class TestODentalDiagnostics(TransactionCase):
         values = {
             'name': 'Synthetic diagnostic clinician', 'login': 'odental-diagnostic-test',
             'company_id': cls.env.company.id, 'company_ids': [(6, 0, cls.env.company.ids)],
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id,
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id,
                 cls.env.ref('odental_core.group_odental_professional').id])],
         }
         if 'autopost_bills' in cls.env['res.users']._fields:

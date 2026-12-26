@@ -46,10 +46,7 @@ class ODentalTodoistConnection(models.Model):
     last_synced_at = fields.Datetime(string="Última actualización", readonly=True)
     last_error = fields.Char(string="Estado de sincronización", readonly=True)
 
-    _sql_constraints = [
-        ("professional_organization_unique", "unique(professional_id, organization_id)",
-         "Ya existe una conexión Todoist para este profesional y organización."),
-    ]
+    _professional_organization_unique = models.Constraint('unique(professional_id, organization_id)', 'Ya existe una conexión Todoist para este profesional y organización.')
 
     @api.constrains("professional_id", "organization_id", "pilot_patient_id", "source_timezone", "default_duration_minutes")
     def _check_scope(self):
@@ -449,9 +446,5 @@ class ODentalTodoistMirror(models.Model):
     synced_start = fields.Datetime(string="Último inicio conciliado")
     synced_duration = fields.Integer(string="Última duración conciliada")
 
-    _sql_constraints = [
-        ("connection_appointment_unique", "unique(connection_id, appointment_id)",
-         "La cita ya está publicada en esta conexión."),
-        ("connection_task_unique", "unique(connection_id, task_id)",
-         "La tarea ya está vinculada a una cita clínica."),
-    ]
+    _connection_appointment_unique = models.Constraint('unique(connection_id, appointment_id)', 'La cita ya está publicada en esta conexión.')
+    _connection_task_unique = models.Constraint('unique(connection_id, task_id)', 'La tarea ya está vinculada a una cita clínica.')

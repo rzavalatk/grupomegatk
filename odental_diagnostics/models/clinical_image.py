@@ -108,13 +108,7 @@ class ODentalClinicalImage(models.Model):
     finalized_at = fields.Datetime(readonly=True)
     finalized_by_user_id = fields.Many2one("res.users", readonly=True)
 
-    _sql_constraints = [
-        (
-            "dicom_instance_organization_unique",
-            "unique(dicom_instance_uid, organization_id)",
-            "Esta instancia DICOM ya está registrada en la organización.",
-        )
-    ]
+    _dicom_instance_organization_unique = models.Constraint('unique(dicom_instance_uid, organization_id)', 'Esta instancia DICOM ya está registrada en la organización.')
 
     @api.model
     def _file_metadata(self, encoded_file, filename):

@@ -1,5 +1,5 @@
 from odoo import api, fields, models
-from odoo.osv import expression
+from odoo.fields import Domain
 
 
 _PRIMARY_ADA = {
@@ -50,9 +50,7 @@ class ODentalTooth(models.Model):
     sequence = fields.Integer(default=10, index=True)
     active = fields.Boolean(default=True)
 
-    _sql_constraints = [
-        ("tooth_code_unique", "unique(code)", "El código FDI debe ser único."),
-    ]
+    _tooth_code_unique = models.Constraint('unique(code)', 'El código FDI debe ser único.')
 
     @api.depends("code")
     def _compute_ada_code(self):
@@ -67,10 +65,10 @@ class ODentalTooth(models.Model):
             tooth.display_name = (tooth.ada_code if notation == "ada" else tooth.code) or tooth.code
 
     @api.model
-    def name_search(self, name="", args=None, operator="ilike", limit=100):
+    def name_search(self, name="", domain=None, operator="ilike", limit=100):
         if not name:
-            return super().name_search(name=name, args=args, operator=operator, limit=limit)
-        domain = expression.AND([list(args or []), expression.OR([
+            return super().name_search(name=name, domain=domain, operator=operator, limit=limit)
+        domain = Domain.AND([domain if domain is not None else Domain.TRUE, Domain.OR([
             [("code", operator, name)],
             [("ada_code", operator, name)],
             [("name", operator, name)],

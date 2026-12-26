@@ -1,14 +1,14 @@
 {
     "name": "Flujo de caja proyectado",
     "summary": "Proyección operativa de cobros, pagos y disponible por empresa",
-    "version": "18.0.17.0.0",
+    "version": "20.0.17.0.0",
     "category": "Accounting/Accounting",
     "author": "Grupo Megatk",
     "license": "LGPL-3",
     "depends": ["account", "account_reports", "mail"],
     "data": [
         "security/flujo_caja_security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/flujo_caja_cron.xml",
         "data/aged_partner_cashflow_report.xml",
         "views/flujo_caja_views.xml",

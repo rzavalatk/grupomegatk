@@ -126,7 +126,7 @@ class TestPartnerCommercialLock(TransactionCase):
 
     def test_settings_group_does_not_bypass_explicit_restriction(self):
         self.technician.write({
-            "groups_id": [(4, self.env.ref("base.group_system").id)],
+            "group_ids": [(4, self.env.ref("base.group_system").id)],
         })
         with self.assertRaises(AccessError):
             self.customer.with_user(self.technician).write({"user_id": False})
@@ -144,9 +144,9 @@ class TestPartnerCommercialLock(TransactionCase):
         )
 
     def test_assigning_and_removing_group_updates_the_guard(self):
-        self.other_seller.write({"groups_id": [(4, self.lock_group.id)]})
+        self.other_seller.write({"group_ids": [(4, self.lock_group.id)]})
         with self.assertRaises(AccessError):
             self.customer.with_user(self.other_seller).write({"user_id": False})
-        self.other_seller.write({"groups_id": [(3, self.lock_group.id)]})
+        self.other_seller.write({"group_ids": [(3, self.lock_group.id)]})
         self.customer.with_user(self.other_seller).write({"user_id": False})
         self.assertFalse(self.customer.user_id)

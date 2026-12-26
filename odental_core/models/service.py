@@ -50,12 +50,10 @@ class ODentalService(models.Model):
         help="Use esta tabla únicamente cuando un profesional necesite una duración distinta a la general.",
     )
 
-    _sql_constraints = [
-        ("code_organization_unique", "unique(code, organization_id)", "El código debe ser único por organización."),
-        ("duration_positive", "check(duration_minutes > 0)", "La duración debe ser mayor que cero."),
-        ("preparation_nonnegative", "check(preparation_minutes >= 0)", "La preparación no puede ser negativa."),
-        ("cleaning_nonnegative", "check(cleaning_minutes >= 0)", "La limpieza no puede ser negativa."),
-    ]
+    _code_organization_unique = models.Constraint('unique(code, organization_id)', 'El código debe ser único por organización.')
+    _duration_positive = models.Constraint('check(duration_minutes > 0)', 'La duración debe ser mayor que cero.')
+    _preparation_nonnegative = models.Constraint('check(preparation_minutes >= 0)', 'La preparación no puede ser negativa.')
+    _cleaning_nonnegative = models.Constraint('check(cleaning_minutes >= 0)', 'La limpieza no puede ser negativa.')
 
     def duration_for(self, professional):
         self.ensure_one()
@@ -75,7 +73,5 @@ class ODentalServiceDuration(models.Model):
     )
     duration_minutes = fields.Integer(string="Duración (minutos)", required=True)
 
-    _sql_constraints = [
-        ("service_professional_unique", "unique(service_id, professional_id)", "Ya existe una duración para este profesional."),
-        ("duration_positive", "check(duration_minutes > 0)", "La duración debe ser mayor que cero."),
-    ]
+    _service_professional_unique = models.Constraint('unique(service_id, professional_id)', 'Ya existe una duración para este profesional.')
+    _duration_positive = models.Constraint('check(duration_minutes > 0)', 'La duración debe ser mayor que cero.')

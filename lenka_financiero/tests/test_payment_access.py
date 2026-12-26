@@ -14,12 +14,12 @@ class TestLenkaPaymentAccess(TransactionCase):
         cls.operator = users.create({
             'name': 'Operador Lenka prueba', 'login': 'lenka_operator_access_test',
             'company_id': cls.company.id, 'company_ids': [(6, 0, cls.company.ids)],
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('lenka_financiero.group_lenka_user').id])],
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('lenka_financiero.group_lenka_user').id])],
         })
         cls.outsider = users.create({
             'name': 'Usuario sin Lenka prueba', 'login': 'lenka_outsider_access_test',
             'company_id': cls.company.id, 'company_ids': [(6, 0, cls.company.ids)],
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id])],
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id])],
         })
 
     def _operation(self, company=None):

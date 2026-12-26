@@ -8,6 +8,6 @@
         <field name="code">model._cron_sync()</field>
         <field name="interval_number">2</field>
         <field name="interval_type">minutes</field>
-        <field name="active">True</field>
+        <field name="active">False</field>
     </record>
 </odoo>

@@ -10,7 +10,7 @@ class TestCapitalMaturity(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env.user.write({'groups_id': [Command.link(cls.env.ref('lenka_financiero.group_lenka_manager').id)]})
+        cls.env.user.write({'group_ids': [Command.link(cls.env.ref('lenka_financiero.group_lenka_manager').id)]})
         cls.company = cls.env.company
         cls.client = cls.env['res.partner'].create({'name': 'FICTITIOUS maturity borrower'})
         cls.portfolio, cls.clearing = cls.env['account.account'].create([

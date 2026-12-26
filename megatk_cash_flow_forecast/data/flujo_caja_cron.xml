@@ -6,7 +6,7 @@
     <field name="code">model._cron_refresh_open_promises()</field>
     <field name="interval_number">1</field>
     <field name="interval_type">days</field>
-    <field name="active">True</field>
+    <field name="active">False</field>
   </record>
   <record id="ir_cron_refresh_cashflow_portfolio" model="ir.cron">
     <field name="name">Flujo proyectado: actualizar cartera desde Odoo</field>
@@ -15,7 +15,7 @@
     <field name="code">model._cron_refresh_portfolio()</field>
     <field name="interval_number">1</field>
     <field name="interval_type">days</field>
-    <field name="active">True</field>
+    <field name="active">False</field>
   </record>
   <record id="ir_cron_capture_cashflow_bank_reconciliation" model="ir.cron">
     <field name="name">Flujo proyectado: corte bancario semanal</field>
@@ -24,6 +24,6 @@
     <field name="code">model._cron_capture_bank_reconciliation()</field>
     <field name="interval_number">1</field>
     <field name="interval_type">hours</field>
-    <field name="active">True</field>
+    <field name="active">False</field>
   </record>
 </odoo>

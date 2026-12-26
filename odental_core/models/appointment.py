@@ -98,10 +98,7 @@ class ODentalAppointment(models.Model):
         "preparation_minutes", "cleaning_minutes", "active",
     )
 
-    _sql_constraints = [
-        ("external_busy_unique", "unique(organization_id, professional_id, external_source, external_uid)",
-         "Este bloqueo externo ya está registrado para el profesional."),
-    ]
+    _external_busy_unique = models.Constraint('unique(organization_id, professional_id, external_source, external_uid)', 'Este bloqueo externo ya está registrado para el profesional.')
 
     @api.depends("name", "entry_type", "patient_id.name", "professional_id.name")
     def _compute_display_name(self):
@@ -470,13 +467,7 @@ class ODentalAppointmentParticipant(models.Model):
     )
     notes = fields.Char(string="Observaciones")
 
-    _sql_constraints = [
-        (
-            "appointment_user_unique",
-            "unique(appointment_id, user_id)",
-            "El usuario ya está asignado a esta cita.",
-        )
-    ]
+    _appointment_user_unique = models.Constraint('unique(appointment_id, user_id)', 'El usuario ya está asignado a esta cita.')
 
     @api.constrains("appointment_id", "user_id", "role")
     def _check_user_organization(self):

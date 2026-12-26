@@ -14,7 +14,7 @@ class TestExclusiveSoleSignatureApproval(TransactionCase):
             return users.create({
                 'name': name, 'login': login, 'email': login + '@example.invalid',
                 'company_id': cls.company.id, 'company_ids': [(6, 0, cls.company.ids)],
-                'groups_id': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref(group).id])],
+                'group_ids': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref(group).id])],
             })
         cls.elisa = user('Elisa Rodriguez - prueba', 'lenka_elisa', 'lenka_financiero.group_lenka_manager')
         cls.luis = user('Luis Moran - prueba', 'lenka_luis', 'lenka_financiero.group_lenka_sole_authorizer')

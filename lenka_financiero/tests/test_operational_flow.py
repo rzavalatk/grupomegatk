@@ -15,12 +15,12 @@ class TestLenkaOperationalFlow(TransactionCase):
         cls.operator = users.create({
             'name': 'Operador flujo Lenka', 'login': 'lenka_flow_operator',
             'company_id': cls.company.id, 'company_ids': [(6, 0, cls.company.ids)],
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('lenka_financiero.group_lenka_user').id])],
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('lenka_financiero.group_lenka_user').id])],
         })
         cls.outsider = users.create({
             'name': 'Usuario externo flujo Lenka', 'login': 'lenka_flow_outsider',
             'company_id': cls.company.id, 'company_ids': [(6, 0, cls.company.ids)],
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id])],
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id])],
         })
 
     def _quote(self, company=None, user=None):

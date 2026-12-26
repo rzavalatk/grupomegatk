@@ -43,13 +43,7 @@ class CashflowPortfolioSnapshot(models.Model):
     open_document_count = fields.Integer(string="Documentos abiertos", readonly=True)
     refreshed_at = fields.Datetime(required=True, default=fields.Datetime.now, readonly=True)
 
-    _sql_constraints = [
-        (
-            "company_partner_direction_uniq",
-            "unique(company_id, partner_id, direction)",
-            "Solo puede existir una línea de cartera por empresa, contacto y tipo.",
-        )
-    ]
+    _company_partner_direction_uniq = models.Constraint('unique(company_id, partner_id, direction)', 'Solo puede existir una línea de cartera por empresa, contacto y tipo.')
 
     @api.depends("at_day", "days_1_30", "days_31_60", "days_61_90", "days_91_120", "old", "credit")
     def _compute_total(self):

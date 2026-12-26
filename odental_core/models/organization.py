@@ -58,9 +58,7 @@ class ODentalOrganization(models.Model):
     )
     notes = fields.Text(string="Notas")
 
-    _sql_constraints = [
-        ("code_company_unique", "unique(code, company_id)", "El código debe ser único por compañía."),
-    ]
+    _code_company_unique = models.Constraint('unique(code, company_id)', 'El código debe ser único por compañía.')
 
     @api.constrains("owner_user_id", "user_ids")
     def _check_owner_is_authorized(self):

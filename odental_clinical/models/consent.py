@@ -31,13 +31,7 @@ class ODentalConsentTemplate(models.Model):
     text = fields.Html(string="Texto del consentimiento", required=True, sanitize=True)
     active = fields.Boolean(default=True, string="Activo")
 
-    _sql_constraints = [
-        (
-            "template_name_version_organization_unique",
-            "unique(name, version, organization_id)",
-            "Ya existe esta versión de la plantilla en la organización.",
-        )
-    ]
+    _template_name_version_organization_unique = models.Constraint('unique(name, version, organization_id)', 'Ya existe esta versión de la plantilla en la organización.')
 
     @api.constrains("version")
     def _check_version(self):

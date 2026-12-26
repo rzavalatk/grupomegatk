@@ -1,6 +1,6 @@
 {
     'name': 'App Financiero Lenka',
-    'version': '18.0.1.0.21',
+    'version': '20.0.1.0.21',
     'category': 'Accounting/Finance',
     'summary': 'Cotizaciones, prestamos, financiamientos, arrendamientos y fondeo de Inversiones Lenka',
     'author': 'Grupo MEGATK',
@@ -8,7 +8,7 @@
     'depends': ['base', 'mail', 'account', 'product'],
     'data': [
         'security/security.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'data/sequence.xml',
         'data/statement_cron.xml',
         'data/alert_cron.xml',

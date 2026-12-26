@@ -16,7 +16,7 @@ class TestCashflowForecast(TransactionCase):
         # All actions under test must use this isolated company, including
         # model-level actions that read env.company and role checks.
         self.env = self.env(context=dict(self.env.context, allowed_company_ids=self.company.ids))
-        self.env.user.write({'groups_id': [(4, self.env.ref('megatk_cash_flow_forecast.group_cashflow_user').id)]})
+        self.env.user.write({'group_ids': [(4, self.env.ref('megatk_cash_flow_forecast.group_cashflow_user').id)]})
         self.plan = self.env["cashflow.plan"].with_company(self.company).create({
             "company_id": self.company.id,
         })
@@ -972,7 +972,7 @@ class TestCashflowForecast(TransactionCase):
             "login": "cashflow-delete-test",
             "company_id": self.company.id,
             "company_ids": [(6, 0, self.company.ids)],
-            "groups_id": [(6, 0, [
+            "group_ids": [(6, 0, [
                 self.env.ref("base.group_user").id,
                 self.env.ref(
                     "megatk_cash_flow_forecast.group_cashflow_user"

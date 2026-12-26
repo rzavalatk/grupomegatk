@@ -78,13 +78,7 @@ class CashflowBankReconciliationSnapshot(models.Model):
         required=True, index=True, string="Estado",
     )
 
-    _sql_constraints = [
-        (
-            "cashflow_bank_reconciliation_unique",
-            "unique(company_id, cutoff_date, account_id)",
-            "Solo puede existir un corte diario por cuenta bancaria.",
-        ),
-    ]
+    _cashflow_bank_reconciliation_unique = models.Constraint('unique(company_id, cutoff_date, account_id)', 'Solo puede existir un corte diario por cuenta bancaria.')
 
     @api.model
     def _status_for_difference(self, difference):

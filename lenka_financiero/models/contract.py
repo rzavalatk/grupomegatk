@@ -29,10 +29,10 @@ class LenkaContractTemplate(models.Model):
     notes = fields.Text()
     builtin_key = fields.Char(copy=False, readonly=True)
 
-    _sql_constraints = [
-        ('builtin_company_unique', 'unique(company_id, builtin_key)',
-         'Esta empresa ya tiene una copia del contrato aprobado.'),
-    ]
+    _builtin_company_unique = models.Constraint(
+        'unique(company_id, builtin_key)',
+        'Esta empresa ya tiene una copia del contrato aprobado.',
+    )
 
     @api.model
     def _approved_equipment_template(self, company):

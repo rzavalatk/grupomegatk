@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id/id,operation,domain
+access_event_reader,event reader,model_sentinel_invoice_audit_event,group_audit_reader,r,
+access_coverage_reader,coverage reader,model_sentinel_invoice_audit_coverage,group_audit_reader,r,
+access_message_reader,message reader,model_sentinel_invoice_audit_message,group_audit_reader,r,
+access_event_system,event system read,model_sentinel_invoice_audit_event,base.group_system,r,
+access_coverage_system,coverage system read,model_sentinel_invoice_audit_coverage,base.group_system,r,
+access_message_system,message system read,model_sentinel_invoice_audit_message,base.group_system,r,

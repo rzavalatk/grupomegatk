@@ -8,5 +8,5 @@ def post_init_hook(env):
         ('active', '=', True), ('share', '=', False), ('company_ids', 'in', [9]),
     ])
     if noely:
-        noely.write({'groups_id': [Command.link(env.ref(
+        noely.write({'group_ids': [Command.link(env.ref(
             'sale_quotation_archive_meditek.group_quotation_archiver').id)]})

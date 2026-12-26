@@ -8,38 +8,58 @@
             <field name="sequence">4</field>
 	</record>
 	
+    <record id="privilege_banks_check" model="res.groups.privilege">
+        <field name="name">Cheques de Tesorería</field>
+        <field name="category_id" ref="module_category_banks"/>
+    </record>
+
+    <record id="privilege_banks_debit_credit" model="res.groups.privilege">
+        <field name="name">Débitos y créditos</field>
+        <field name="category_id" ref="module_category_banks"/>
+    </record>
+
+    <record id="privilege_banks_supplier" model="res.groups.privilege">
+        <field name="name">Pago a proveedores</field>
+        <field name="category_id" ref="module_category_banks"/>
+    </record>
+
+    <record id="privilege_banks_anular" model="res.groups.privilege">
+        <field name="name">Anulación en Tesorería</field>
+        <field name="category_id" ref="module_category_banks"/>
+    </record>
+
     <record id="banks_check_manager" model="res.groups">
-		<field name="category_id" ref="module_category_banks"/>
+		<field name="privilege_id" ref="privilege_banks_check"/>
         <field name="name">Cheques Usuario Avanzado </field>
     </record>
 
     <record id="banks_check_user" model="res.groups">
-		<field name="category_id" ref="module_category_banks"/>
+		<field name="privilege_id" ref="privilege_banks_check"/>
         <field name="name">Cheques Usuario Restringido</field>
     </record>
 
     <record id="banks_debit_credit_manager" model="res.groups">
-		<field name="category_id" ref="module_category_banks"/>
+		<field name="privilege_id" ref="privilege_banks_debit_credit"/>
         <field name="name">Débitos y Créditos Avanzado</field>
     </record>
 
      <record id="banks_debit_credit_user" model="res.groups">
-		<field name="category_id" ref="module_category_banks"/>
+		<field name="privilege_id" ref="privilege_banks_debit_credit"/>
         <field name="name">Débitos y Créditos Usuarios</field>
     </record>
 
 	<record id="banks_supplier_payment_manager" model="res.groups">
-		<field name="category_id" ref="module_category_banks"/>
+		<field name="privilege_id" ref="privilege_banks_supplier"/>
         <field name="name">Pago a Proveedores Avanzado</field>
     </record>
 
 	<record id="banks_supplier_payment_user" model="res.groups">
-		<field name="category_id" ref="module_category_banks"/>
+		<field name="privilege_id" ref="privilege_banks_supplier"/>
         <field name="name">Pago a Proveedores Restringido</field>
     </record>
 
     <record id="banks_anular_registros" model="res.groups">
-        <field name="category_id" ref="module_category_banks"/>
+        <field name="privilege_id" ref="privilege_banks_anular"/>
         <field name="name">Anulación de registros</field>
     </record>
 

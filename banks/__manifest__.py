@@ -10,11 +10,11 @@
     'author': "David Zuniga - MegaTK",
     'category': 'Accounting',
     "license": "LGPL-3",
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     'depends': ['base', 'account', 'analytic', 'purchase'],
     'data': [
         "security/groups.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "wizard/wizard_plantilla_view.xml",
         "views/factura_proveedor.xml",
         "views/main_menu_view.xml", 

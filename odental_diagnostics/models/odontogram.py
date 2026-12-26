@@ -330,13 +330,7 @@ class ODentalOdontogramFinding(models.Model):
     )
     notes = fields.Char(string="Detalle")
 
-    _sql_constraints = [
-        (
-            "finding_unique",
-            "unique(odontogram_id, tooth_id, surface, condition, status)",
-            "Este hallazgo ya está registrado en la misma pieza y superficie.",
-        )
-    ]
+    _finding_unique = models.Constraint('unique(odontogram_id, tooth_id, surface, condition, status)', 'Este hallazgo ya está registrado en la misma pieza y superficie.')
 
     @api.model_create_multi
     def create(self, vals_list):

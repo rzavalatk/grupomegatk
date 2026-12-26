@@ -1,6 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
-from odoo.osv import expression
+from odoo.fields import Domain
 
 
 class ODentalProfessional(models.Model):
@@ -50,13 +50,7 @@ class ODentalProfessional(models.Model):
         "res.company", string="Compañía", required=True, default=lambda self: self.env.company, index=True
     )
 
-    _sql_constraints = [
-        (
-            "professional_code_unique",
-            "unique(professional_code)",
-            "El código interno del profesional debe ser único.",
-        ),
-    ]
+    _professional_code_unique = models.Constraint('unique(professional_code)', 'El código interno del profesional debe ser único.')
 
     @api.model
     def _split_legacy_name(self, value):
@@ -120,9 +114,9 @@ class ODentalProfessional(models.Model):
         )
 
     @api.model
-    def name_search(self, name="", args=None, operator="ilike", limit=100):
+    def name_search(self, name="", domain=None, operator="ilike", limit=100):
         if not name:
-            return super().name_search(name=name, args=args, operator=operator, limit=limit)
+            return super().name_search(name=name, domain=domain, operator=operator, limit=limit)
         searchable_fields = (
             "name",
             "first_name",
@@ -134,10 +128,10 @@ class ODentalProfessional(models.Model):
             "license_number",
             "professional_code",
         )
-        search_domain = expression.OR(
+        search_domain = Domain.OR(
             [[(field_name, operator, name)] for field_name in searchable_fields]
         )
-        records = self.search(expression.AND([list(args or []), search_domain]), limit=limit)
+        records = self.search(Domain.AND([domain if domain is not None else Domain.TRUE, search_domain]), limit=limit)
         return [(record.id, record.display_name) for record in records]
 
     def _invalidate_homonym_labels(self, names):

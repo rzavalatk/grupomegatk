@@ -58,13 +58,12 @@ class ODentalPatientClinical(models.Model):
 
     def action_open_clinical_record(self):
         self.ensure_one()
-        self.check_access_rights("read")
-        self.check_access_rule("read")
+        self.check_access("read")
         records = self.env["odental.clinical.record"]
-        records.check_access_rights("read")
+        records.browse().check_access("read")
         record = records.search([("patient_id", "=", self.id)], limit=1)
         if not record:
-            records.check_access_rights("create")
+            records.browse().check_access("create")
         # Opening this action does not create or reopen an expediente.
         # The user saves a new record explicitly; the existing unique
         # constraint remains the protection against concurrent duplicates.
@@ -169,13 +168,7 @@ class ODentalClinicalRecord(models.Model):
         "odental.patient.consent", "clinical_record_id", string="Consentimientos"
     )
 
-    _sql_constraints = [
-        (
-            "patient_unique_clinical_record",
-            "unique(patient_id)",
-            "El paciente ya posee un expediente clínico.",
-        )
-    ]
+    _patient_unique_clinical_record = models.Constraint('unique(patient_id)', 'El paciente ya posee un expediente clínico.')
 
     @api.model_create_multi
     def create(self, vals_list):

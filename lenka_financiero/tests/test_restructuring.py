@@ -28,12 +28,12 @@ class TestLenkaRestructuring(TransactionCase):
         cls.operator = users.create({
             'name': 'Operador reestructuracion', 'login': 'lenka_restructuring_operator',
             'company_id': cls.env.company.id, 'company_ids': [(6, 0, cls.env.company.ids)],
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('lenka_financiero.group_lenka_user').id])],
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('lenka_financiero.group_lenka_user').id])],
         })
         cls.manager = users.create({
             'name': 'Gerente reestructuracion', 'login': 'lenka_restructuring_manager',
             'company_id': cls.env.company.id, 'company_ids': [(6, 0, cls.env.company.ids)],
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('lenka_financiero.group_lenka_manager').id])],
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id, cls.env.ref('lenka_financiero.group_lenka_manager').id])],
         })
 
     def test_restructuring_preserves_original_snapshot(self):

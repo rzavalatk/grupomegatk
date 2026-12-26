@@ -11,7 +11,7 @@ class TestCollectionDestination(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env.user.write({'groups_id': [(4, cls.env.ref('lenka_financiero.group_lenka_manager').id)]})
+        cls.env.user.write({'group_ids': [(4, cls.env.ref('lenka_financiero.group_lenka_manager').id)]})
         cls.company = cls.env.company
         cls.partner = cls.env['res.partner'].create({'name': 'FICTITIOUS collection client'})
         accounts = cls.env['account.account'].create([
@@ -206,7 +206,7 @@ class TestCollectionDestination(TransactionCase):
         user = self.env['res.users'].with_context(no_reset_password=True).create({
             'name': 'FICTITIOUS Lenka operator', 'login': 'fictitious_collection_operator',
             'company_id': self.company.id, 'company_ids': [(6, 0, self.company.ids)],
-            'groups_id': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('lenka_financiero.group_lenka_user').id])],
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('lenka_financiero.group_lenka_user').id])],
         })
         rec = self._payment()
         with self.assertRaises(AccessError):

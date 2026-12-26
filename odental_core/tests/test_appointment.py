@@ -126,7 +126,7 @@ class TestODentalAppointment(TransactionCase):
             self._partner_compatible_values(
                 name='Synthetic other clinic receptionist', login='dental-other-clinic-test',
                 company_id=self.env.company.id, company_ids=[(6, 0, self.env.company.ids)],
-                groups_id=[(6, 0, [self.env.ref('base.group_user').id,
+                group_ids=[(6, 0, [self.env.ref('base.group_user').id,
                     self.env.ref('odental_core.group_odental_user').id])]))
         organization = self.env['odental.organization'].create({
             'name': 'Synthetic other clinic', 'code': 'OTHER-TEST',
@@ -236,7 +236,7 @@ class TestODentalAppointment(TransactionCase):
         self.assertEqual(len(deleted), 1)
         self.assertFalse(deleted.appointment_id)
         self.assertEqual(deleted.organization_id, self.organization)
-        self.second_user.write({"groups_id": [(4, self.env.ref("odental_core.group_odental_user").id)]})
+        self.second_user.write({"group_ids": [(4, self.env.ref("odental_core.group_odental_user").id)]})
         other = self.env["odental.organization"].create({
             "name": "Otra organización", "code": "AUDIT-OTHER",
         })

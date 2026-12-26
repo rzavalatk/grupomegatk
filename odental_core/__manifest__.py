@@ -1,15 +1,14 @@
 {
     "name": "O Dental Core",
     "summary": "Núcleo clínico, agenda y recursos para O Dental",
-    "version": "18.0.1.6.2",
+    "version": "20.0.1.6.2",
     "category": "Services/Healthcare",
     "author": "MEGATK / MEDITEKSA",
     "license": "LGPL-3",
     "depends": ["base", "mail", "contacts"],
     "data": [
         "security/odental_security.xml",
-        "security/odental_appointment_audit_security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/odental_sequence.xml",
         "data/odental_specialties.xml",
         "views/organization_views.xml",

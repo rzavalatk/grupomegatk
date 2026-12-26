@@ -1,6 +1,6 @@
 """Pure-read invoice chatter projection with native parent and field access checks."""
 from odoo import api, fields, models, tools
-from odoo.osv import expression
+from odoo.fields import Domain
 
 from .capture import SECRET
 
@@ -43,7 +43,7 @@ class AuditMessage(models.Model):
 
     def _search(self, domain, offset=0, limit=None, order=None):
         invoice_query = self.env['account.move']._search([('company_id', 'in', [8, 9])])
-        scoped_domain = expression.AND([domain, [('invoice_res_id', 'in', invoice_query)]])
+        scoped_domain = Domain.AND([domain, [('invoice_res_id', 'in', invoice_query)]])
         # Native mail.message._search materializes matching rows in Python to
         # apply its document/recipient rules. Never call it on the whole ledger.
         # Bound candidates FIRST, then retain native checks and allowed-row
@@ -70,7 +70,7 @@ class AuditMessage(models.Model):
             from odoo.exceptions import UserError
             raise UserError('Acote las fechas o las facturas del historial: se alcanzó el límite seguro de candidatos.')
         selected = accepted[offset:needed] if needed is not None else accepted[offset:]
-        return super()._search(expression.AND([scoped_domain, [('id', 'in', selected)]]),
+        return super()._search(Domain.AND([scoped_domain, [('id', 'in', selected)]]),
                                offset=0, limit=None, order=order)
 
     def check_access(self, operation):

@@ -1,6 +1,6 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import AccessError
-from odoo.osv import expression
+from odoo.fields import Domain
 
 from .context import INTERNAL_APPEND
 
@@ -64,10 +64,8 @@ class AuditEvent(models.Model):
     before_snapshot = fields.Json()
     after_snapshot = fields.Json()
     capture_policy = fields.Json()
-    _sql_constraints = [
-        ('event_uid_unique', 'unique(event_uid)', 'Event UUID must be unique.'),
-        ('scope_company', 'CHECK(company_id IN (8,9))', 'Only MEGATK and MEDITEK are audited.'),
-    ]
+    _event_uid_unique = models.Constraint('unique(event_uid)', 'Event UUID must be unique.')
+    _scope_company = models.Constraint('CHECK(company_id IN (8,9))', 'Only MEGATK and MEDITEK are audited.')
 
     def _search(self, domain, offset=0, limit=None, order=None):
         source_domains = []
@@ -75,18 +73,18 @@ class AuditEvent(models.Model):
             native = self.env[model]
             readable = native._search([])  # Native model ACL and record rules, without sudo.
             existing = native.sudo()._search([])
-            source_domains.append(expression.AND([
+            source_domains.append(Domain.AND([
                 [('source_model', '=', model)],
-                expression.OR([[('source_res_id', 'not in', existing)],
+                Domain.OR([[('source_res_id', 'not in', existing)],
                                [('source_res_id', 'in', readable)]]),
             ]))
         invoices = self.env['account.move']
-        invoice_domain = expression.OR([
+        invoice_domain = Domain.OR([
             [('invoice_res_id', '=', 0)],
             [('invoice_res_id', 'not in', invoices.sudo()._search([]))],
             [('invoice_res_id', 'in', invoices._search([]))],
         ])
-        return super()._search(expression.AND([domain, expression.OR(source_domains), invoice_domain]),
+        return super()._search(Domain.AND([domain, Domain.OR(source_domains), invoice_domain]),
                                offset=offset, limit=limit, order=order)
 
     def check_access(self, operation):
@@ -115,7 +113,5 @@ class AuditCoverage(models.Model):
     capture_started_at_iso = fields.Char(required=True)
     version = fields.Char(required=True)
     policy = fields.Json(required=True)
-    _sql_constraints = [
-        ('company_unique', 'unique(company_id)', 'One immutable start marker per company.'),
-        ('scope_company', 'CHECK(company_id IN (8,9))', 'Only MEGATK and MEDITEK are audited.'),
-    ]
+    _company_unique = models.Constraint('unique(company_id)', 'One immutable start marker per company.')
+    _scope_company = models.Constraint('CHECK(company_id IN (8,9))', 'Only MEGATK and MEDITEK are audited.')

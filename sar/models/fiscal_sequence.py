@@ -104,4 +104,4 @@ class Code_authorization_type(models.Model):
     name = fields.Char('Nombre', help='tax regime type', required=True)
     description = fields.Char('Descripción', help='tax regime type description', required=True)
 
-    _sql_constraints = [('value_code_authorization_type_uniq', 'unique (name)', 'Only one authorization type is permitted!')]
+    _value_code_authorization_type_uniq = models.Constraint('unique (name)', 'Only one authorization type is permitted!')

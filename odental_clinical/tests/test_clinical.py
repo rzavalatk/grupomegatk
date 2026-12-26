@@ -162,7 +162,7 @@ class TestODentalPatientFlow(TransactionCase):
             'login': 'odental-flow-professional',
             'company_id': cls.company.id,
             'company_ids': [(6, 0, cls.company.ids)],
-            'groups_id': [(6, 0, [cls.env.ref('base.group_user').id,
+            'group_ids': [(6, 0, [cls.env.ref('base.group_user').id,
                                   cls.env.ref('odental_core.group_odental_professional').id])],
         }
         if 'autopost_bills' in cls.env['res.users']._fields:
@@ -217,9 +217,33 @@ class TestODentalPatientFlow(TransactionCase):
         with self.assertRaises(AccessError):
             hidden_patient.with_user(self.operator).action_open_clinical_record()
 
+    def test_role_hierarchy_retains_admin_scope_without_leaking_to_manager(self):
+        hidden_patient = self.env['odental.patient'].create({
+            'name': 'Synthetic other organization patient', 'organization_id': self.hidden.id,
+        })
+        hidden_record = self.env['odental.clinical.record'].create({'patient_id': hidden_patient.id})
+        group_user = self.env.ref('base.group_user')
+        manager_group = self.env.ref('odental_core.group_odental_manager')
+        admin_group = self.env.ref('odental_core.group_odental_admin')
+        manager = self.operator.with_context(no_reset_password=True).copy({
+            'login': 'odental-lab-manager', 'group_ids': [(6, 0, [group_user.id, manager_group.id])],
+        })
+        administrator = self.operator.with_context(no_reset_password=True).copy({
+            'login': 'odental-lab-admin', 'group_ids': [(6, 0, [group_user.id, admin_group.id])],
+        })
+        for record in (hidden_patient, hidden_record):
+            with self.assertRaises(AccessError):
+                record.with_user(manager).read(['id'])
+            self.assertEqual(record.with_user(administrator).read(['id'])[0]['id'], record.id)
+        audit = self.env['odental.clinical.audit'].with_user(administrator)
+        self.assertTrue(audit.has_access('read'))
+        self.assertFalse(audit.has_access('create'))
+        self.assertFalse(audit.has_access('write'))
+        self.assertFalse(audit.has_access('unlink'))
+
     def test_reception_role_cannot_open_clinical_record(self):
         from odoo.exceptions import AccessError
-        self.operator.write({'groups_id': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('odental_core.group_odental_user').id])]})
+        self.operator.write({'group_ids': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('odental_core.group_odental_user').id])]})
         with self.assertRaises(AccessError):
             self.patient.action_open_clinical_record()
 
@@ -364,7 +388,7 @@ class TestODentalPatientFlow(TransactionCase):
         consent = self._flow_consent()
         with self.assertRaises(AccessError):
             consent.with_user(self.other_operator).read(['consent_text'])
-        self.operator.groups_id = [(6, 0, [self.env.ref('base.group_user').id,
+        self.operator.group_ids = [(6, 0, [self.env.ref('base.group_user').id,
             self.env.ref('odental_core.group_odental_user').id])]
         with self.assertRaises(AccessError):
             consent.read(['consent_text'])

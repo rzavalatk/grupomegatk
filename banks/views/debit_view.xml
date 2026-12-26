@@ -116,14 +116,11 @@
     
 
     <!-- Reglas de registro -->
-        <record id="rule_banco_debitos" model="ir.rule">
+        <record id="rule_banco_debitos" model="ir.access">
         <field name="name">Debito</field>
         <field name="model_id" ref="model_banks_debit"/>
-        <field name="perm_read" eval="True"/>
-        <field name="perm_write" eval="True"/>
-        <field name="perm_create" eval="True"/>
-        <field name="perm_unlink" eval="True"/>
-        <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids + [False])]</field>
         </record>
 
     <record id="action_debit_management" model="ir.actions.act_window">

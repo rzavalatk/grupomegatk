@@ -347,7 +347,7 @@ class TestLenkaMonthEndDeposits(TransactionCase):
         operator = self.env['res.users'].with_context(no_reset_password=True).create({
             'name': 'FICTITIOUS deposit operator', 'login': 'lenka_deposit_operator',
             'company_id': self.company.id, 'company_ids': [(6, 0, self.company.ids)],
-            'groups_id': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('lenka_financiero.group_lenka_user').id])],
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('lenka_financiero.group_lenka_user').id])],
         })
         deposit = self._deposit(self._investment(), confirm=False)
         with self.assertRaises(AccessError), self.cr.savepoint():
@@ -362,7 +362,7 @@ class TestLenkaMonthEndDeposits(TransactionCase):
         operator = self.env['res.users'].with_context(no_reset_password=True).create({
             'name': 'FICTITIOUS other-company operator', 'login': 'lenka_deposit_other_company',
             'company_id': other.id, 'company_ids': [(6, 0, other.ids)],
-            'groups_id': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('lenka_financiero.group_lenka_user').id])],
+            'group_ids': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref('lenka_financiero.group_lenka_user').id])],
         })
         model = self.env['lenka.investment.deposit'].with_user(operator).with_context(allowed_company_ids=other.ids)
         self.assertFalse(model.search([('id', '=', deposit.id)]))

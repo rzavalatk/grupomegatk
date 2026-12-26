@@ -136,7 +136,7 @@ class CashflowPlan(models.Model):
         compute="_compute_projected_period_balances", string="Disponible inicial · Pendiente"
     )
 
-    _sql_constraints = [("cashflow_plan_company_unique", "unique(company_id)", "Solo puede existir un flujo proyectado por empresa.")]
+    _cashflow_plan_company_unique = models.Constraint('unique(company_id)', 'Solo puede existir un flujo proyectado por empresa.')
 
     @api.depends(
         "bank_position_ids.real_balance_company", "bank_position_ids.position_type",
@@ -727,9 +727,7 @@ class CashflowBankPosition(models.Model):
         string="Deuda proyectada equivalente",
     )
 
-    _sql_constraints = [
-        ("cashflow_bank_account_unique", "unique(plan_id, account_id)", "La cuenta solo puede agregarse una vez al flujo."),
-    ]
+    _cashflow_bank_account_unique = models.Constraint('unique(plan_id, account_id)', 'La cuenta solo puede agregarse una vez al flujo.')
 
     def action_remove_from_cashflow(self):
         """Remove only this planning row, never its Odoo ledger account."""
@@ -939,7 +937,7 @@ class CashflowClassification(models.Model):
         PORTFOLIO_CLASSIFICATIONS, required=True, default="unassigned"
     )
 
-    _sql_constraints = [("partner_direction_uniq", "unique(company_id, partner_id, direction)", "La cuenta ya tiene una clasificación para esta empresa.")]
+    _partner_direction_uniq = models.Constraint('unique(company_id, partner_id, direction)', 'La cuenta ya tiene una clasificación para esta empresa.')
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -1503,8 +1501,7 @@ class CashflowPromise(models.Model):
     def action_delete_planned_advance(self):
         """Safely remove one planned advance without granting broad unlink rights."""
         self.ensure_one()
-        self.check_access_rights("write")
-        self.check_access_rule("write")
+        self.check_access("write")
         if self.classification != "advance" or self.advance_status != "projected":
             raise ValidationError(
                 "Solo se pueden eliminar desde aquí los anticipos planificados."

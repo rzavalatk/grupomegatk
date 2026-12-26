@@ -33,13 +33,7 @@ class ODentalPatient(models.Model):
     )
     notes = fields.Text(string="Notas generales")
 
-    _sql_constraints = [
-        (
-            "identification_organization_unique",
-            "unique(identification, organization_id)",
-            "Ya existe un paciente con esta identificación en la organización.",
-        )
-    ]
+    _identification_organization_unique = models.Constraint('unique(identification, organization_id)', 'Ya existe un paciente con esta identificación en la organización.')
 
     @api.model_create_multi
     def create(self, vals_list):

@@ -12,7 +12,7 @@ class TestLenkaBanks(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env.user.write({'groups_id': [Command.link(cls.env.ref(x).id) for x in [
+        cls.env.user.write({'group_ids': [Command.link(cls.env.ref(x).id) for x in [
             'lenka_financiero.group_lenka_manager', 'banks.banks_check_manager']]})
         cls.company = cls.env.company
         cls.partner = cls.env['res.partner'].create({'name': 'Beneficiario prueba bancos'})

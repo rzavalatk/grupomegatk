@@ -184,9 +184,9 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
 
     def test_auditor_role_blocks_preexisting_accounting_admin_write_grants(self):
         invoice = self._invoice()
-        old_groups = self.actor.groups_id
-        self.actor.write({'groups_id': [Command.link(self.env.ref('sentinel_invoice_audit.group_audit_reader').id)]})
-        self.assertTrue(old_groups <= self.actor.groups_id)
+        old_groups = self.actor.group_ids
+        self.actor.write({'group_ids': [Command.link(self.env.ref('sentinel_invoice_audit.group_audit_reader').id)]})
+        self.assertTrue(old_groups <= self.actor.group_ids)
         actor = self.actor.with_context(allowed_company_ids=[8, 9])
         with self.assertRaises(AccessError):
             invoice.with_user(actor).action_post()
@@ -282,10 +282,11 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
     def test_audit_respects_native_invoice_record_rules(self):
         invoice = self._invoice()
         event = self._events(invoice, source_model='account.move')[-1]
-        self.env['ir.rule'].create({
+        self.env['ir.access'].create({
             'name': 'Synthetic native invoice restriction',
             'model_id': self.env['ir.model']._get('account.move').id,
-            'domain_force': "[('id', '!=', %s)] if user.login == 'synthetic_audit_reader' else []" % invoice.id,
+            'operation': 'crud',
+            'domain': "[('id', '!=', %s)] if user.login == 'synthetic_audit_reader' else []" % invoice.id,
         })
         model = self.env['sentinel.invoice.audit.event'].with_user(self.reader).with_context(allowed_company_ids=[8])
         self.assertFalse(model.search([('invoice_res_id', '=', invoice.id)]))

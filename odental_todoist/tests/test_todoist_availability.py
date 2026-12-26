@@ -31,7 +31,7 @@ class TestTodoistAvailability(TransactionCase):
         other = self.env["res.users"].with_context(no_reset_password=True).create({
             "name": "Otro doctor", "login": "other-todoist-settings@example.invalid",
             "company_ids": [(4, self.env.company.id)],
-            "groups_id": [(4, self.env.ref("odental_core.group_odental_professional").id)],
+            "group_ids": [(4, self.env.ref("odental_core.group_odental_professional").id)],
         })
         with self.assertRaises(AccessError):
             self.professional.with_user(other).action_open_my_todoist_settings()

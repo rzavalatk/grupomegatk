@@ -9,7 +9,7 @@
          Regulación del SAR para regimene de facturación para autoimpresores
     """,
     'author': 'David Zuniga.',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     'license': 'Other proprietary',
     'maintainer': '',
     'contributors': '',
@@ -17,7 +17,7 @@
     'depends': ['base', 'account'],
     'data': [
         "security/groups.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "wizard/journal_settings_view.xml",
         "views/config_journal_view.xml",
         "views/config_authorization_code_view.xml",

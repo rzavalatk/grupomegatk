@@ -37,10 +37,10 @@ class ResPartnerLenkaMobile(models.Model):
                     'login': partner.email,
                     'email': partner.email,
                     'partner_id': partner.id,
-                    'groups_id': [(6, 0, [portal_group.id, group.id])],
+                    'group_ids': [(6, 0, [portal_group.id, group.id])],
                 })
             else:
-                user.write({'groups_id': [(4, portal_group.id), (4, group.id)]})
+                user.write({'group_ids': [(4, portal_group.id), (4, group.id)]})
             partner.write({
                 'lenka_mobile_enabled': True,
                 'lenka_mobile_enabled_date': fields.Datetime.now(),
@@ -52,6 +52,6 @@ class ResPartnerLenkaMobile(models.Model):
         for partner in self:
             user = self.env['res.users'].sudo().search([('partner_id', '=', partner.id)], limit=1)
             if user:
-                user.write({'groups_id': [(3, group.id)]})
+                user.write({'group_ids': [(3, group.id)]})
             partner.lenka_mobile_enabled = False
         return True

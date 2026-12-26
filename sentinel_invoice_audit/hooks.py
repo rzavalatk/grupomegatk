@@ -16,7 +16,7 @@ def _start_coverage(env):
                     'company_id': company.id,
                     'capture_started_at': now.replace(tzinfo=None),
                     'capture_started_at_iso': now.isoformat(),
-                    'version': '18.0.1.0.0',
+                    'version': '20.0.1.0.0',
                     'policy': {
                         'source': 'ORM transactional capture',
                         'historical_completeness': 'not_proven_before_capture_start',
@@ -36,4 +36,4 @@ def post_init_hook(env):
         ('id', '=', 533), ('login', '=', 'analisis.codex@megatk.com'),
     ])
     if auditor:
-        auditor.write({'groups_id': [Command.link(env.ref('sentinel_invoice_audit.group_audit_reader').id)]})
+        auditor.write({'group_ids': [Command.link(env.ref('sentinel_invoice_audit.group_audit_reader').id)]})

@@ -85,14 +85,11 @@
         </record>
 
         <!-- Reglas de registro -->
-            <record id="rule_banco_transferencias" model="ir.rule">
+            <record id="rule_banco_transferencias" model="ir.access">
             <field name="name">Tranferencias</field>
             <field name="model_id" ref="model_banks_transferences"/>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="True"/>
-            <field name="perm_unlink" eval="True"/>
-            <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+            <field name="operation">crud</field>
+            <field name="domain">[('company_id', 'in', company_ids + [False])]</field>
             </record>
 
         <record id="action_banks_trasferences" model="ir.actions.act_window">

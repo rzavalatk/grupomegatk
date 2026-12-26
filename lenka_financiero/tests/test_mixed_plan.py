@@ -110,7 +110,7 @@ class TestMixedPlan(TransactionCase):
         def user(name, group):
             return users.create({'name': name, 'login': name, 'email': name + '@example.invalid',
                                  'company_id': company.id, 'company_ids': [(6, 0, company.ids)],
-                                 'groups_id': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref(group).id])]})
+                                 'group_ids': [(6, 0, [self.env.ref('base.group_user').id, self.env.ref(group).id])]})
         elisa = user('mixed_elisa', 'lenka_financiero.group_lenka_user')
         luis = user('mixed_luis', 'lenka_financiero.group_lenka_sole_authorizer')
         company.write({'lenka_sole_signature_requester_id': elisa.id,
