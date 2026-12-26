@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { onWillUnmount, useEffect, useState } from "@odoo/owl";
+import { onWillUnmount, proxy, useEffect } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { FormController } from "@web/views/form/form_controller";
@@ -12,12 +12,11 @@ export class LenkaOperationFormController extends FormController {
         super.setup();
         this.guidanceFrame = null;
         this.clearGuidance = () => {};
-        this.financialValidation = useState({ enabled: false });
+        this.financialValidation = proxy({ enabled: false });
         this.clearFinancialGuidance = () => {};
         useEffect(() => {
             this.paintFinancialValidation();
-        }, () => [this.model.root.id, this.financialValidation.enabled,
-            JSON.stringify(this.financialErrors())]);
+        });
         onWillUnmount(() => {
             cancelAnimationFrame(this.guidanceFrame);
             this.clearGuidance();
@@ -56,7 +55,7 @@ export class LenkaOperationFormController extends FormController {
 
     paintFinancialValidation(focus = false) {
         this.clearFinancialGuidance();
-        const root = this.rootRef.el;
+        const root = this.rootRef();
         if (!root || !this.financialValidation.enabled) {
             return;
         }
@@ -153,7 +152,7 @@ export class LenkaOperationFormController extends FormController {
     showContractGuidance(page = "approval_contract", fieldName = "contract_signed",
         message = "Pendiente: confirmar que el contrato está firmado.") {
         this.clearGuidance();
-        const root = this.rootRef.el;
+        const root = this.rootRef();
         if (!root) {
             return;
         }

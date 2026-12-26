@@ -27,6 +27,22 @@ class TestRefinanceApplication(TransactionCase):
             'name': 'Refinanciamiento prueba', 'code': 'RFIN', 'type': 'general',
             'company_id': cls.company.id, 'default_account_id': cls.bank.id,
         })
+        cls.check_journal = cls.journal
+        if 'banks.check' in cls.env and cls.env.ref('banks.banks_check_manager', raise_if_not_found=False):
+            cls.env.user.write({'group_ids': [Command.link(cls.env.ref('banks.banks_check_manager').id)]})
+            bank_account = cls.env['account.account'].create({
+                'name': 'Banco cheque ficticio refinanciamiento', 'code': 'RFIN04',
+                'account_type': 'asset_cash', 'company_ids': [Command.set(cls.company.ids)],
+            })
+            cls.check_journal = cls.env['account.journal'].create({
+                'name': 'Cheques ficticios refinanciamiento', 'code': 'RFCK', 'type': 'bank',
+                'company_id': cls.company.id, 'default_account_id': bank_account.id,
+            })
+            cls.env['ir.sequence'].create({
+                'name': 'Chequera ficticia refinanciamiento', 'code': 'check', 'move_type': 'check',
+                'journal_id': cls.check_journal.id, 'company_id': cls.company.id,
+                'prefix': 'RF-CK-', 'padding': 4, 'number_next': 668,
+            })
         cls.company.write({'lenka_portfolio_account_id': cls.portfolio.id,
                            'lenka_disbursement_journal_id': cls.journal.id})
 
@@ -70,6 +86,7 @@ class TestRefinanceApplication(TransactionCase):
         return self.env['lenka.disbursement'].create({
             'operation_id': operation.id, 'payment_method': 'check', 'amount': amount,
             'destination_partner_id': self.partner.id, 'reference': 'Cheque prueba 668',
+            'disbursement_journal_id': self.check_journal.id,
         })
 
     def test_75000_activates_without_new_cxc_or_bank_entry(self):
@@ -168,7 +185,7 @@ class TestRefinanceApplication(TransactionCase):
             application.action_post()
         self.journal.default_account_id = self.bank
         bank_account = self.env['res.partner.bank'].create({
-            'acc_number': 'FICTITIOUS-ONLY-001', 'partner_id': self.company.partner_id.id,
+            'account_number': 'FICTITIOUS-ONLY-001', 'partner_id': self.company.partner_id.id,
         })
         self.journal.write({'type': 'bank', 'bank_account_id': bank_account.id})
         with self.assertRaisesRegex(ValidationError, 'bancaria real'):

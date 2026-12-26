@@ -12,8 +12,11 @@ class TestSecuredLoanContract(TransactionCase):
         super().setUpClass()
         Partner = cls.env['res.partner'].with_context(no_vat_validation=True)
         cls.entity = Partner.create({'name': 'Entidad ficticia', 'is_company': True, 'vat': 'RTN-PRUEBA'})
-        cls.person = Partner.create({'name': 'Representante ficticio', 'vat': 'RTN-PERSONA', 'lenka_identity_number': 'ID-PRUEBA'})
-        cls.other = Partner.create({'name': 'Otro aval ficticio', 'vat': 'RTN-OTRO', 'lenka_identity_number': 'OTRO-ID'})
+        cls.person = Partner.create({'name': 'Representante ficticio', 'parent_id': cls.entity.id, 'vat': 'RTN-PERSONA', 'lenka_identity_number': 'ID-PRUEBA'})
+        cls.other = Partner.create({'name': 'Otro aval ficticio', 'parent_id': cls.entity.id, 'vat': 'RTN-OTRO', 'lenka_identity_number': 'OTRO-ID'})
+        # Odoo 20 derives company identity from VAT and the commercial parent.
+        # Keep fictitious persons as person-contacts; do not weaken the contract guard.
+        assert not cls.person.is_company and not cls.other.is_company
         cls.template = cls.env['lenka.contract.template']._approved_secured_loan_template(cls.env.company)
 
     def operation(self, **values):

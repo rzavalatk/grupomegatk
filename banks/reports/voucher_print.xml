@@ -96,7 +96,7 @@
               </table>
             </div>
             <div style="padding: 12px; font-family: Arial; font-size: 18px; font-weight: bold;">
-                CUENTA. <span t-field="o.journal_id.bank_account_id.acc_number" />
+                CUENTA. <span t-field="o.journal_id.bank_account_id.account_number" />
             </div>
             <img t-if="o.journal_id.logo" t-att-src="'data:image/png;base64,%s' % to_text(o.journal_id.logo)" style="width: 200px; height: 50px"/>
           </div>
