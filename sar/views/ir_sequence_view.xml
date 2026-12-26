@@ -16,7 +16,7 @@
             </field>
 
             <notebook position="inside">
-                <page string="Fiscal Sequences" readonly="True" modifiers="{'invisible': [('is_fiscal_sequence','!=',True)]}">
+                <page string="Fiscal Sequences" readonly="True" invisible="not is_fiscal_sequence">
                     <group col="2" colspan="2">           
                         <separator string="Fiscal Sequences" colspan="2"/>
                         <group>
@@ -51,7 +51,7 @@
                   </group>
                 </page>
 
-                <page string="Users" modifiers="{'invisible': [('is_fiscal_sequence','!=',True)]}">
+                <page string="Users" invisible="not is_fiscal_sequence">
                     <separator  string="Users"/>   
                     <field name="user_ids" options="{'no_create': True}"></field>
                 </page>

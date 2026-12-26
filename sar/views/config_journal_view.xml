@@ -8,11 +8,11 @@
         <field name="arch" type="xml">
 
             <xpath expr="//field[@name='currency_id']" position="after" string='Allow Multi-Sequence'>
-                <field name="allow_multi_sequence" readonly="True" modifiers="{'invisible': [('type','not in',['sale','purchase','general'])]}"/>
+                <field name="allow_multi_sequence" readonly="True" invisible="type not in ['sale', 'purchase', 'general']"/>
             </xpath>
 
             <xpath expr="//page[@name='advanced_settings']" position="after">
-                <page string="Sequences" modifiers="{'invisible': [('allow_multi_sequence','!=',True)]}" >
+                <page string="Sequences" invisible="not allow_multi_sequence" >
                     <group >
                         <separator  string="Sequences"/>        
                         <field name="sequence_ids" options="{'no_create': True}" readonly="True">

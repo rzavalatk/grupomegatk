@@ -23,6 +23,12 @@ class Authorization(models.Model):
                 raise UserError(_('Start date is greater than than expiration date'))
         return super(Authorization, self).create(vals_list)
 
+    def action_toggle_active_sar(self):
+        # Use normal ORM write access, including existing fiscal-sequence side effects.
+        for authorization in self:
+            authorization.write({"active": not authorization.active})
+        return True
+
     def _update_ir_sequence(self):
         for fiscal_sequence in self.fiscal_sequence_regime_ids:
             if fiscal_sequence.sequence_id:

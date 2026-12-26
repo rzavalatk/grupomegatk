@@ -14,7 +14,7 @@
     'maintainer': '',
     'contributors': '',
     'category': 'Extra Tools',
-    'depends': ['base', 'account'],
+    'depends': ['base', 'account', 'point_of_sale'],
     'data': [
         "security/groups.xml",
         "security/ir.access.csv",

@@ -70,9 +70,11 @@
 				</header>
 				<sheet>
 					<div class="oe_button_box" name="button_box">
-						<button name="toggle_active" type="object" class="oe_stat_button" icon="fa-archive">
-							<field name="active" widget="boolean_button" options='{"terminology": "active"}'/>
-						</button>
+						<field name="active" invisible="1"/>
+						<button name="action_toggle_active_sar" type="object" class="oe_stat_button" icon="fa-archive"
+							string="Archivar CAI" invisible="not active" groups="sar.sar_fiscal_seq_manager"/>
+						<button name="action_toggle_active_sar" type="object" class="oe_stat_button" icon="fa-archive"
+							string="Reactivar CAI" invisible="active" groups="sar.sar_fiscal_seq_manager"/>
 					</div>
 
 					<group colspan="4">
