@@ -9,7 +9,8 @@
     "depends": ["base",
         "fields_megatk",
         "precios_megatk",
-        "campos_referencia"
+        "campos_referencia",
+        "product_expiry"
 	  ],
    "data": [
         "views/stock_picking_view.xml",

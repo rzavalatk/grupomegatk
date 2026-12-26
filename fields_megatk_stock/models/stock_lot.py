@@ -48,7 +48,7 @@ class StockLot(models.Model):
             if field_map["alert"]:
                 lot[field_map["alert"]] = life_dt - timedelta(days=getattr(product_tmpl, "alert_time", 0) or 0)
 
-    @api.onchange("life_date", "expiration_date")
+    @api.onchange("expiration_date")
     def _onchange_life_date_sync_helper(self):
         field_map = self._get_lot_expiry_field_map()
         for lot in self:
