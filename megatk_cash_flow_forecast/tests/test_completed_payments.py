@@ -90,6 +90,24 @@ class TestCompletedPaymentsAndReports(TestCashflowForecast):
         bodies, *_ = Report._prepare_html(body)
         self.assertTrue(any('Clínica Castellón' in (b.decode('utf-8') if isinstance(b, bytes) else b) for b in bodies))
 
+    def test_portfolio_report_retains_names_classifications_and_escaping(self):
+        self.partner.name = 'Clínica & Castellón'
+        snapshot = self.env['cashflow.portfolio.snapshot'].create({
+            'company_id': self.company.id,
+            'partner_id': self.partner.id,
+            'direction': 'receivable',
+            'classification': 'customer',
+            'at_day': 100,
+        })
+        body, _ = self.env['ir.actions.report']._render_qweb_html(
+            'megatk_cash_flow_forecast.action_report_portfolio', snapshot.ids)
+        doc = html.fromstring(body)
+        self.assertIn(self.partner.name, doc.text_content())
+        self.assertIn('Clientes', doc.text_content())
+        self.assertIn(self.company.name, doc.text_content())
+        self.assertIn('100.00', doc.text_content())
+        self.assertIn('&amp;', body.decode('utf-8'))
+
     def test_completion_obeys_company_access_and_collections_read_only(self):
         from odoo.tests.common import new_test_user
         promise = self.payment()
