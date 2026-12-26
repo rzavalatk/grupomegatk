@@ -4,7 +4,6 @@ from collections import defaultdict
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
-from odoo.tools.float_utils import float_compare
 
 _logger = logging.getLogger(__name__)
 
@@ -87,7 +86,7 @@ class StockPicking(models.Model):
 			location = location_cache[location_id]
 			available_qty = available_by_key.get((product_id, location_id), 0.0)
 
-			if float_compare(available_qty, requested_qty, precision_rounding=product.uom_id.rounding) < 0:
+			if product.uom_id.compare(available_qty, requested_qty) < 0:
 				if available_qty > 0:
 					messages.append(
 						_('\nPlanea vender %(requested).2f Unidad(es) de %(product)s pero solo tiene %(available).2f Unidad(es) disponible(s) en el almacén %(location)s.')

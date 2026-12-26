@@ -27,7 +27,7 @@ class TestSyntheticReports(TransactionCase):
             with self.subTest(xmlid=xmlid):
                 report = self.env.ref(xmlid, raise_if_not_found=False)
                 self.assertTrue(report, f"Missing report action {xmlid}")
-                html, _type = self.env["ir.actions.report"]._render_qweb_html(xmlid, res_ids=order.ids)
+                html, _type = self.env["ir.actions.report"]._render_qweb_html(xmlid, docids=order.ids)
                 text = html.decode() if isinstance(html, bytes) else str(html)
                 self.assertIn("Synthetic report customer", text)
                 self.assertIn("Synthetic report product", text)
@@ -48,7 +48,7 @@ class TestSyntheticReports(TransactionCase):
             })],
         })
         html, _type = self.env["ir.actions.report"]._render_qweb_html(
-            "reportes_custom.purchase_order_custom", res_ids=purchase.ids,
+            "reportes_custom.purchase_order_custom", docids=purchase.ids,
         )
         text = html.decode() if isinstance(html, bytes) else str(html)
         self.assertIn(product.name, text)
@@ -68,7 +68,7 @@ class TestSyntheticReports(TransactionCase):
         })
         for xmlid in ("reportes_custom.stock_picking_custom", "reportes_custom.stock_picking_custom_pos"):
             with self.subTest(xmlid=xmlid):
-                html, _type = self.env["ir.actions.report"]._render_qweb_html(xmlid, res_ids=picking.ids)
+                html, _type = self.env["ir.actions.report"]._render_qweb_html(xmlid, docids=picking.ids)
                 text = html.decode() if isinstance(html, bytes) else str(html)
                 self.assertIn(product.name, text)
         self.assertEqual(picking.state, "draft")
@@ -82,7 +82,7 @@ class TestSyntheticReports(TransactionCase):
         })
         self.assertFalse(task._get_task_worksheet_record())
         html, _type = self.env["ir.actions.report"]._render_qweb_html(
-            "reportes_custom.action_report_hoja_trabajo_task", res_ids=task.ids,
+            "reportes_custom.action_report_hoja_trabajo_task", docids=task.ids,
         )
         text = html.decode() if isinstance(html, bytes) else str(html)
         self.assertIn(partner.name, text)
@@ -114,7 +114,7 @@ class TestSyntheticInvoiceReports(AccountTestInvoicingCommon):
             with self.subTest(xmlid=xmlid):
                 report = self.env.ref(xmlid, raise_if_not_found=False)
                 self.assertTrue(report, f"Missing invoice report {xmlid}")
-                html, _type = self.env["ir.actions.report"]._render_qweb_html(xmlid, res_ids=invoice.ids)
+                html, _type = self.env["ir.actions.report"]._render_qweb_html(xmlid, docids=invoice.ids)
                 text = html.decode() if isinstance(html, bytes) else str(html)
                 self.assertIn(self.product_a.name, text)
         self.assertEqual(invoice.state, "draft")

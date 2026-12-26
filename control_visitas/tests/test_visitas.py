@@ -24,7 +24,7 @@ class TestSyntheticVisits(TransactionCase):
         with self.assertRaises(ValidationError), self.cr.savepoint():
             Visit.with_user(sps).create({'name': 'Visita Lenka'})
         html, _fmt = self.env['ir.actions.report']._render_qweb_html(
-            'control_visitas.control_visitas_report_pdf_action', res_ids=(first | second).ids)
+            'control_visitas.control_visitas_report_pdf_action', docids=(first | second).ids)
         text = html.decode() if isinstance(html, bytes) else str(html)
         self.assertIn('Visita Tienda Megatk', text)
         self.assertIn('TGU', text)

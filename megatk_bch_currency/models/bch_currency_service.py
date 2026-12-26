@@ -33,6 +33,8 @@ class BCHCurrencyService(models.AbstractModel):
                 _("Solo se permiten compañías con moneda HNL: %s")
                 % ", ".join(bad.mapped("name"))
             )
+        if companies.filtered(lambda company: company != company.root_id):
+            raise UserError(_("Odoo 20 solo permite tasas en empresas matriz. Revise las empresas BCH autorizadas."))
         return companies.sorted("id")
 
 
@@ -109,14 +111,14 @@ class BCHCurrencyService(models.AbstractModel):
                 ],
                 limit=1,
             )
-            values = {"rate": preview["usd_per_hnl"]}
+            values = {"rate": preview["usd_per_hnl"], "bch_published_rate": True}
             if rate:
                 action = (
                     "sin cambios"
                     if abs(rate.rate - preview["usd_per_hnl"]) < 1e-12
                     else "actualizada"
                 )
-                if action == "actualizada":
+                if action == "actualizada" or not rate.bch_published_rate:
                     rate.write(values)
             else:
                 Rate.create(
@@ -188,8 +190,42 @@ class BCHCurrencyService(models.AbstractModel):
 
 
 
+class ResCurrencyRate(models.Model):
+    _inherit = "res.currency.rate"
+
+    bch_published_rate = fields.Boolean(
+        string="Tasa de venta publicada por BCH", default=False, readonly=True, copy=False,
+    )
+
+
 class ResCurrency(models.Model):
     _inherit = "res.currency"
+
+    def _get_rates(self, company, date):
+        # Odoo 20 selects records strictly before the requested date. The BCH
+        # integration explicitly publishes a rate for its same calendar day.
+        # Only the exact-dated, integration-marked USD rate of an authorized
+        # HNL root company may override that default; all other rates remain native.
+        rates = super()._get_rates(company, date)
+        company = company.root_id
+        service = self.env["megatk.bch.currency.service"]
+        if company.id not in service._AUTHORIZED_COMPANY_IDS or company.currency_id.name != "HNL":
+            return rates
+        usd = self.env.ref("base.USD")
+        if self and usd.id not in self.ids:
+            return rates
+        published = self.env["res.currency.rate"].sudo().search([
+            ("currency_id", "=", usd.id),
+            ("company_id", "=", company.id),
+            ("name", "=", fields.Date.to_date(date)),
+            ("bch_published_rate", "=", True),
+        ], limit=1)
+        if not published:
+            return rates
+        # Do not mutate Odoo's cached (possibly frozen) native mapping.
+        result = dict(rates)
+        result[usd.id] = (published.rate, published.name)
+        return result
 
 
     def action_bch_preview(self):
