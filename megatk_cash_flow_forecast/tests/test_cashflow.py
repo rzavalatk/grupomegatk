@@ -312,6 +312,17 @@ class TestCashflowForecast(TransactionCase):
             ],
         })
         move.action_post()
+        # A same-day draft must not be counted as an accounting balance.
+        draft = self.env["account.move"].create({
+            "company_id": self.company.id,
+            "journal_id": journal.id,
+            "date": "2026-09-29",
+            "line_ids": [
+                (0, 0, {"name": "Synthetic draft bank", "account_id": bank_account.id, "debit": 300}),
+                (0, 0, {"name": "Synthetic draft offset", "account_id": counterpart.id, "credit": 300}),
+            ],
+        })
+        self.assertEqual(draft.state, "draft")
         position = self.env["cashflow.bank.position"].create({
             "plan_id": self.plan.id,
             "position_type": "liquidity",

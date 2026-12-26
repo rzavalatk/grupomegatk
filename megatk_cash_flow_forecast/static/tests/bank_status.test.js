@@ -1,6 +1,7 @@
 import { expect, test } from "@odoo/hoot";
 import { animationFrame } from "@odoo/hoot-mock";
 import { contains, defineModels, models, mountWithCleanup, onRpc } from "@web/../tests/web_test_helpers";
+import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import { CashflowBankStatus } from "@megatk_cash_flow_forecast/components/bank_status/bank_status";
 
 class CashflowPlan extends models.Model {
@@ -9,6 +10,7 @@ class CashflowPlan extends models.Model {
 class BankSnapshot extends models.Model {
     _name = "cashflow.bank.reconciliation.snapshot";
 }
+defineMailModels();
 defineModels([CashflowPlan, BankSnapshot]);
 
 function dashboard(accounts = []) {

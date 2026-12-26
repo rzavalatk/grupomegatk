@@ -832,16 +832,21 @@ class CashflowBankPosition(models.Model):
                 record.accounting_balance = 0
                 record.accounting_balance_company = 0
                 continue
-            grouped = MoveLine.read_group([
-                ("account_id", "=", account.id),
-                ("parent_state", "=", "posted"),
-                ("company_id", "=", record.company_id.id),
-                ("date", "<=", record.rate_date or fields.Date.context_today(record)),
-            ], ["balance:sum", "amount_currency:sum"], [])
-            balance_company = grouped[0]["balance"] if grouped else 0
+            grouped = MoveLine._read_group(
+                [
+                    ("account_id", "=", account.id),
+                    ("parent_state", "=", "posted"),
+                    ("company_id", "=", record.company_id.id),
+                    ("date", "<=", record.rate_date or fields.Date.context_today(record)),
+                ],
+                groupby=[],
+                aggregates=["balance:sum", "amount_currency:sum"],
+            )
+            balance_company, amount_currency = grouped[0] if grouped else (0, 0)
+            balance_company = balance_company or 0
             balance_currency = (
-                grouped[0]["amount_currency"]
-                if grouped and record.currency_id != record.company_currency_id
+                (amount_currency or 0)
+                if record.currency_id != record.company_currency_id
                 else balance_company
             )
             sign = 1 if record.position_type == "liquidity" else -1
