@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from odoo import Command
 from odoo.exceptions import AccessError
+from odoo.orm.query import Query
 from odoo.tests import tagged, new_test_user
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 
@@ -353,16 +354,28 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
         expected = native.search([('id', 'in', messages.ids)], order='id').ids
         projection = self.env['sentinel.invoice.audit.message'].with_user(self.reader).with_context(allowed_company_ids=[8])
         original = type(native)._search
-        batch_sizes = []
+        batch_sizes, guard_queries = [], []
 
-        def bounded_search(records, domain, offset=0, limit=None, order=None):
-            candidates = [term[2] for term in domain
-                          if isinstance(term, (tuple, list)) and len(term) == 3
-                          and term[0] == 'id' and term[1] == 'in']
-            self.assertTrue(candidates, 'Native message search must receive bounded candidate IDs')
-            self.assertTrue(all(isinstance(ids, list) and len(ids) <= 200 for ids in candidates))
-            batch_sizes.append(len(candidates[0]))
-            return original(records, domain, offset=offset, limit=limit, order=order)
+        def bounded_search(records, domain, offset=0, limit=None, order=None, **kwargs):
+            terms = [term for term in domain if isinstance(term, (tuple, list)) and len(term) == 3]
+            candidates = [term[2] for term in terms if term[0] == 'id' and term[1] == 'in']
+            self.assertFalse(kwargs.get('bypass_access', False))
+            if candidates:
+                self.assertTrue(all(isinstance(ids, list) and len(ids) <= 200 for ids in candidates))
+                batch_sizes.append(len(candidates[0]))
+            else:
+                # Odoo 20 direct-read access domain also constructs one native
+                # SQL subquery restricted to account.move and readable invoices.
+                # This is not a materialized list or an unrestricted ledger scan.
+                self.assertIn(('model', '=', 'account.move'), [tuple(term) for term in terms])
+                self.assertTrue(any(term[0:2] == ('res_id', 'in') and isinstance(term[2], Query)
+                                    for term in map(tuple, terms)))
+                self.assertIsNone(limit)
+            result = original(records, domain, offset=offset, limit=limit, order=order, **kwargs)
+            if not candidates:
+                self.assertIsInstance(result, Query)
+                guard_queries.append(True)
+            return result
 
         domain = [('id', 'in', messages.ids), ('invoice_res_id', '=', invoice.id)]
         with patch.object(type(native), '_search', bounded_search):
@@ -371,3 +384,4 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
         self.assertEqual([row['id'] for row in rows], expected[101:111])
         self.assertEqual(count, len(expected))
         self.assertTrue(batch_sizes)
+        self.assertTrue(guard_queries)
