@@ -14,7 +14,7 @@
                 <field name="organization_id"/>
                 <separator/>
                 <filter name="archived" string="Archivados" domain="[('active', '=', False)]" context="{'active_test': False}"/>
-                <group expand="0" string="Agrupar por">
+                <group>
                     <filter name="group_organization" string="Organización" context="{'group_by': 'organization_id'}"/>
                 </group>
             </search>

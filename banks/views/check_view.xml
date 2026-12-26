@@ -13,7 +13,7 @@
                     <filter string="Anulado" name="anulado_back" domain="[('state','=','anulated')]"/>
                     <filter string="Borrador" name="borrador_back" domain="[('state','=','draft')]"/>
                     <filter string="Validado" name="validado_back" domain="[('state','=','validated')]"/>
-                    <group expand="0" string="Group By">
+                    <group>
                         <filter string="Mes" name="mes_back" domain="[]" context="{'group_by':'date'}"/>
                         <filter string="Estado" name="estado_back" domain="[]" context="{'group_by':'state'}"/>
                         <filter string="Pagado a" name="pagado_back" domain="[]" context="{'group_by':'journal_id'}"/>
