@@ -17,6 +17,7 @@
         "reports/portfolio_report.xml",
     ],
     "assets": {
+        "web.assets_unit_tests": ["megatk_cash_flow_forecast/static/tests/bank_status.test.js"],
         "web.assets_backend": [
             "megatk_cash_flow_forecast/static/src/scss/cashflow_colors.scss",
             "megatk_cash_flow_forecast/static/src/components/aged_partner_cashflow/**/*",
