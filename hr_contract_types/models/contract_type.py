@@ -14,60 +14,51 @@ class ContractType(models.Model):
     sequence = fields.Integer(help="Indica la secuencia de visualización de una lista de contratos.", default=10)
 
 class ContractInherit(models.Model):
-    _inherit = 'hr.contract'
+    _inherit = 'hr.version'
 
-    type_id = fields.Many2one('hr.contract.type', string="Categoria de empleado",
-                              required=True, help="Categoria de empleado",
-                              default=lambda self: self.env['hr.contract.type'].search([], limit=1))
-    #Información bancaria
-    bank = fields.Char(string="Banco", help="Banco")
-    account_number = fields.Char(string="Cuenta bancaria", help="Cuenta bancaria")
-    account_type = fields.Selection([
-        ('ahorro', 'Ahorro'),
-        ('corriente', 'Corriente')
-    ], string='Tipo de cuenta bancaria', help="Tipo de cuenta bancaria")
-    #INformación salarial
-    salary_type = fields.Selection([
-        ('mensual', 'Mensual'),
-        ('quincenal', 'Quincenal')
-    ], string='Tipo de salario', help="Tipo de salario")
-    pay_type = fields.Selection([
-        ('efectivo', 'Efectivo'),
-        ('cheque', 'Cheque'),
-        ('transferencia', 'Transferencia bancaria')
-    ], string='Tipo de pago', help="Tipo de pago")
-    currency_id = fields.Many2one('res.currency', string='Moneda de pago', readonly=True,
-                                  default=lambda self: self.env.user.company_id.currency_id)
+    # Native Odoo 20 employee versions own contract data. Preserve the legacy
+    # category and values explicitly, without assigning a default to old records.
+    type_id = fields.Many2one('hr.contract.type', string='Categoria de empleado',
+                              groups='hr.group_hr_manager')
+    bank = fields.Char(string='Banco', groups='hr.group_hr_manager')
+    account_number = fields.Char(string='Cuenta bancaria', groups='hr.group_hr_manager')
+    account_type = fields.Selection([('ahorro','Ahorro'),('corriente','Corriente')],
+        string='Tipo de cuenta bancaria', groups='hr.group_hr_manager')
+    salary_type = fields.Selection([('mensual','Mensual'),('quincenal','Quincenal')],
+        string='Tipo de salario', groups='hr.group_hr_manager')
+    pay_type = fields.Selection([('efectivo','Efectivo'),('cheque','Cheque'),('transferencia','Transferencia bancaria')],
+        string='Tipo de pago', groups='hr.group_hr_manager')
+    # currency_id is supplied by native hr.version as the company's currency.
     #beneficios adicionales
-    health = fields.Boolean(string="Seguro de salud", help="Seguro de salud")
-    pension = fields.Boolean(string="Seguro de pension", help="Seguro de pension")
-    vacation = fields.Boolean(string="Vacaciones", help="Vacaciones")
-    Bonuses = fields.Boolean(string="Bonificaciones", help="Bonificaciones")
-    Commissions = fields.Boolean(string="Comisiones", help="Comisiones")
-    viaticos = fields.Boolean(string="Viáticos", help="Viaticos")
+    health = fields.Boolean(string="Seguro de salud", help="Seguro de salud", groups='hr.group_hr_manager')
+    pension = fields.Boolean(string="Seguro de pension", help="Seguro de pension", groups='hr.group_hr_manager')
+    vacation = fields.Boolean(string="Vacaciones", help="Vacaciones", groups='hr.group_hr_manager')
+    Bonuses = fields.Boolean(string="Bonificaciones", help="Bonificaciones", groups='hr.group_hr_manager')
+    Commissions = fields.Boolean(string="Comisiones", help="Comisiones", groups='hr.group_hr_manager')
+    viaticos = fields.Boolean(string="Viáticos", help="Viaticos", groups='hr.group_hr_manager')
     #DEDUCCIONES
-    social_security = fields.Boolean('Pago de seguro social')
-    social_security_pay = fields.Float('Monto a pagar de seguro social')
-    loans = fields.Boolean('Pago de prestamos')
-    loans_pay = fields.Float('Monto a pagar de prestamos')
-    pensions = fields.Boolean('Pago de pensiones')
-    pensions_pay = fields.Float('Monto a pagar de pensiones')
+    social_security = fields.Boolean('Pago de seguro social', groups='hr.group_hr_manager')
+    social_security_pay = fields.Float('Monto a pagar de seguro social', groups='hr.group_hr_manager')
+    loans = fields.Boolean('Pago de prestamos', groups='hr.group_hr_manager')
+    loans_pay = fields.Float('Monto a pagar de prestamos', groups='hr.group_hr_manager')
+    pensions = fields.Boolean('Pago de pensiones', groups='hr.group_hr_manager')
+    pensions_pay = fields.Float('Monto a pagar de pensiones', groups='hr.group_hr_manager')
     #PRESTACIONES
-    vacation_pay = fields.Boolean('Pago de vacaciones')
-    vacation_amount = fields.Float('Monto a pagar de vacaciones')
-    aguinaldo = fields.Boolean('Pago de aguinaldo')
-    aguinaldo_amount = fields.Float('Total a pagar de aguinaldo')
-    catorceavo = fields.Boolean('pago de 14avo')
-    catorceavo_amount = fields.Float('Total a pagar de 14avo')
+    vacation_pay = fields.Boolean('Pago de vacaciones', groups='hr.group_hr_manager')
+    vacation_amount = fields.Float('Monto a pagar de vacaciones', groups='hr.group_hr_manager')
+    aguinaldo = fields.Boolean('Pago de aguinaldo', groups='hr.group_hr_manager')
+    aguinaldo_amount = fields.Float('Total a pagar de aguinaldo', groups='hr.group_hr_manager')
+    catorceavo = fields.Boolean('pago de 14avo', groups='hr.group_hr_manager')
+    catorceavo_amount = fields.Float('Total a pagar de 14avo', groups='hr.group_hr_manager')
     # Acuerdos Adicionales
-    telework_modality = fields.Boolean(string="Modalidad de Teletrabajo")
+    telework_modality = fields.Boolean(string="Modalidad de Teletrabajo", groups='hr.group_hr_manager')
     telework_days = fields.Many2many(
-        'telework.days', 
-        string="Jornadas de Teletrabajo", 
-        help="Seleccione los días que el empleado teletrabajará.",
+        'telework.days',
+        string="Jornadas de Teletrabajo",
+        help="Seleccione los días que el empleado teletrabajará.", groups="hr.group_hr_manager",
     )
-    flexible_schedule = fields.Boolean(string="Horario flexible")
-    
+    flexible_schedule = fields.Boolean(string="Horario flexible", groups='hr.group_hr_manager')
+
     @api.constrains('telework_modality', 'telework_days')
     def _check_telework_days(self):
         for record in self:
@@ -77,16 +68,17 @@ class ContractInherit(models.Model):
     @api.onchange('health')
     def _onchange_health(self):
         self.social_security = self.health
-    
+
     @api.onchange('pension')
     def _onchange_pension(self):
         self.pensions = self.pension
-    
+
     @api.onchange('vacation')
     def _onchange_vacation(self):
-        self.vacation_pay = self.vacation  
-    
+        self.vacation_pay = self.vacation
+
     def validate_deductions(self):
+        self.ensure_one()
         deductions = [
             ('social_security', 'El seguro social debe ser mayor a 0', self.social_security_pay),
             ('loans', 'Los prestamos deben ser mayor a 0', self.loans_pay),
@@ -98,7 +90,7 @@ class ContractInherit(models.Model):
         for field, message, value in deductions:
             if getattr(self, field) and value <= 0:
                 raise UserError(_(message))
-            
+
 
 class TeleworkDays(models.Model):
     _name = 'telework.days'

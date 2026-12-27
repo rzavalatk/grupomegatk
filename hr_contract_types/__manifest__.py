@@ -2,7 +2,7 @@
 
 {
     'name': 'Odoo18 Tipos de contratos para empleados',
-    'version': '18.0.1.1.0',
+    'version': '20.0.1.0.0',
     'category': 'Generic Modules/Human Resources',
     'summary': """
         Tipos de contratos para empleados
@@ -11,9 +11,9 @@
     'author': 'Megatk',
     'company': 'Megatk',
     'maintainer': 'Megatk',
-    'depends': ['hr', 'hr_contract'],
+    'depends': ['hr'],
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'views/contract_view.xml',
         'data/hr_contract_type_data.xml',
     ],

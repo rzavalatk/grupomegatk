@@ -2,87 +2,48 @@
 
 <odoo>
     <record id="hr_contract_form_view_inherit" model="ir.ui.view">
-        <field name="name">hr.contract.view.form.inherit</field>
-        <field name="model">hr.contract</field>
-        <field name="inherit_id" ref="hr_contract.hr_contract_view_form"/>
+        <field name="name">hr.employee.version.contract.metadata.inherit</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='job_id']" position="after">
-                <field name="type_id"/>
-            </xpath>
-
-            <!--<xpath expr="//field[@name='date_end']" position="after">
-                <field name="contract_type"/>
-            </xpath>-->
-
-            <xpath expr="//form/sheet/notebook/page[@name='information']/group[@name='salary_info']" position="after">
-                <group>
-                   <field name="salary_type"/>
+            <xpath expr="//page[@name='payroll_information']" position="inside">
+                <group string="Tipos de contrato y pago" groups="hr.group_hr_manager">
+                    <field name="type_id"/>
+                    <field name="salary_type"/>
                     <field name="pay_type"/>
-                    <field name="currency_id"/> 
+                    <field name="currency_id"/>
                 </group>
-                
-            </xpath>
-
-            <xpath expr="//form/sheet/notebook/page/group[@name='notes_group']" position="after">
-                <group >
-                    <group name="beneficios_adicionales" string="Beneficios adicionales">
-                        <field name="health"/>
-                        <field name="pension"/>
-                        <field name="vacation"/>
-                        <field name="Bonuses"/>
-                        <field name="Commissions"/>
-                        <field name="viaticos"/>
+                <group string="Beneficios y acuerdos" groups="hr.group_hr_manager">
+                    <group>
+                        <field name="health"/><field name="pension"/><field name="vacation"/>
+                        <field name="Bonuses"/><field name="Commissions"/><field name="viaticos"/>
                     </group>
-
-                    <group name="acuerdos" string="Acuerdos Adicionales">
+                    <group>
                         <field name="telework_modality"/>
-                        <field name="telework_days" invisible="[('telework_modality', '=', False)]" 
-                            required="[('telework_modality', '=', True)]"/>
+                        <field name="telework_days" invisible="not telework_modality" required="telework_modality"/>
                         <field name="flexible_schedule"/>
-                    </group>   
+                    </group>
                 </group>
-
             </xpath>
-
             <xpath expr="//notebook" position="inside">
-            <!-- Nueva hoja -->
-            <page string="Información bancaria">
-                <!-- Contenido de la nueva hoja -->
-                <group>
-                    <field name="bank"/>
-                    <field name="account_number"/>
-                    <field name="account_type"/>
-                </group>
-            </page>
-
-            <page name="deductionpres" string="Deducciones y Prestaciones">
-                <group>
-                    <group name="deducciones" string="Deducciones">
-                        <field name="social_security"/>
-                        <field name="social_security_pay" invisible="[('social_security', '=', False)]" 
-                            required="[('social_security', '=', True)]"/>
-                        <field name="loans"/>
-                        <field name="loans_pay" invisible="[('loans', '=', False)]" 
-                            required="[('loans', '=', True)]"/>
-                        <field name="pensions"/>
-                        <field name="pensions_pay" invisible="[('pensions', '=', False)]" 
-                            required="[('pensions', '=', True)]"/>
-                    </group> 
-                    <group name="prestaciones" string="Prestaciones">
-                        <field name="vacation_pay"/>
-                        <field name="vacation_amount" invisible="[('vacation_pay', '=', False)]" 
-                            required="[('vacation_pay', '=', True)]"/>
-                        <field name="aguinaldo"/>
-                        <field name="aguinaldo_amount" invisible="[('aguinaldo', '=', False)]" 
-                            required="[('aguinaldo', '=', True)]"/>
-                        <field name="catorceavo"/>
-                        <field name="catorceavo_amount" invisible="[('catorceavo', '=', False)]" 
-                            required="[('catorceavo', '=', True)]"/>
-                    </group> 
-                </group>
-            </page>
-        </xpath>
-
+                <page name="legacy_contract_bank" string="Datos bancarios del contrato" groups="hr.group_hr_manager">
+                    <group><field name="bank"/><field name="account_number"/><field name="account_type"/></group>
+                </page>
+                <page name="deductionpres" string="Deducciones y Prestaciones" groups="hr.group_hr_manager">
+                    <group>
+                        <group string="Deducciones">
+                            <field name="social_security"/><field name="social_security_pay" invisible="not social_security" required="social_security"/>
+                            <field name="loans"/><field name="loans_pay" invisible="not loans" required="loans"/>
+                            <field name="pensions"/><field name="pensions_pay" invisible="not pensions" required="pensions"/>
+                        </group>
+                        <group string="Prestaciones">
+                            <field name="vacation_pay"/><field name="vacation_amount" invisible="not vacation_pay" required="vacation_pay"/>
+                            <field name="aguinaldo"/><field name="aguinaldo_amount" invisible="not aguinaldo" required="aguinaldo"/>
+                            <field name="catorceavo"/><field name="catorceavo_amount" invisible="not catorceavo" required="catorceavo"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
         </field>
     </record>
 
