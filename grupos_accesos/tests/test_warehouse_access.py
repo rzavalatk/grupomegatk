@@ -24,6 +24,9 @@ class TestParallelWarehouseAccess(TransactionCase):
         cls.user = new_test_user(cls.env, login='synthetic_restricted_warehouse_user',
             groups='sales_team.group_sale_manager,stock.group_stock_manager,grupos_accesos.group_invoice_by_warehouse',
             company_id=cls.company.id, company_ids=[Command.set((cls.company | cls.other).ids)])
+        price_role = cls.env.ref('precios_megatk.usuario_lista_precio_megatk', raise_if_not_found=False)
+        if price_role:
+            cls.user.sudo().write({'group_ids': [Command.link(price_role.id)]})
         cls.preparer = new_test_user(cls.env, login='synthetic_delivery_preparer',
             groups='stock.group_stock_manager,grupos_accesos.group_edit_delivery_operations',
             company_id=cls.other.id, company_ids=[Command.set(cls.other.ids)])
@@ -119,8 +122,19 @@ class TestParallelWarehouseAccess(TransactionCase):
         picking = self._as_operator(picking).with_company(self.other)
         picking.action_confirm()
         picking.action_assign()
-        move.with_user(self.preparer).with_company(self.other).write({'quantity': 1, 'picked': True})
+        move.with_user(self.preparer).with_context(allowed_company_ids=self.other.ids).write({'quantity': 1, 'picked': True})
         result = picking.button_validate()
         if isinstance(result, dict) and isinstance(result.get('context'), dict):
             self.assertNotIn('allow_delivery_validation_write', result['context'])
         self.assertEqual(picking.state, 'done')
+
+    def test_legacy_vendor_config_parameter_list_and_empty(self):
+        from json import dumps
+        parameter = self.env['ir.config_parameter'].sudo()
+        key = 'grupos_accesos.usuarios_vendedores_sin_change_comercial'
+        settings = self.env['res.config.settings']
+        parameter.set_str(key, dumps([self.user.id, self.preparer.id]))
+        self.assertEqual(settings.get_usuarios_vendedores(), [self.user.id, self.preparer.id])
+        self.assertEqual(settings.get_values()['usuarios_vendedores'], [Command.set([self.user.id, self.preparer.id])])
+        parameter.set_str(key, '[]')
+        self.assertEqual(settings.get_usuarios_vendedores(), [])

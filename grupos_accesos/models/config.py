@@ -1,46 +1,44 @@
 # -*- coding: utf-8 -*-
+from json import dumps, loads
+from odoo import Command, models, fields, api, _
+from odoo.exceptions import AccessError, ValidationError
 
-from odoo import models, fields, api, _
+_VENDOR_PARAM = 'grupos_accesos.usuarios_vendedores_sin_change_comercial'
+
 
 class User(models.Model):
     _inherit = 'res.users'
-    
-    config_id = fields.Many2one("res.users")
+    config_id = fields.Many2one('res.users')
+
 
 class Settings(models.TransientModel):
     _inherit = 'res.config.settings'
+    usuarios_vendedores = fields.Many2many('res.users', 'config_id', string='Usuarios')
 
-    usuarios_vendedores = fields.Many2many("res.users", "config_id", string="Usuarios")
-    
-
-    def get_usuarios_vendedores(self):
+    @api.model
+    def _configured_vendor_ids(self):
+        raw = self.env['ir.config_parameter'].sudo().get_str(_VENDOR_PARAM, '[]') or '[]'
         try:
-            res = self.get_values()
-            return res['usuarios_vendedores'][0][2]
-        except Exception as e:
-            pass
-            #raise Warning(_(f'Error: {e}'))
-        
-    #@api.model
-    def get_values(self):
-        res = super(Settings, self).get_values()
-        IrValues = self.env['ir.config_parameter'].sudo()
-        usuarios_vendedores = IrValues.get_param('grupos_accesos.usuarios_vendedores_sin_change_comercial')
-        if usuarios_vendedores:
-            usuarios_vendedores = usuarios_vendedores.replace('[','')
-            usuarios_vendedores = usuarios_vendedores.replace(']','')
-            usuarios_vendedores = usuarios_vendedores.split(',')
-            ids = []
-            for item in usuarios_vendedores:
-                ids.append(int(item))
-            lines = False
-            if ids:
-                lines = [(6, 0, ids)]
-            res.update(usuarios_vendedores=lines)
-        return res
+            values = loads(raw)
+        except (ValueError, TypeError) as exc:
+            raise ValidationError(_('Revise la lista de usuarios restringidos en configuración.')) from exc
+        if not isinstance(values, list) or any(type(i) is not int or i <= 0 for i in values):
+            raise ValidationError(_('Revise la lista de usuarios restringidos en configuración.'))
+        return values
 
-    #@api.model_create_multi
+    @api.model
+    def get_usuarios_vendedores(self):
+        return self._configured_vendor_ids()
+
+    @api.model
+    def get_values(self):
+        result = super().get_values()
+        result['usuarios_vendedores'] = [Command.set(self._configured_vendor_ids())]
+        return result
+
     def set_values(self):
-        IrValues = self.env['ir.config_parameter'].sudo()
-        IrValues.set_param('grupos_accesos.usuarios_vendedores_sin_change_comercial',self.usuarios_vendedores.ids)
-        super(Settings, self).set_values()
+        self.ensure_one()
+        if not self.env.user.has_group('base.group_system'):
+            raise AccessError(_('Solo administración puede cambiar los usuarios restringidos.'))
+        super().set_values()
+        self.env['ir.config_parameter'].sudo().set_str(_VENDOR_PARAM, dumps(self.usuarios_vendedores.ids))
