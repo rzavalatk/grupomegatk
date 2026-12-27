@@ -1,5 +1,5 @@
 from odoo import Command
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 from odoo.tests.common import new_test_user
 
@@ -89,3 +89,57 @@ class TestMasterDataCompanyIsolation(TransactionCase):
         company.write({'megatk_strict_masterdata': False})
         for rec in (self.shared_vendor, self.shared_product):
             self.assertEqual(self._as(rec.browse(), company).search([('id', '=', rec.id)]).ids, rec.ids)
+
+    def test_sales_and_purchase_selectors_respect_active_company(self):
+        template_ids = [p.id for p in self.products.values()]
+        customer_ids = [p.id for p in self.customers.values()]
+        vendor_ids = [p.id for p in self.vendors.values()]
+        for company in self.companies:
+            partners = self._as(self.env['res.partner'], company)
+            products = self._as(self.env['product.product'], company)
+            own_product = self.products[company.id].product_variant_id
+            self.assertEqual([item[0] for item in partners.name_search('QA Customer', [('id', 'in', customer_ids), ('customer_rank', '>', 0)])], self.customers[company.id].ids)
+            self.assertEqual([item[0] for item in partners.name_search('QA Vendor', [('id', 'in', vendor_ids), ('supplier_rank', '>', 0)])], self.vendors[company.id].ids)
+            for field in ('sale_ok', 'purchase_ok'):
+                self.assertEqual([item[0] for item in products.name_search('QA Product', [('product_tmpl_id', 'in', template_ids), (field, '=', True)])], own_product.ids)
+
+    def test_explicit_cross_company_create_and_reassignment_are_rejected(self):
+        for company in self.companies:
+            other = (self.companies - company)[0]
+            for model, record in [('res.partner', self.customers[company.id]), ('product.template', self.products[company.id])]:
+                with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                    self._as(self.env[model], company).create({'name': 'QA Forbidden create', 'company_id': other.id})
+                with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                    self._as(record, company).write({'company_id': other.id})
+                self.assertEqual(record.company_id, company)
+
+    def test_authorized_switch_does_not_merge_master_records(self):
+        first, second = self.companies[:2]
+        user = new_test_user(self.env, login='qa_master_switch', groups='base.group_user,base.group_partner_manager,product.group_product_manager', company_id=first.id, company_ids=[Command.set((first | second).ids)])
+        for company, other in ((first, second), (second, first)):
+            for records in (self.customers, self.vendors, self.products):
+                own, foreign = records[company.id], records[other.id]
+                scoped = own.browse().with_user(user).with_context(allowed_company_ids=[company.id, other.id])
+                self.assertEqual(scoped.search([('id', 'in', (own | foreign).ids)]).ids, own.ids)
+
+    def test_stock_quant_and_warehouse_do_not_mix_companies(self):
+        warehouse_ids, quants = [], {}
+        for company in self.companies:
+            warehouse = self.env['stock.warehouse'].sudo().with_company(company).search([('company_id', '=', company.id)], limit=1)
+            if not warehouse:
+                warehouse = self.env['stock.warehouse'].sudo().with_company(company).create({'name': 'QA Local warehouse %s' % company.id, 'code': ('Q%04d' % company.id)[-5:], 'company_id': company.id})
+            warehouse_ids.extend(warehouse.ids)
+            product = self.products[company.id].product_variant_id
+            product.write({'is_storable': True})
+            quant_model = self.env['stock.quant'].sudo().with_company(company)
+            quant_model._update_available_quantity(product, warehouse.lot_stock_id, 2)
+            quants[company.id] = quant_model.search([('product_id', '=', product.id), ('location_id', '=', warehouse.lot_stock_id.id)])
+            self.assertTrue(quants[company.id])
+            self.users[company.id].sudo().write({'group_ids': [Command.link(self.env.ref('stock.group_stock_user').id)]})
+        quant_ids = [q.id for q in quants.values()]
+        for company in self.companies:
+            warehouses = self._as(self.env['stock.warehouse'], company).search([('id', 'in', warehouse_ids)])
+            self.assertEqual(warehouses.company_id, company)
+            visible = self._as(self.env['stock.quant'], company).search([('id', 'in', quant_ids)])
+            self.assertEqual(visible.ids, quants[company.id].ids)
+            self.assertEqual(visible.quantity, 2)
