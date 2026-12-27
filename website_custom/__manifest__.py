@@ -13,9 +13,9 @@
     'author': "Alejandro Zelaya",
     'website': "azelaya@megatk.com",
     'category': 'user',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     "license": "LGPL-3",
-    'depends': ['base','website','banks','crm'],
+    'depends': ['base','website','banks','crm','website_blog'],
 
     'data': [
         'data/mail_templates.xml',

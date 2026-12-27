@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+import json
+
 from odoo.addons.website.controllers.form import WebsiteForm
 from odoo.http import request
 
@@ -27,6 +29,17 @@ class WebsiteFormInherit(WebsiteForm):
         response = super()._handle_website_form(model_name, **kwargs)
         if model_name != 'crm.lead':
             return response
-        form_builder_id = request.session.get('form_builder_id')
-        self._assign_website_tag_to_lead(form_builder_id)
+        # Only tag the record created by this successful form submission.
+        # Odoo preserves form_builder_id in the session when validation fails.
+        try:
+            result = json.loads(response)
+        except (TypeError, ValueError):
+            return response
+        if not isinstance(result, dict):
+            return response
+        lead_id = result.get('id')
+        if (type(lead_id) is int and lead_id > 0
+                and request.session.get('form_builder_model_model') == 'crm.lead'
+                and request.session.get('form_builder_id') == lead_id):
+            self._assign_website_tag_to_lead(lead_id)
         return response
