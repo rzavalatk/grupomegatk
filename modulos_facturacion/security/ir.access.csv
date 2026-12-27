@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id/id,operation,domain
+access_sorteo_ciudad_manager,departamentos_ciudad,model_departamentos_ciudad,ciudad_manager,crud,
+access_sorteo_departamento_manager,departamentos_departamentos,model_departamentos_departamentos,departamento_manager,crud,
+access_type_company_manager,type_partner_company,model_type_partner_company,type_company_manager,crud,"[('compañia', 'in', company_ids)]"

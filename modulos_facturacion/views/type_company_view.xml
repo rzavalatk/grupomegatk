@@ -23,7 +23,7 @@
 
         
 
-        <menuitem id="action_type_company_menu" name="Tipos de compañias" action="type_company_action" parent="contacts.res_partner_menu_config" sequence="18"/>
+        <menuitem id="action_type_company_menu" name="Tipos de compañias" action="type_company_action" groups="modulos_facturacion.type_company_manager" parent="contacts.res_partner_menu_config" sequence="18"/>
 
     </data>
 </odoo>

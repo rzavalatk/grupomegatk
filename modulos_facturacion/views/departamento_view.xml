@@ -46,7 +46,7 @@
 
         
 
-        <menuitem id="action_departamentos_departamentos_menu" name="Departamentos" action="departamentos_action" groups="hr.group_hr_user" parent="account.menu_finance_receivables" sequence="18"/>
+        <menuitem id="action_departamentos_departamentos_menu" name="Departamentos" action="departamentos_action" groups="modulos_facturacion.departamento_manager" parent="account.menu_finance_receivables" sequence="18"/>
 
     </data>
 </odoo>
