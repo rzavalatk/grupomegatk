@@ -41,9 +41,9 @@
     <form string="Debits">
     <header>
         <button name="back_draft" type="object" string="Volver a borrador" invisible="state != 'anulated'" class="oe_highlight"/>
-        <button name="get_movimientos" type="object" string="Obtener Movimientos" invisible="state != \'draft\'" class="oe_highlight"/>
-        <button name="action_validate" type="object" string="Conciliar Saldos"  invisible="state != \'draft\'" class="oe_highlight"/>
-        <button name="%(action_wizard_generar_movimientos)d" type="action" string="Crear Movimientos" invisible="state != \'draft\'" class="oe_highlight"/>
+        <button name="get_movimientos" type="object" string="Obtener Movimientos" invisible="state != 'draft'" class="oe_highlight"/>
+        <button name="action_validate" type="object" string="Conciliar Saldos"  invisible="state != 'draft'" class="oe_highlight"/>
+        <button name="%(action_wizard_generar_movimientos)d" type="action" string="Crear Movimientos" invisible="state != 'draft'" class="oe_highlight"/>
         <field name="state" widget="statusbar" statusbar_visible="draft,validated"/>
         <button name="action_anulated" type="object" string="Anular Conciliación" 
            confirm="Esta seguro que quiere anular este registro?" invisible="state != 'validated'" class="oe_highlight"/>
