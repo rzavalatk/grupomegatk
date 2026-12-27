@@ -12,7 +12,7 @@ class TestSyntheticImportCost(TransactionCase):
         cls.company = cls.env.company
         cls.env.user.sudo().write({'group_ids': [Command.link(cls.env.ref('stock.group_stock_manager').id)]})
         cls.user = new_test_user(cls.env, login='synthetic_import_operator',
-            groups='stock.group_stock_manager', company_id=cls.company.id,
+            groups='stock.group_stock_manager,product.group_product_manager', company_id=cls.company.id,
             company_ids=[Command.set(cls.company.ids)])
         cls.product = cls.env['product.product'].create({
             'name': 'Synthetic import only', 'company_id': cls.company.id,
@@ -112,3 +112,16 @@ class TestSyntheticImportCost(TransactionCase):
             self.assertFalse(foreign_model.search([('id', 'in', record.ids)]))
             with self.assertRaises(AccessError), self.cr.savepoint():
                 foreign_model.browse(record.ids).read(['id'])
+
+    def test_stock_manager_alone_cannot_change_product_cost(self):
+        receipt = self._receipt()
+        costing = self._import(receipt)
+        stock_only = new_test_user(self.env, login='synthetic_stock_without_product_edit',
+            groups='stock.group_stock_manager', company_id=self.company.id,
+            company_ids=[Command.set(self.company.ids)])
+        self.assertFalse(stock_only.has_group('product.group_product_manager'))
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            costing.with_user(stock_only).validar()
+        self.assertFalse(costing.sequence_id)
+        self.assertFalse(receipt.ponderacion)
+        self.assertFalse(self.product.x_costo_real)

@@ -81,6 +81,10 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
         sar_role = cls.env.ref('sar.sar_fiscal_seq_user', raise_if_not_found=False)
         if sar_role:
             cls.actor.sudo().write({'group_ids': [Command.link(sar_role.id)]})
+        # Set the location of the synthetic cashier only when the integrated
+        # purchase extension requires a region for account payments.
+        if 'region' in cls.env['account.payment']._fields:
+            cls.env.user.sudo().write({'ubicacion_vendedor': '3'})
         _start_coverage(cls.env)
 
     def _invoice(self, company=None):
