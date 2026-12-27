@@ -24,8 +24,9 @@ class TestLenkaPaymentAccess(TransactionCase):
 
     def _operation(self, company=None):
         company = company or self.company
+        partner = self.partner if company == self.company else self.env['res.partner'].with_company(company).create({'name': 'Fictitious other company payment client', 'company_id': company.id})
         operation = self.env['lenka.financial.operation'].with_company(company).create({
-            'partner_id': self.partner.id, 'company_id': company.id,
+            'partner_id': partner.id, 'company_id': company.id,
             'operation_type': 'loan', 'principal_amount': 10000.0,
             'interest_rate': 3.0, 'rate_period': 'monthly', 'term_months': 12,
             'calculation_method': 'level', 'first_payment_date': fields.Date.today(),

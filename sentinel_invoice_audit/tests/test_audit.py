@@ -55,7 +55,7 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
         cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=[8, 9, cls.env.company.id]))
         cls.data8 = cls.collect_company_accounting_data(cls.company8)
         cls.data9 = cls.collect_company_accounting_data(cls.company9)
-        cls.partner = cls.env['res.partner'].create({'name': 'Synthetic audit customer'})
+        cls.partner = cls.env['res.partner'].create({'name': 'Synthetic audit customer', 'company_id': False})
         cls.partner.with_company(cls.company8).write({
             'property_account_receivable_id': cls.data8['default_account_receivable'].id,
             'property_account_payable_id': cls.data8['default_account_payable'].id,
@@ -72,6 +72,15 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
                                   company_id=8, company_ids=[Command.set([8])])
         cls.other = new_test_user(cls.env, login='synthetic_without_audit_role',
                                  groups='base.group_user', company_id=8, company_ids=[Command.set([8])])
+        # These roles exist only in the optional integrated test modules.
+        # Grant existing rights only to synthetic fixture/actor users, never the auditor.
+        for xmlid in ('sar.sar_fiscal_seq_user', 'fields_megatk.group_reset_invoice_to_draft'):
+            role = cls.env.ref(xmlid, raise_if_not_found=False)
+            if role:
+                cls.env.user.sudo().write({'group_ids': [Command.link(role.id)]})
+        sar_role = cls.env.ref('sar.sar_fiscal_seq_user', raise_if_not_found=False)
+        if sar_role:
+            cls.actor.sudo().write({'group_ids': [Command.link(sar_role.id)]})
         _start_coverage(cls.env)
 
     def _invoice(self, company=None):

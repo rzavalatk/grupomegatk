@@ -12,7 +12,9 @@ class TestRefinanceApplication(TransactionCase):
         super().setUpClass()
         cls.env.user.write({'group_ids': [Command.link(cls.env.ref('lenka_financiero.group_lenka_manager').id)]})
         cls.company = cls.env.company
-        cls.partner = cls.env['res.partner'].create({'name': 'David nuevo - prueba refinanciamiento'})
+        # Explicitly shared synthetic contact: this test must isolate the accounting
+        # company/currency guard rather than fail earlier on contact ownership.
+        cls.partner = cls.env['res.partner'].create({'name': 'David nuevo - prueba refinanciamiento', 'company_id': False})
         cls.old_partner = cls.env['res.partner'].create({'name': 'Empleado David - prueba'})
         cls.portfolio, cls.clearing, cls.bank = cls.env['account.account'].create([
             {'name': name, 'code': code, 'account_type': account_type,

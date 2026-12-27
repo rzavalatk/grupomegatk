@@ -269,7 +269,14 @@ class TestLenkaRestructuring(TransactionCase):
         own = self._request()
         own.action_submit()
         company = self.env['res.company'].create({'name': 'Empresa ajena reestructuracion'})
-        other_operation = self.operation.copy({'company_id': company.id, 'state': 'active'})
+        partner, guarantor = self.env['res.partner'].with_company(company).create([
+            {'name': 'Fictitious other restructuring client', 'company_id': company.id},
+            {'name': 'Fictitious other restructuring guarantor', 'company_id': company.id},
+        ])
+        other_operation = self.operation.with_company(company).copy({
+            'company_id': company.id, 'state': 'active', 'partner_id': partner.id,
+            'guarantor_ids': [(6, 0, guarantor.ids)],
+        })
         other = self.env['lenka.restructuring'].create({'operation_id': other_operation.id, 'reason': 'Solicitud de otra empresa'})
         other.action_submit()
         with self.assertRaises(AccessError):
