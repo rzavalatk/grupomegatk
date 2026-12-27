@@ -23,9 +23,9 @@
                         <button string="Procesar" name="proccess_comisiones" invisible="state != 'init'" type="object" class="oe_highlight"/>
                         <button string="Depurar" name="depurar_facturas" invisible="state != 'proccess'" type="object" class="oe_highlight"/>
                         <button string="No Depurar" name="quit_depurar_facturas" invisible="state != 'done'" type="object" class="oe_highlight"/>
-                        <button string="Generar Excel" name="gen_excel" invisible="state != 'proccess' and state != 'done'" type="button" id="create_excel" context="{'active_id': id}"/>
+                        <button string="Generar Excel" name="gen_excel" invisible="state != 'proccess' and state != 'done'" type="object"/>
                         <button string="Volver a borrador" invisible="state != 'cancel'" name="volver_borrador" type="object"/>
-                        <button string="Cancelar" confirm="¿Esta seguro que desea cancelar las comisiones?" invisible="state != 'init' and state != 'proccess' and state != 'done'" name="cancel" type="object"/>
+                        <button string="Cancelar" confirm="¿Esta seguro que desea cancelar las comisiones?" invisible="state not in ('init', 'proccess')" name="cancel" type="object"/>
                         <field name="state" widget="statusbar" statusbar_visible="draft,init,proccess,done" />
                     </header>
                     <sheet>
@@ -35,7 +35,7 @@
                         </h1>
                         <group>
                             <group>
-                                <field name="users_ids" widget="many2many_tags" />
+                                <field name="users_ids" widget="many2many_tags" readonly="state != 'draft'"/>
                             </group>
                             <group>
                                 <field name="date" />
@@ -45,15 +45,15 @@
                         </group>
                         <notebook>
                             <page string="Lineas de Comisiones">
-                                <field name="comision_line" nolabel="1" />
+                                <field name="comision_line" nolabel="1" readonly="1"/>
                             </page>
                             <page string="Facturas">
-                                <field name="facturas_ids" nolabel="1">
+                                <field name="facturas_ids" nolabel="1" readonly="1">
                                     <list string="Facturas">
                                         <field name="partner_id" string="Cliente" />
                                         <field name="invoice_date" string="Fecha" />
                                         <field name="name" />
-                                        <field name="user_id" />
+                                        <field name="invoice_user_id" />
                                         <field name="amount_untaxed_signed" string="Total sin impuesto" sum="Total" />
                                         <field name="amount_tax" string="Impuesto" sum="Total" />
                                         <field name="amount_total" string="Total" sum="Total"/>

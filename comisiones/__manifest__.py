@@ -13,21 +13,15 @@
     'author': "Alejandro Zelaya / David Zuniga",
     'website': "azelaya@megatk.com",
     'category': 'Usuarios',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
 
-    'depends': ['base','account'],
+    'depends': ['base','account','hr','fields_megatk','precios_megatk','campos_referencia'],
 
     'data': [
-        'security/security.xml',
-        'security/rules.xml',
+        'security/ir.access.csv',
         'views/account_comisiones_line.xml',
         'views/account_comisiones.xml',
-        'views/assets.xml',
         # 'views/journal.xml',
     ],
-    'assets': {
-        'web.assets_backend': [
-            'comisiones/static/src/js/account_comisiones.js',
-        ],
-    },
+    'external_dependencies': {'python': ['xlsxwriter']},
 }
