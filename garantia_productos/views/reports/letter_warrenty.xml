@@ -1,17 +1,14 @@
 <?xml version='1.0' encoding='utf-8'?>
 <odoo>
     <data>
-        <report id="stock_picking_letter_warrenty_custom" 
-            menu="False"
-            model="stock.picking" 
-            string="Garantía" 
-            name="garantia_productos.letter_warrenty_custom" 
-            file="garantia_productos.letter_warrenty_custom" 
-            report_type="qweb-pdf" 
-            attachment_use="True" 
-            paperformat="formatos_papel_mega.report_paperformat_ducumentos" 
-        />
-
+        <record id="stock_picking_letter_warrenty_custom" model="ir.actions.report">
+            <field name="name">Garantía</field>
+            <field name="model">stock.picking</field>
+            <field name="report_name">garantia_productos.letter_warrenty_custom</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="attachment_use" eval="True"/>
+            <field name="paperformat_id" ref="formatos_papel_mega.report_paperformat_ducumentos"/>
+        </record>
 
         <template id="letter_warrenty_custom">
             <t t-call="web.html_container">
@@ -26,7 +23,7 @@
                 <div class="container" style="height: 80%;">
                     <div class="row d-flex align-items-start justify-content-between" style="height: 100%; width: 612px;">
                         <div class="col-sm">
-                            <img t-if="user.company_id.logo" t-att-src="'data:image/png;base64,%s' % to_text(user.company_id.logo_garantia)" style="width: 500px; padding: 15px; padding-bottom: 30" />
+                            <img t-if="o.company_id.logo_garantia" t-att-src="image_data_uri(o.company_id.logo_garantia)" style="width: 500px; padding: 15px; padding-bottom: 30" />
                         </div>
                         <div class="d-flex align-items-center col-sm" style="height: 100%; ">
                             <p class="h6 text-center" style="width: 200px;">
@@ -80,31 +77,31 @@
                 </div>
             </div>
             <div class="article o_report_layout_standard">
-                <t t-raw="0"/>
+                <t t-out="0"/>
             </div>
             <div class="footer" style='font-size:10pt !important;'>
                 <div style="border-top: 1px solid rgb(13, 143, 210);">
                     <ul style="text-align: center;" class="list-inline mb4">
-                        <li t-if="user.company_id.street">
-                            <span t-field="user.company_id.street"/>
+                        <li t-if="o.company_id.street">
+                            <span t-field="o.company_id.street"/>
                         </li>
                     </ul>
                     <ul style="text-align: center;" class="list-inline mb4">
-                        <li t-if="user.company_id.street2">
-                            <span t-field="user.company_id.street2"/>
+                        <li t-if="o.company_id.street2">
+                            <span t-field="o.company_id.street2"/>
                         </li>
                     </ul>
                     <ul style="text-align: center;" class="list-inline mb4">
                         <li>
-                            <t t-if="user.company_id.phone">Telefono: <span t-field="user.company_id.phone"/>
+                            <t t-if="o.company_id.phone">Telefono: <span t-field="o.company_id.phone"/>
                             </t>
-                            <t t-if="user.company_id.email">Correo: <span t-field="user.company_id.email"/>
+                            <t t-if="o.company_id.email">Correo: <span t-field="o.company_id.email"/>
                             </t>
-                            <t t-if="user.company_id.website">Web: <span t-field="user.company_id.website"/>
+                            <t t-if="o.company_id.website">Web: <span t-field="o.company_id.website"/>
                             </t>
-                            <t t-if="user.company_id.vat">
-                                <t t-esc="user.company_id.country_id.vat_label or 'RTN'"/>
-:                                <span t-field="user.company_id.vat"/>
+                            <t t-if="o.company_id.vat">
+                                <t t-esc="o.company_id.country_id.vat_label or 'RTN'"/>
+:                                <span t-field="o.company_id.vat"/>
                             </t>
                         </li>
                     </ul>
@@ -127,8 +124,8 @@
                             </tr>
                         </thead>
                         <tbody class="invoice_tbody">
-                            <tr t-foreach="o.move_ids_without_package" t-as="l">
-                                <t t-if="l.x_series not in ['',False,None]">
+                            <tr t-foreach="o.move_ids" t-as="l">
+                                <t t-if="o.state == 'done' and l.state == 'done' and l.x_series">
                                     <th class="text-center" style="font-family:'Arial'; font-size:10pt; border: 1px solid rgb(13, 143, 210);padding: 2px;">
                                         <span t-field="l.product_id.barcode"/>
                                     </th>
@@ -136,7 +133,7 @@
                                         <span t-field="l.product_id.name"/>
                                     </th>
                                     <th class="text-center" style="font-family:'Arial'; font-size:10pt; border: 1px solid rgb(13, 143, 210);padding: 2px;">
-                                        <span t-field="l.quantity_done"/>
+                                        <span t-field="l.quantity"/>
                                     </th>
                                     <th class="text-center" style="font-family:'Arial'; font-size:10pt; border: 1px solid rgb(13, 143, 210);padding: 2px;">
                                         <span t-field="l.x_series"/>

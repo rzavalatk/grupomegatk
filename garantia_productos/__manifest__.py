@@ -13,10 +13,10 @@
     'author': "Alejandro Zelaya",
     'website': "azelaya@megatk.com",
     'category': 'Usuarios',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     "license": "LGPL-3",
 
-    'depends': ['base','stock'],
+    'depends': ['base','stock','fields_megatk_stock','formatos_papel_mega'],
 
     'data': [
         'views/reports/letter_warrenty.xml',
