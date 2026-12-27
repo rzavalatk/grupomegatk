@@ -1,6 +1,6 @@
 from odoo import Command, fields
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
-from odoo.exceptions import AccessError, MissingError
+from odoo.exceptions import AccessError, MissingError, UserError
 from odoo.tests import tagged
 from odoo.tests.common import new_test_user
 
@@ -20,6 +20,9 @@ class TestSyntheticSoldProductReport(AccountTestInvoicingCommon):
             if role:
                 cls.env.user.sudo().write({'group_ids': [Command.link(role.id)]})
         cls.reader = new_test_user(cls.env, login='synthetic_sold_report_reader',
+            groups='account.group_account_user,base.group_allow_export',
+            company_id=cls.own.id, company_ids=[Command.set(cls.own.ids)])
+        cls.no_export_reader = new_test_user(cls.env, login='synthetic_sold_report_no_export',
             groups='account.group_account_user',
             company_id=cls.own.id, company_ids=[Command.set(cls.own.ids)])
         cls.manager = new_test_user(cls.env, login='synthetic_sold_report_manager',
@@ -89,6 +92,16 @@ class TestSyntheticSoldProductReport(AccountTestInvoicingCommon):
             self.assertFalse(result.get('datas'), 'A forbidden ID must not export a row')
         with self.assertRaises((AccessError, MissingError)), self.cr.savepoint():
             out_of_scope.read(['number'])
+
+    def test_reader_without_export_permission_cannot_export_own_company(self):
+        invoice = self._invoice()
+        model = self.env['account.move.report.line'].with_user(self.no_export_reader).with_context(
+            allowed_company_ids=self.own.ids)
+        row = model.browse(invoice.invoice_line_ids[0].id)
+        self.assertEqual(row.read(['number'])[0]['number'], invoice.name)
+        self.assertFalse(self.no_export_reader.has_group('base.group_allow_export'))
+        with self.assertRaises(UserError), self.cr.savepoint():
+            row.export_data(['number', 'product_qty'])
 
     def test_manager_cannot_mutate_report_rows(self):
         invoice = self._invoice()
