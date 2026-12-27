@@ -20,7 +20,7 @@
       <xpath expr="//tr[@name='o_order_total_taxes']//td[@t-if='tax_included']//span[@t-out]" position="attributes">
         <attribute name="groups">base.group_portal,base.group_user</attribute>
       </xpath>
-      <xpath expr="//tr[@name='o_order_total_taxes']//td[@t-else]//span[@t-out]" position="attributes">
+      <xpath expr="//tr[@name='o_order_total_taxes']//t[@t-else]//td//span[@t-out]" position="attributes">
         <attribute name="groups">base.group_portal,base.group_user</attribute>
       </xpath>
     </template>
