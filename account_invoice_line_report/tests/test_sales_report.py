@@ -84,6 +84,11 @@ class TestSyntheticSoldProductReport(AccountTestInvoicingCommon):
         in_scope = own_line.export_data(['number', 'product_qty'])
         self.assertIn(same.name, str(in_scope))
         out_of_scope = Model.browse(foreign.invoice_line_ids[0].id)
+        # Reject direct foreign and mixed-ID reads, including after a
+        # previous own-company read and export have warmed the cache.
+        for forbidden in (out_of_scope, own_line | out_of_scope):
+            with self.assertRaises((AccessError, MissingError)), self.cr.savepoint():
+                forbidden.read(['number', 'product_qty'])
         try:
             result = out_of_scope.export_data(['number', 'product_qty'])
         except (AccessError, MissingError):

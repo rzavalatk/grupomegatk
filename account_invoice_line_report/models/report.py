@@ -104,6 +104,15 @@ class AccountInvoiceReport(models.Model):
             rec.user_currency_price_average = source._convert(rec.price_average, target, company, day)
             rec.user_currency_residual = company.currency_id._convert(rec.amount_residual, target, company, day)
 
+    def read(self, fields=None, load='_classic_read'):
+        # A query-backed report has no persistent row for a forbidden line.
+        # Explicitly check search visibility before reading any cached values.
+        if self and not self.env.su:
+            visible_ids = set(self.search([('id', 'in', self.ids)]).ids)
+            if visible_ids != set(self.ids):
+                raise AccessError("No tiene permiso para consultar todas las líneas del reporte.")
+        return super().read(fields=fields, load=load)
+
     @property
     def _table_sql(self):
         # Follow Odoo 20's native invoice statistics query structure, but keep
