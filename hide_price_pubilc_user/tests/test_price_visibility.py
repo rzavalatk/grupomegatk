@@ -12,7 +12,12 @@ class TestRegisteredPriceVisibility(HttpCase):
         super().setUpClass()
         if not cls.env.cr.dbname.startswith("grupomegatk-codex-odoo20-parallel-20261224-"):
             raise AssertionError("Website checks require isolated synthetic lab")
-        cls.website = cls.env.ref("website.default_website")
+        cls.website = cls.env.company.website_id or cls.env["website"].search([], limit=1)
+        if not cls.website:
+            cls.website = cls.env["website"].create({
+                "name": "QA Catalog Website",
+                "company_id": cls.env.company.id,
+            })
         cls.website.ecommerce_access = "everyone"
         cls.product = cls.env["product.template"].create({
             "name": "QA Visible Catalog Widget",
