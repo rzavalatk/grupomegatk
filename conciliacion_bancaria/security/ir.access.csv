@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id/id,operation,domain
+access_conicliacion_bancaria_manager,conicliacion.bancaria,model_conicliacion_bancaria,conciliacion_bancaria_manager,crud,"[('company_id', 'in', company_ids)]"
+access_conicliacion_bancaria_user,conicliacion.bancaria,model_conicliacion_bancaria,conciliacion_bancaria_user,r,"[('company_id', 'in', company_ids)]"
+access_conicliacion_bancaria_line_manager,conicliacion.bancaria.line,model_conicliacion_bancaria_line,conciliacion_bancaria_line_manager,crud,"[('conciliacion_id.company_id', 'in', company_ids)]"
+access_conicliacion_bancaria_line_user,conicliacion.bancaria.line,model_conicliacion_bancaria_line,conciliacion_bancaria_line_user,r,"[('conciliacion_id.company_id', 'in', company_ids)]"
+access_conicliacion_bancaria_liner_manager,conicliacion.bancaria,model_conciliacion_wizard_movimientos,conciliacion_bancaria_manager,crud,
+access_conicliacion_bancaria_wizard_line_manager,conicliacion.bancaria.line,model_conciliacion_wizard_movimientos_line,conciliacion_bancaria_manager,crud,

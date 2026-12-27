@@ -12,8 +12,9 @@
       <separator string="Tipos de documentos"/>
 <group  colspan="4">
     <group >
-        <field name="company_id" options="{'no_create': True}"/>
-        <field name="account_id" options="{'no_create': True}"/>
+        <field name="statement_id" invisible="1"/>
+        <field name="company_id" readonly="1" options="{'no_create': True}"/>
+        <field name="account_id" readonly="1" options="{'no_create': True}"/>
         <field name="journal_id" options="{'no_create': True}"/>
         <field name="doc_type" />
         <field name="monto"/>
@@ -24,7 +25,7 @@
         
         <field name="currency_id"/>
         <field name="es_moneda_base" invisible="1"/>
-        <field name="currency_rate" modifiers="{'invisible': [('es_moneda_base','=', True)]}"/>
+        <field name="currency_rate" invisible="es_moneda_base"/>
     </group>
 </group>
 <notebook>
@@ -39,7 +40,7 @@
     </group>
   <field name="wizard_ids">
     <list editable="top">
-      <field name="account_id" options="{'no_create': True}" domain="[('deprecated', '=', False)]"/>
+      <field name="account_id" options="{'no_create': True}" domain="[('active', '=', True)]"/>
       <field name="partner_id" options="{'no_create': True}"/>
       <field name="analytic_id" options="{'no_create': True}"/>
       <field name="name"/>

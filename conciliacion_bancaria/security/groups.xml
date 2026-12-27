@@ -7,23 +7,31 @@
             <field name="sequence">4</field>
 	</record>
 	
+    <record id="privilege_conciliacion_bancaria" model="res.groups.privilege">
+        <field name="name">Conciliación bancaria</field>
+        <field name="category_id" ref="module_category_conciliacion"/>
+    </record>
+    <record id="privilege_conciliacion_bancaria_line" model="res.groups.privilege">
+        <field name="name">Detalle de conciliación bancaria</field>
+        <field name="category_id" ref="module_category_conciliacion"/>
+    </record>
     <record id="conciliacion_bancaria_manager" model="res.groups">
-		<field name="category_id" ref="module_category_conciliacion"/>
+		<field name="privilege_id" ref="privilege_conciliacion_bancaria"/>
         <field name="name">Manager Conciliación Bancaria </field>
     </record>
 
     <record id="conciliacion_bancaria_user" model="res.groups">
-		<field name="category_id" ref="module_category_conciliacion"/>
+		<field name="privilege_id" ref="privilege_conciliacion_bancaria"/>
         <field name="name">Conciliación Bancaria lectura</field>
     </record>
 
     <record id="conciliacion_bancaria_line_manager" model="res.groups">
-		<field name="category_id" ref="module_category_conciliacion"/>
+		<field name="privilege_id" ref="privilege_conciliacion_bancaria_line"/>
         <field name="name">Manager Conciliación Line Bancaria </field>
     </record>
 
     <record id="conciliacion_bancaria_line_user" model="res.groups">
-		<field name="category_id" ref="module_category_conciliacion"/>
+		<field name="privilege_id" ref="privilege_conciliacion_bancaria_line"/>
         <field name="name">Conciliación Bancaria Line lectura</field>
     </record>
 

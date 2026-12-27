@@ -1,15 +1,12 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-	<data>
-    <report
-        id="conciliacion_print"
-        model="conicliacion.bancaria"
-        string="Conciliación Bancaria"
-        name="conciliacion_bancaria.conciliacion_print_view"
-        file="conciliacion_bancaria.conciliacion_print_view"
-        report_type="qweb-pdf" 
-        attachment_use="True" 
-        paperformat="formatos_papel_mega.report_paperformat_ducumentos"/>
-	</data>
+    <record id="conciliacion_print" model="ir.actions.report">
+        <field name="name">Conciliación Bancaria</field>
+        <field name="model">conicliacion.bancaria</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">conciliacion_bancaria.conciliacion_print_view</field>
+        <field name="binding_model_id" ref="model_conicliacion_bancaria"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="formatos_papel_mega.report_paperformat_ducumentos"/>
+    </record>
 </odoo>
-

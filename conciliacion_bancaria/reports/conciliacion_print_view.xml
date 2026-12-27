@@ -4,7 +4,7 @@
     <template id="conciliacion_print_view">
       <t t-call="web.html_container">
         <t t-foreach="docs" t-as="o">
-          <t t-call="conciliacion_bancaria.conciliacion_print"/>
+          <t t-call="conciliacion_bancaria.conciliacion_print_custom"/>
         </t>
       </t>
     </template>
@@ -13,7 +13,7 @@
       <div class="header">
         <div class="row" style="margin-top: -100px;">
           <div class="col-xs-3 mb4">
-              <img t-if="o.company_id.logo" t-att-src="'data:image/png;base64,%s' % to_text(o.company_id.logo)" style="max-height: 300px;"/>
+              <img t-if="o.company_id.logo" t-att-src="image_data_uri(o.company_id.logo)" style="max-height: 300px;"/>
           </div>
             
         </div>
@@ -35,23 +35,23 @@
       </div>
 
       <div class="article o_report_layout_standard">
-        <t t-raw="0"/>
+        <t t-out="0"/>
       </div>
       
       <div class="footer" style='font-size:10pt !important;'>
         <div style="border-top: 1px solid rgb(13, 143, 210);">
           <ul style="text-align: center;" class="list-inline mb4">
-            <li t-if="user.company_id.street"><span t-field="user.company_id.street"/></li>
+            <li t-if="o.company_id.street"><span t-field="o.company_id.street"/></li>
           </ul>
           <ul style="text-align: center;" class="list-inline mb4">
-            <li t-if="user.company_id.street2"><span t-field="user.company_id.street2"/></li>
+            <li t-if="o.company_id.street2"><span t-field="o.company_id.street2"/></li>
           </ul>
           <ul style="text-align: center;" class="list-inline mb4">
             <li>
-              <t t-if="user.company_id.phone">Telefono: <span t-field="user.company_id.phone"/></t>
-              <t t-if="user.company_id.email">Correo: <span t-field="user.company_id.email"/></t>
-              <t t-if="user.company_id.website">Web: <span t-field="user.company_id.website"/></t>
-              <t t-if="user.company_id.vat"><t t-esc="user.company_id.country_id.vat_label or 'RTN'"/>: <span t-field="user.company_id.vat"/></t>
+              <t t-if="o.company_id.phone">Telefono: <span t-field="o.company_id.phone"/></t>
+              <t t-if="o.company_id.email">Correo: <span t-field="o.company_id.email"/></t>
+              <t t-if="o.company_id.website">Web: <span t-field="o.company_id.website"/></t>
+              <t t-if="o.company_id.vat"><t t-esc="o.company_id.country_id.vat_label or 'RTN'"/>: <span t-field="o.company_id.vat"/></t>
             </li>
           </ul>
           <div class="text-muted">
@@ -59,15 +59,15 @@
           </div>
 
           <div name="financial_infos">
-            <span t-field="user.company_id.report_footer"/>
+            <span t-field="o.company_id.report_footer"/>
           </div>
 
         </div>
       </div>
     </template>
 
-    <!-- <template id="conciliacion_print">
-      <t t-call="conciliacion_bancaria.external_layouts_concilacion">
+    <template id="conciliacion_print_custom">
+      <t t-call="conciliacion_bancaria.external_layout_concilacion">
         <div class="page">
           <div class="oe_structure"/>
           <table class="table table-sm o_main_table" name="invoice_line_table" style="font-size:12px;border:1px solid black;">
@@ -75,8 +75,7 @@
               <tr style="font-size:12px;">
                 <th class="text-left" style="padding: 2px; width:16%;border:1px solid black;">Movimiento</th>
                 <th class="text-center" style="padding: 2px; width:20%;border:1px solid black;">Descripción</th>
-                <th class="text-center" style="padding: 2px; width:12%;border:1px solid black;">Fecha</th> 
-                <th class="text-center" style="padding: 2px; width:15%;border:1px solid black;">Crédito</th>
+                <th class="text-center" style="padding: 2px; width:12%;border:1px solid black;">Fecha</th>
                 <th class="text-center" style="padding: 2px; width:12%;border:1px solid black;">Debe</th>
                 <th class="text-center" style="padding: 2px; width:12%;border:1px solid black;">Haber</th>
                 <th class="text-center" style="padding: 2px; width:15%;border:1px solid black;">Moneda</th>
@@ -91,9 +90,6 @@
                   </td>
                   <td class="text-left" style="padding: 2px; border:1px solid black;">
                      <span t-field="l.name"/>
-                  </td>
-                  <td class="text-right" style="padding: 2px; border:1px solid black;">
-                  <span t-field="l.debit"/>
                   </td>
                   <td class="text-right" style="padding: 2px; border:1px solid black;">
                         <span t-field="l.date"/>
@@ -116,6 +112,6 @@
           </table>
         </div> 
       </t>
-    </template> -->
+    </template>
   </data>
 </odoo>
