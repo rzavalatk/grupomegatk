@@ -127,14 +127,13 @@
     <field name="arch" type="xml">
     <search string = 'search'>
         <field name="name" filter_domain="[('name', 'ilike', self)]" string="Nombre"/>
-        <field name="name" filter_domain="[('account_id', 'ilike', self)]" string="Banco"/>
+        <field name="account_id" string="Banco"/>
         <filter string="Borrador" name="borrador_back" domain="[('state','=','draft')]"/>
         <filter string="Validado" name="validado_back" domain="[('state','=','validated')]"/>
-        <group expand="0" string="Group By">
+        <separator/>
            <filter string="Mes" name="mes_back" domain="[]" context="{'group_by':'date'}"/>
            <filter string="Estado" name="estado_back" domain="[]" context="{'group_by':'state'}"/>
            <filter string="Banco" name="banco_back" domain="[]" context="{'group_by':'account_id'}"/>
-        </group>
         </search>
     </field>
 </record>
