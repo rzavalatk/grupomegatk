@@ -1,6 +1,5 @@
 
 from odoo import models, fields, api
-from odoo.http import request
 import qrcode
 import base64
 from io import BytesIO
@@ -27,19 +26,18 @@ class AccountMove(models.Model):
     qr_image = fields.Binary("QR Code", compute='_generate_qr_code')
     qr_in_report = fields.Boolean('¿Añadir QR a la factura?')
 
-    def _generate_qr_code(self):
-        for order in self:
-            if self.env.company.id == 8:
-                base_url = 'megatk.net'
-            elif self.env.company.id == 9:
-                base_url = 'meditekhn.net'
-            else:
-                base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url')
-                
-            # Construye el enlace que quieres que aparezca en el código QR
-            invoice_url = "{}/web/login?redirect=/my/invoices/{}".format(base_url, order.id)
-            # Genera el código QR con el enlace
-            qr_img = generate_qr_code(invoice_url)
+    def _invoice_qr_target(self):
+        self.ensure_one()
+        if self.company_id.id == 8:
+            base_url = 'https://megatk.net'
+        elif self.company_id.id == 9:
+            base_url = 'https://meditekhn.net'
+        else:
+            base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url') or ''
+        # Only the normal portal login route; no access tokens or credentials.
+        return "%s/web/login?redirect=/my/invoices/%s" % (base_url.rstrip('/'), self.id)
 
-            order.qr_image = qr_img
-            print(self.qr_image, "qr_imageqr_image--------------------")
+    @api.depends('company_id', 'state')
+    def _generate_qr_code(self):
+        for invoice in self:
+            invoice.qr_image = generate_qr_code(invoice._invoice_qr_target()) if invoice.id else False
