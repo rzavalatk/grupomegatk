@@ -17,7 +17,8 @@ class TestResUsers(common.TransactionCase):
         super().setUp()
         if not self.env.cr.dbname.startswith("grupomegatk-codex-odoo20-parallel-20261224-"):
             raise AssertionError("Bus notification tests require isolated synthetic lab")
-        self.other_user = new_test_user(self.env, login="synthetic_web_notice_user", groups="base.group_user")
+        self.synthetic_env = self.env(context=dict(self.env.context, no_reset_password=True))
+        self.other_user = new_test_user(self.synthetic_env, login="synthetic_web_notice_user", groups="base.group_user")
 
     def test_notify_success(self):
         bus_bus = self.env["bus.bus"]
@@ -120,7 +121,9 @@ class TestResUsers(common.TransactionCase):
         self.assertDictEqual(test_msg, payload)
 
     def test_notify_many(self):
-        users = self.env.user | self.other_user
+        second_user = new_test_user(self.synthetic_env, login="synthetic_web_notice_second", groups="base.group_user")
+        users = self.other_user | second_user
+        self.assertTrue(all(users.mapped("active")))
         values = {'message': 'Synthetic two-recipient notification'}
         channels = users.mapped('notify_warning_channel_name')
         bus = self.env['bus.bus']
@@ -130,6 +133,15 @@ class TestResUsers(common.TransactionCase):
         news = bus.search([('channel', 'in', channels)]) - existing
         self.assertEqual(set(news.mapped('channel')), set(channels))
         self.assertEqual(len(news), 2)
+
+    def test_inactive_partner_recipient_not_notified(self):
+        self.other_user.active = False
+        channel = self.other_user.notify_warning_channel_name
+        bus = self.env['bus.bus']
+        existing = bus.search([('channel', '=', channel)])
+        self.env.user.notify_warning(target=self.other_user.partner_id, message='Synthetic inactive target')
+        self.env.cr.precommit.run()
+        self.assertFalse(bus.search([('channel', '=', channel)]) - existing)
 
     def test_notify_other_user(self):
         other_user = self.other_user
