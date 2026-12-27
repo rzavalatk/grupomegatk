@@ -7,6 +7,7 @@
             <field name="interval_number">12</field>
             <field name="interval_type">days</field>
             <field name="model_id" ref="model_hr_employee"/>
+            <field name="active" eval="False"/>
             <field name="state">code</field>
             <field name="code">model.expiry_mail_reminder()</field>
         </record>

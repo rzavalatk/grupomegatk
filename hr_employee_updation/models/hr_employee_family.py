@@ -17,8 +17,7 @@ class HrEmployeeFamily(models.Model):
     # ===== CAMPOS =====
     
     employee_id = fields.Many2one('hr.employee', string="Empleado",
-                                  help='Seleccione el empleado correspondiente',
-                                  invisible=1)
+                                  help='Seleccione el empleado correspondiente')
     relation_id = fields.Many2one('hr.employee.relation', string="Relación",
                                   help="Relación familiar con el empleado")
     member_name = fields.Char(string='Nombre', help='Nombre del familiar')

@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id/id,operation,domain
+access_hr_employee_family_employee_user,access.hr.employee.family.employee.user,model_hr_employee_family,base.group_user,r,"[('employee_id.user_id', '=', user.id), ('employee_id.company_id', 'in', company_ids)]"
+access_hr_employee_family_hr_manager,access.hr.employee.family.manager.user,model_hr_employee_family,hr.group_hr_manager,crud,"[('employee_id.company_id', 'in', company_ids)]"
+access_hr_employee_family_hr_user,access.hr.employee.family.user,model_hr_employee_family,hr.group_hr_user,crud,"[('employee_id.company_id', 'in', company_ids)]"
+access_hr_employee_relation_user,access.hr.employee.relation.user,model_hr_employee_relation,base.group_user,r,
+access_hr_employee_relation_manager,access.hr.employee.relation.manager,model_hr_employee_relation,hr.group_hr_manager,crud,
