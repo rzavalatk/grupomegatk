@@ -14,5 +14,7 @@
             '/website_theme_install/static/src/less/website_theme_install.less',
         ],
     },
-    'auto_install': True,
+    # Legacy Odoo 16 theme installer; not part of the selected Odoo 20 lab suite.
+    # Review migrated website/theme configuration separately before enabling.
+    'auto_install': False,
 }
