@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Todas las reglas han sido eliminadas - La seguridad se maneja via sudo() en el campo computado -->
+    <!-- Access is defined by native ir.access; report reads and exports use caller permissions. -->
 </odoo>

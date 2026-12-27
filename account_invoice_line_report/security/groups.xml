@@ -1,4 +1,4 @@
 <?xml version='1.0' encoding='utf-8'?>
 <odoo>
-    <!-- Grupos eliminados - La seguridad se maneja via sudo() directamente en el código Python -->
+    <!-- Access is defined by native ir.access; report reads and exports use caller permissions. -->
 </odoo>
