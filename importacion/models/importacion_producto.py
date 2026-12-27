@@ -2,7 +2,6 @@
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError, AccessError
-from odoo.addons import decimal_precision as dp
 from datetime import date
 
 class ImportacionProducto(models.Model):
@@ -16,9 +15,9 @@ class ImportacionProducto(models.Model):
 	stock_pick_ids = fields.Many2many(comodel_name="stock.picking", relation="x_stockpicking_impor_product_mega",column1="stock_picking_id",column2="import_mega_id", string="Transferencias",required=False,)
 	import_line_id = fields.One2many("import.product.mega.line.purchase", "import_product_id", "Detalle de transferencia")
 	import_gsto_id = fields.One2many("import.product.mega.line.gasto", "import_product_id", "Detalle de transferencia")
-	currency_id = fields.Many2one('res.currency', 'Moneda', default=lambda self: self.env.user.company_id.currency_id.id)
-	company_id = fields.Many2one('res.company', string='Company', change_default=True, required=True, default=lambda self: self.env.user.company_id)
-	amount_untaxed = fields.Monetary(string='Untaxed Amount', store=True, readonly=True, compute='_amount_all', track_visibility='always')
+	currency_id = fields.Many2one('res.currency', 'Moneda', default=lambda self: self.env.company.currency_id.id)
+	company_id = fields.Many2one('res.company', string='Company', change_default=True, required=True, default=lambda self: self.env.company)
+	amount_untaxed = fields.Monetary(string='Untaxed Amount', store=True, readonly=True, compute='_amount_all')
 	amount_tax = fields.Monetary(string='Taxes', store=True, readonly=True, compute='_amount_all')
 	amount_total = fields.Monetary(string='Total Facturación', store=True, readonly=True, compute='_amount_all')
 	costo_id = fields.One2many("product.ponderacion", "ponderacion_id", "Ponderación por productos")
@@ -68,6 +67,47 @@ class ImportacionProducto(models.Model):
 
 	#Validar ponderación
 	def validar(self):
+		self.ensure_one()
+		self.check_access('write')
+		if not self.env.user.has_group('stock.group_stock_manager'):
+			raise AccessError(_('Solo el responsable de inventario puede validar la ponderación.'))
+		if self.state == 'validado':
+			return
+		if self.state != 'draft':
+			raise UserError(_('Solo puede validar una ponderación en borrador.'))
+		if self.company_id not in self.env.companies:
+			raise AccessError(_('La ponderación pertenece a otra empresa.'))
+		self.flush_recordset()
+		self.env.cr.execute('SELECT id FROM import_product_mega WHERE id = %s FOR UPDATE', [self.id])
+		self.invalidate_recordset()
+		if self.state == 'validado':
+			return
+		if self.state != 'draft':
+			raise UserError(_('Solo puede validar una ponderación en borrador.'))
+		pickings = self.stock_pick_ids
+		pickings.check_access('write')
+		if not pickings or any(p.company_id != self.company_id or p.state != 'done' for p in pickings):
+			raise ValidationError(_('Seleccione recepciones realizadas de la misma empresa.'))
+		pickings.flush_recordset()
+		self.env.cr.execute('SELECT id FROM stock_picking WHERE id IN %s ORDER BY id FOR UPDATE', [tuple(pickings.ids)])
+		pickings.invalidate_recordset()
+		if any(p.ponderacion for p in pickings):
+			raise ValidationError(_('Una recepción ya tiene ponderación calculada.'))
+		# Recompute draft expense conversion from its original currency and date.
+		# Historical validated values are not recomputed by migration.
+		for expense in self.import_gsto_id:
+			expense._onchange_amount()
+		if self.currency_id.is_zero(self.amount_total) or self.amount_total <= 0 or self.amount_total_gasto < 0:
+			raise ValidationError(_('La facturación debe ser positiva y los gastos no pueden ser negativos.'))
+		products = self.import_line_id.product_id
+		products.check_access('write')
+		if any(p.company_id and p.company_id != self.company_id for p in products):
+			raise ValidationError(_('Los productos deben pertenecer a la misma empresa o estar compartidos.'))
+		received = pickings.move_ids.product_id.product_tmpl_id
+		if products - received:
+			raise ValidationError(_('Los productos deben corresponder a las recepciones seleccionadas.'))
+		if any(l.quantity <= 0 or l.price_unit < 0 for l in self.import_line_id):
+			raise ValidationError(_('La cantidad debe ser positiva y el precio no negativo.'))
 		if not self.import_line_id:
 			raise UserError(_('No existe detalle de facturación'))
 
@@ -105,7 +145,10 @@ class ImportacionProducto(models.Model):
 		line = self.import_line_id
 		for product in line:
 			producto = product.product_id
-			costo_real = product.price_unit + (product.price_unit * (self.amount_total_gasto / self.amount_total)) 
+			document_cost = product.price_unit * (1 + self.amount_total_gasto / self.amount_total)
+			costo_real = self.currency_id._convert(
+				document_cost, self.company_id.currency_id, self.company_id,
+				self.date or fields.Date.context_today(self), round=False)
 			ponderacion_producto = self.porcentaje
 			producto.write({
 				'x_costo_real':costo_real,
@@ -129,9 +172,21 @@ class ImportacionProducto(models.Model):
 		self.import_line_id = [(5, 0, 0)]  # Elimina todas las líneas existentes
 		for recepcion in self.stock_pick_ids:
 			for lineas in recepcion.move_ids:
-				qty = getattr(lineas, 'quantity_done', 0.0) or getattr(lineas, 'quantity', 0.0) or lineas.product_uom_qty or 0.0
-				price_unit = getattr(lineas, 'price_unit', 0.0) or 0.0
-				taxes = lineas.tax_ids if 'tax_ids' in lineas._fields else self.env['account.tax']
+				qty = lineas.quantity
+				qty = lineas.uom_id._compute_quantity(qty, lineas.product_id.uom_id, round=False)
+				valuation_day = fields.Date.to_date(recepcion.date_done or self.date or fields.Date.context_today(self))
+				if lineas.purchase_line_id:
+					purchase = lineas.purchase_line_id
+					price = purchase.uom_id._compute_price(
+						purchase.price_unit_discounted, lineas.product_id.uom_id)
+					price_unit = purchase.currency_id._convert(
+						price, self.currency_id, recepcion.company_id, valuation_day, round=False)
+					taxes = purchase.tax_ids
+				else:
+					price_unit = recepcion.company_id.currency_id._convert(
+						lineas.price_unit or 0.0, self.currency_id,
+						recepcion.company_id, valuation_day, round=False)
+					taxes = self.env['account.tax']
 
 				if taxes:
 					tax_data = taxes.compute_all(
@@ -151,7 +206,7 @@ class ImportacionProducto(models.Model):
 				vals = {
 					'import_product_id': self.id,
 					'product_id': lineas.product_id.product_tmpl_id.id,
-					'name': lineas.name,
+					'name': lineas.description_picking or lineas.product_id.display_name,
 					'price_total': total,
 					'price_tax': tax,
 					'taxes_id': [(6, 0, taxes.ids)],
@@ -164,7 +219,7 @@ class ImportacionProducto(models.Model):
 				}
 				self.import_line_id += self.env['import.product.mega.line.purchase'].new(vals)
 
-	@api.depends('import_line_id.price_total')
+	@api.depends('import_line_id.price_subtotal','import_line_id.price_tax','currency_id')
 	def _amount_all(self):
 		for order in self:
 			amount_untaxed = amount_tax = 0.0
@@ -177,7 +232,7 @@ class ImportacionProducto(models.Model):
 				'amount_total': amount_untaxed + amount_tax,
 			})
 
-	@api.depends('import_gsto_id.amount')
+	@api.depends('import_gsto_id.amount_hnl')
 	def _amount_gasto(self):
 		for order in self:
 			amount_untaxed = 0.0
@@ -187,8 +242,7 @@ class ImportacionProducto(models.Model):
 				'amount_total_gasto': amount_untaxed,
 			})
 			for line in order.import_gsto_id:
-				if line.amount_hnl:
-					line.update({'porcentaje':line.amount_hnl/self.amount_total_gasto})
+				line.update({'porcentaje': line.amount_hnl / amount_untaxed if amount_untaxed else 0.0})
 	
 class LinePurchaseImport(models.Model):
 	_name = 'import.product.mega.line.purchase'
@@ -198,18 +252,18 @@ class LinePurchaseImport(models.Model):
 	name = fields.Text(string='Descripción', required=True)
 	origin = fields.Char(string='Source Document', help="Reference of the document that produced this invoice.")
 	product_id = fields.Many2one('product.template', string='Producto', ondelete='restrict', index=True)
-	price_unit = fields.Float(string='Unit Price', required=True, digits=dp.get_precision('P.U.'))
+	price_unit = fields.Float(string='Unit Price', required=True, digits='P.U.')
 
 	price_subtotal = fields.Monetary(string='Subtotal', store=True)
 	price_total = fields.Monetary(string='Total', store=True)
 	price_tax = fields.Float(string='ISV', store=True)
 
 	fecha_done = fields.Datetime(string='Fecha Validado',)
-	quantity = fields.Float(string='Cantidad', digits=dp.get_precision('Product Unit of Measure'), required=True, default=1)
+	quantity = fields.Float(string='Cantidad', digits='Product Unit of Measure', required=True, default=1)
 
 	taxes_id = fields.Many2many('account.tax', string='ISV', domain=['|', ('active', '=', False), ('active', '=', True)])
-	company_id = fields.Many2one('res.company', string='Compañia', related='import_product_id.company_id', store=True, readonly=True, related_sudo=False)
-	currency_id = fields.Many2one('res.currency', related='import_product_id.currency_id', readonly=True, related_sudo=False)
+	company_id = fields.Many2one('res.company', string='Compañia', related='import_product_id.company_id', store=True, readonly=True, compute_sudo=False)
+	currency_id = fields.Many2one('res.currency', related='import_product_id.currency_id', readonly=True, compute_sudo=False)
 
 class LinePurchaseImport(models.Model):
 	_name = 'import.product.mega.line.gasto'
@@ -220,10 +274,17 @@ class LinePurchaseImport(models.Model):
 	name = fields.Char('Descripción')
 	amount = fields.Monetary('Monto', required=True,)
 	amount_hnl = fields.Float('Monto')
-	currency_id = fields.Many2one('res.currency', 'Moneda', required=True, default=lambda self: self.env.user.company_id.currency_id.id)
+	currency_id = fields.Many2one('res.currency', 'Moneda', required=True, default=lambda self: self.env.company.currency_id.id)
 	porcentaje = fields.Float(string='%') 
 		
-	@api.onchange('amount','currency_id')
+	@api.onchange('amount','currency_id','import_product_id')
 	def _onchange_amount(self):
-		self.amount_hnl= self.amount / self.currency_id.rate
-
+		for line in self:
+			parent = line.import_product_id
+			company = parent.company_id or line.env.company
+			target = parent.currency_id or company.currency_id
+			if line.currency_id:
+				line.amount_hnl = line.currency_id._convert(
+					line.amount, target, company, parent.date or fields.Date.context_today(line))
+			else:
+				line.amount_hnl = 0.0

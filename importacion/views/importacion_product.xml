@@ -51,16 +51,16 @@
         <form string = "Form Import">
           <header> 
             <button name="back_draft" type="object" string="Volver a borrador" 
-              class="oe_highlight" modifiers='{"invisible": [["state","!=","cancelado"]]}'/>
+              class="oe_highlight" invisible="state != 'cancelado'"/>
             <button name="cancelar_impor" type="object" string="Cancelar" 
-              class="oe_highlight" modifiers='{"invisible": [["state","!=","validado"]]}' confirm='¿Está seguro de cancelar la ponderación validada?'/>
+              class="oe_highlight" invisible="state != 'validado'" confirm='¿Está seguro de cancelar la ponderación validada?'/>
             <button name="validar" type="object" string="Validar"
-              modifiers='{"invisible": [["state","!=","draft"]]}'
+              invisible="state != 'draft'"
               class="oe_highlight" confirm='¿Desea validar la ponderación?'/>
             <field name="state" widget="statusbar" nolabel="1"/>  
           </header>
           <sheet>
-            <div class="oe_button_box" name="button_box" modifiers='{"invisible": [["state","!=","validado"]]}'>
+            <div class="oe_button_box" name="button_box" invisible="state != 'validado'">
               <button class="oe_stat_button"  
                 icon="fa-strikethrough"
                 type="action" name="%(action_product_ponderacion)d"
@@ -68,34 +68,32 @@
               </button>
             </div>
               <group name="x_datos">
-                <h2> <field name="name" nolabel="1" modifiers='{"invisible":
-                 [["state","in",["draft"]]], "readonly": true}'/></h2>
+                <h2> <field name="name" nolabel="1" invisible="state == 'draft'" readonly="1"/></h2>
               </group>
               <group name="x_datos0" col="3">
                 <group name="x_1">
-                  <field name="res_parner_id" options="{'no_create': True}" modifiers='{"readonly": 
-                    [["state","!=","draft"]]}'/>
+                  <field name="res_parner_id" options="{'no_create': True}" readonly="state != 'draft'"/>
                   <field name="date"/>
-                  <field name="descripcion" modifiers='{"readonly": [["state","!=","draft"]]}'/>
+                  <field name="descripcion" readonly="state != 'draft'"/>
                 </group>
                 <group name="x_2">
                   <field name="incoterms" 
-                    modifiers='{"readonly": [["state","!=","draft"]]}'/>
-                  <field name="transpor_medio" modifiers='{"readonly": [["state","!=","draft"]]}'/>
-                  <field name="puerto" modifiers='{"readonly": [["state","!=","draft"]]}'/>
+                    readonly="state != 'draft'"/>
+                  <field name="transpor_medio" readonly="state != 'draft'"/>
+                  <field name="puerto" readonly="state != 'draft'"/>
                 </group>
                 <group name="x_3">
                   <field name="res_country" 
-                    modifiers='{"readonly": [["state","!=","draft"]]}'/>
+                    readonly="state != 'draft'"/>
                   <field name="res_country_state" domain="
-                    [('country_id','=',res_country)]" modifiers='{"readonly": [["state","!=","draft"]]}'/>
-                  <field name="company_id" modifiers='{"readonly": [["state","!=","draft"]]}' options="{'no_create': True}"/>
+                    [('country_id','=',res_country)]" readonly="state != 'draft'"/>
+                  <field name="company_id" readonly="state != 'draft'" options="{'no_create': True}"/>
                   <field name="currency_id" invisible='0' options="{'no_create': True}"
-                   modifiers='{"readonly": [["state","!=","draft"]]}'/>
+                   readonly="state != 'draft'"/>
                 </group>
               </group>
               <group>
-                <field name="stock_pick_ids" widget="many2many_tags" modifiers='{"readonly": [["state","!=","draft"]]}' domain="[('company_id','=',company_id),('ponderacion','=',False),('state', '=', 'done')]" options="{'no_create': True}"/>
+                <field name="stock_pick_ids" widget="many2many_tags" readonly="state != 'draft'" domain="[('company_id','=',company_id),('ponderacion','=',False),('state', '=', 'done')]" options="{'no_create': True}"/>
               </group>
               <group>
                 <group>
@@ -106,7 +104,7 @@
                 </group>
               </group>
               <field name="import_gsto_id" 
-                modifiers='{"readonly": [["state","!=","draft"]]}'>
+                readonly="state != 'draft'">
                 <list editable="bottom">
                   <field name="gasto_id"/>
                   <field name="name"/>
@@ -117,7 +115,7 @@
                 </list>
               </field>
 
-              <field name="import_line_id" >
+              <field name="import_line_id" readonly="state != 'draft'">
                 <list editable="bottom" create="0">
                   <field name="product_id"/>
                   <field name="name"/>
@@ -160,14 +158,29 @@
       <field name="view_mode">list,form</field>
     </record>
 <!-- Reglas de registro -->
-    <record id="precio_lista_rule" model="ir.rule">
-      <field name="name">Ponderación</field>
+    <record id="precio_lista_rule" model="ir.access">
+      <field name="name">Ponderación por empresa</field>
       <field name="model_id" ref="model_import_product_mega"/>
-      <field name="perm_read" eval="True"/>
-      <field name="perm_write" eval="True"/>
-      <field name="perm_create" eval="True"/>
-      <field name="perm_unlink" eval="True"/>
-      <field name="domain_force">['|',('company_id','=',False),('company_id', 'in', company_ids)]</field>
+      <field name="operation">crud</field>
+      <field name="domain">[('company_id','in',company_ids)]</field>
+    </record>
+    <record id="import_purchase_line_company_rule" model="ir.access">
+      <field name="name">Líneas importadas por empresa</field>
+      <field name="model_id" ref="model_import_product_mega_line_purchase"/>
+      <field name="operation">crud</field>
+      <field name="domain">[('import_product_id.company_id','in',company_ids)]</field>
+    </record>
+    <record id="import_expense_company_rule" model="ir.access">
+      <field name="name">Gastos importados por empresa</field>
+      <field name="model_id" ref="model_import_product_mega_line_gasto"/>
+      <field name="operation">crud</field>
+      <field name="domain">[('import_product_id.company_id','in',company_ids)]</field>
+    </record>
+    <record id="import_cost_company_rule" model="ir.access">
+      <field name="name">Historial de ponderación por empresa</field>
+      <field name="model_id" ref="model_product_ponderacion"/>
+      <field name="operation">crud</field>
+      <field name="domain">[('ponderacion_id.company_id','in',company_ids)]</field>
     </record>
     <!-- Search View -->
     <record id="import_product_mega_search_view" model="ir.ui.view">

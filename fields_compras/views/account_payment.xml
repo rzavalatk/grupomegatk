@@ -15,6 +15,7 @@
 
     <data>
         <record id="account_payment_invoice_region" model="ir.ui.view">
+            <field name="active" eval="False"/>
             <field name="name">account.payment.invoice.region</field>
             <field name="model">account.payment</field>
             <field name="inherit_id" ref="account.view_account_payment_form" />

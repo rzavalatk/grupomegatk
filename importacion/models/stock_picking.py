@@ -10,5 +10,4 @@ class StockPicking(models.Model):
 class StockMove(models.Model):
 	_inherit = "stock.move"
 	
-	tax_id = fields.Many2many('account.tax', related='purchase_line_id.taxes_id')
-	
+	tax_id = fields.Many2many('account.tax', related='purchase_line_id.tax_ids')

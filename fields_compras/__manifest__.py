@@ -8,9 +8,9 @@
     'author': "David Zuniga",
     'website': "dzuniga@megatk.com",
     'category': 'Usuarios',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     "license": "LGPL-3",
-    'depends': ['base','purchase','importacion','account','sales_team'],
+    'depends': ['base','purchase','importacion','account','sales_team','campos_referencia'],
     'data': [
         'views/account_payment.xml',
         'views/stock.xml',

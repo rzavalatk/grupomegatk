@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 
-from email.policy import default
 from odoo import models, api, fields
 
 
@@ -13,7 +12,7 @@ class Payment(models.Model):
         ('San Pedro Sula','SPS'),
         ('Nicaragua','NIC'),
     ],string="Región",required=True,
-    default=lambda self : self.regiones[int(self.env.user.ubicacion_vendedor)])
+    default=lambda self: {'1': 'Nicaragua', '2': 'San Pedro Sula', '3': 'Tegucigalpa'}.get(self.env.user.ubicacion_vendedor))
 
 
 class SalesTeam(models.Model):
@@ -45,19 +44,12 @@ class Productos(models.Model):
 class ModelImport(models.Model):
     _inherit = 'import.product.mega'
 
+    @api.depends('import_line_id.product_id.marca_id')
     def _brand_produt(self):
-        try:
-            self.brand_produt = self.import_line_id[0].product_id.marca_id.id
-            self.write({
-                "brand_name": self.import_line_id[0].product_id.marca_id.name
-            })
-        except :
-            self.brand_produt = ""
-            self.write({
-                "brand_name": ""
-            })
+        for rec in self:
+            brand = rec.import_line_id[:1].product_id.marca_id
+            rec.brand_produt = brand
+            rec.brand_name = brand.name or False
 
-    brand_produt = fields.Many2one('product.marca',"Marca", compute=_brand_produt)
-    brand_name = fields.Char()
-    
-
+    brand_produt = fields.Many2one('product.marca', 'Marca', compute='_brand_produt', store=True)
+    brand_name = fields.Char(compute='_brand_produt', store=True)

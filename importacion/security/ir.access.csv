@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id/id,operation,domain
+acces_importacion.model_import_gasto_mega_manager,import.gasto.manager,importacion.model_import_gasto_mega,stock.group_stock_manager,crud,
+acces_importacion.model_import_product_mega_manager,import.product.mega.manager,importacion.model_import_product_mega,stock.group_stock_manager,crud,"[('company_id', 'in', company_ids)]"
+acces_importacion.model_import_product_mega_line_purchase_manager,import.product.mega.line.purchase.manager,importacion.model_import_product_mega_line_purchase,stock.group_stock_manager,crud,"[('import_product_id.company_id', 'in', company_ids)]"
+acces_importacion.model_import_product_mega_line_gasto_manager,import.product.mega.line.gasto.manager,importacion.model_import_product_mega_line_gasto,stock.group_stock_manager,crud,"[('import_product_id.company_id', 'in', company_ids)]"
+acces_importacion.model_product_ponderacion_manager,product.ponderacion.manager,importacion.model_product_ponderacion,stock.group_stock_manager,crud,"[('ponderacion_id.company_id', 'in', company_ids)]"

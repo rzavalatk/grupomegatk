@@ -20,14 +20,12 @@
             <field name="model">stock.picking</field>
             <field name="inherit_id" ref="stock.vpicktree" />
             <field name="arch" type="xml">
-                <xpath expr="//field[@name='scheduled_date']" position="after">
-                    <field name="date_done" />
-                </xpath>
                 <xpath expr="//field[@name='scheduled_date']" position="attributes">
                     <attribute name="invisible">1</attribute>
                 </xpath>
                 <xpath expr="//field[@name='date_done']" position="attributes">
                     <attribute name="string">Fecha de recepción</attribute>
+                    <attribute name="optional">show</attribute>
                 </xpath>
             </field>
         </record>

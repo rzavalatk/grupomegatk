@@ -9,11 +9,11 @@
     'author': "David Zuniga - MegaTK",
     'website': "https://megatk.net",
     'category': 'Uncategorized',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     "license": "LGPL-3",
     'depends': ['base','purchase_stock','fields_megatk','stock'],
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'views/importacion_product.xml',
         'views/stock_picking_import.xml',
         'views/importacion_product_gasto.xml',
