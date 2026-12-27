@@ -172,6 +172,11 @@ class TestCollectionDestination(TransactionCase):
         self.assertEqual(rec.move_id.state, 'draft')
 
     def test_published_collection_and_lines_require_regularization(self):
+        # The integrated MEGATK module grants reset-to-draft separately.
+        # Exercise Lenka's own safeguard as an authorized synthetic user only.
+        role = self.env.ref('fields_megatk.group_reset_invoice_to_draft', raise_if_not_found=False)
+        if role:
+            self.env.user.write({'group_ids': [(4, role.id)]})
         rec = self._payment()
         rec.action_apply_and_prepare_collection()
         rec.move_id.action_post()
@@ -184,6 +189,11 @@ class TestCollectionDestination(TransactionCase):
         self.assertEqual(rec.move_id.state, 'posted')
 
     def test_cancellation_cancels_draft_and_unapplies_only_once(self):
+        # The integrated MEGATK module grants reset-to-draft separately.
+        # Exercise Lenka's own safeguard as an authorized synthetic user only.
+        role = self.env.ref('fields_megatk.group_reset_invoice_to_draft', raise_if_not_found=False)
+        if role:
+            self.env.user.write({'group_ids': [(4, role.id)]})
         rec = self._payment()
         rec.action_apply_and_prepare_collection()
         rec.action_cancel()

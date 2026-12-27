@@ -150,6 +150,11 @@ class TestLenkaMonthEndDeposits(TransactionCase):
         self.assertFalse(duplicate.move_id)
 
     def test_accounting_can_publish_matching_receipt_and_protect_it(self):
+        # The integrated MEGATK module grants reset-to-draft separately.
+        # Exercise Lenka's own safeguard as an authorized synthetic user only.
+        role = self.env.ref('fields_megatk.group_reset_invoice_to_draft', raise_if_not_found=False)
+        if role:
+            self.env.user.write({'group_ids': [(4, role.id)]})
         deposit = self._deposit(self._investment())
         move = deposit.move_id
         move.action_post()
@@ -169,6 +174,11 @@ class TestLenkaMonthEndDeposits(TransactionCase):
         self.assertEqual(deposit.move_id.state, 'draft')
 
     def test_cancel_unaccounted_deposit_cancels_receipt_and_removes_capital(self):
+        # The integrated MEGATK module grants reset-to-draft separately.
+        # Exercise Lenka's own safeguard as an authorized synthetic user only.
+        role = self.env.ref('fields_megatk.group_reset_invoice_to_draft', raise_if_not_found=False)
+        if role:
+            self.env.user.write({'group_ids': [(4, role.id)]})
         rec = self._investment()
         deposit = self._deposit(rec)
         deposit.action_cancel()

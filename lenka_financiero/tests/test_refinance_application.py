@@ -252,6 +252,11 @@ class TestRefinanceApplication(TransactionCase):
         self.assertEqual(replacement.state, 'posted')
 
     def test_protect_linked_accounting_and_applied_details(self):
+        # The integrated MEGATK module grants reset-to-draft separately.
+        # Exercise Lenka's own safeguard as an authorized synthetic user only.
+        role = self.env.ref('fields_megatk.group_reset_invoice_to_draft', raise_if_not_found=False)
+        if role:
+            self.env.user.write({'group_ids': [(4, role.id)]})
         line = self._entry()
         application = self._application(self._operation(), line)
         application.action_post()

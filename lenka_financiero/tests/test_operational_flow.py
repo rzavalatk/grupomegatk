@@ -9,8 +9,8 @@ class TestLenkaOperationalFlow(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.company = cls.env.company
-        cls.client = cls.env['res.partner'].create({'name': 'Cliente recorrido operativo Lenka'})
-        cls.guarantor = cls.env['res.partner'].create({'name': 'Aval recorrido operativo Lenka'})
+        cls.client = cls.env['res.partner'].create({'name': 'Cliente recorrido operativo Lenka', 'company_id': cls.company.id})
+        cls.guarantor = cls.env['res.partner'].create({'name': 'Aval recorrido operativo Lenka', 'company_id': cls.company.id})
         users = cls.env['res.users'].with_context(no_reset_password=True, tracking_disable=True)
         cls.operator = users.create({
             'name': 'Operador flujo Lenka', 'login': 'lenka_flow_operator',
@@ -23,13 +23,18 @@ class TestLenkaOperationalFlow(TransactionCase):
             'group_ids': [(6, 0, [cls.env.ref('base.group_user').id])],
         })
 
-    def _quote(self, company=None, user=None):
+    def _quote(self, company=None, user=None, client=None, guarantor=None):
         company = company or self.company
+        partners = self.env['res.partner'].with_company(company)
+        if client is None:
+            client = self.client if company == self.company else partners.create({'name': 'Fictitious other company client', 'company_id': company.id})
+        if guarantor is None:
+            guarantor = self.guarantor if company == self.company else partners.create({'name': 'Fictitious other company guarantor', 'company_id': company.id})
         model = self.env['lenka.financial.operation'].with_company(company)
         if user:
             model = model.with_user(user)
         return model.create({
-            'partner_id': self.client.id, 'guarantor_ids': [(6, 0, self.guarantor.ids)],
+            'partner_id': client.id, 'guarantor_ids': [(6, 0, guarantor.ids)],
             'company_id': company.id, 'operation_type': 'financing',
             'principal_amount': 12000.0, 'down_payment': 2000.0,
             'interest_rate': 3.0, 'rate_period': 'monthly', 'term_months': 12,
@@ -143,6 +148,11 @@ class TestLenkaOperationalFlow(TransactionCase):
             statement.with_user(self.operator).with_context(allowed_company_ids=self.company.ids).action_generate()
         self.assertFalse(quote.schedule_line_ids)
         self.assertFalse(statement.line_ids)
+
+    def test_cross_company_contact_cannot_be_assigned(self):
+        company = self.env['res.company'].create({'name': 'Fictitious contact isolation company'})
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self._quote(company=company, client=self.client, guarantor=self.guarantor)
 
     def test_mixed_company_generation_rejects_entire_batch(self):
         own = self._quote()
