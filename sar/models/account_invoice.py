@@ -433,7 +433,16 @@ class AccountMove(models.Model):
         if isinstance(vals_list, dict):
             vals_list = [vals_list]
 
+        default_move_type = self.default_get(['move_type']).get('move_type') or 'entry'
         for vals in vals_list:
+            # A general journal entry is not a fiscal document. Treasury and
+            # loan accountants must not need access to CAI configuration merely
+            # to create an internal accounting entry. Preserve fiscal handling
+            # for all other document types, including context defaults.
+            if (vals.get('move_type') or default_move_type) == 'entry':
+                vals['fiscal_control'] = False
+                vals['sequence_ids'] = False
+                continue
             if not vals.get("sequence_ids"):
                 vals["fiscal_control"] = 0
                 vals["sequence_ids"] = 0
@@ -465,12 +474,20 @@ class AccountMove(models.Model):
 
     @api.onchange('journal_id')
     def _onchange_journal_inh(self):
+        if self.move_type == 'entry':
+            self.fiscal_control = False
+            self.sequence_ids = False
+            return
         self.fiscal_control = self._default_fiscal_validated(
             self.company_id.id)
         self.sequence_ids = self._default_sequence(self.journal_id.id)
 
     @api.onchange("company_id")
     def onchange_company_id(self):
+        if self.move_type == 'entry':
+            self.fiscal_control = False
+            self.sequence_ids = False
+            return
         flag = 0
         fiscal_sequence_ids = self.env["sar.authorization.code"].search(
             [('company_id', '=', self.company_id.id), ('active', '=', True)])

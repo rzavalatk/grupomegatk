@@ -85,6 +85,35 @@ class TestSyntheticSARPosting(AccountTestInvoicingCommon):
             })],
         })
 
+    def test_internal_entry_does_not_open_fiscal_configuration(self):
+        sequence = self._synthetic_sequence()
+        accountant = new_test_user(self.env, login="qa_treasury_without_sar",
+                                   groups="base.group_user,account.group_account_manager",
+                                   company_id=self.env.company.id, company_ids=[Command.set(self.env.company.ids)])
+        self.assertFalse(accountant.has_group('sar.sar_fiscal_seq_manager'))
+        self.assertFalse(accountant.has_group('sar.sar_fiscal_seq_user'))
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            self.env['sar.authorization.code'].with_user(accountant).search([])
+        journal = self.env['account.journal'].create({
+            'name': 'Synthetic internal SAR isolation', 'code': 'QASR',
+            'type': 'general', 'company_id': self.env.company.id,
+        })
+        moves = self.env['account.move'].with_user(accountant)
+        entry = moves.with_context(default_move_type='entry').create({
+            'company_id': self.env.company.id, 'journal_id': journal.id,
+            'date': fields.Date.today(),
+        })
+        self.assertEqual(entry.move_type, 'entry')
+        self.assertFalse(entry.fiscal_control)
+        self.assertFalse(entry.sequence_ids)
+        # Omitted move_type must still respect the context fiscal document type.
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            moves.with_context(default_move_type='out_invoice').create({
+                'company_id': self.env.company.id, 'journal_id': sequence.journal_id.id,
+                'partner_id': self.partner_a.id,
+            })
+        self.assertEqual(sequence.number_next_actual, 1)
+
     def test_fictitious_selected_sequence_does_not_duplicate_number(self):
         sequence = self._synthetic_sequence()
         invoice = self._invoice(sequence)

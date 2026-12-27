@@ -82,6 +82,11 @@ class TestLenkaBanks(TransactionCase):
             checks[0].bank_check_ids.action_validate()
         with self.assertRaises(ValidationError):
             checks[0].bank_check_ids.generate_asiento()
+        # If the optional MEGATK invoice reset layer is present, exercise the
+        # native Lenka protection even when the actor holds its reset role.
+        role = self.env.ref('fields_megatk.group_reset_invoice_to_draft', raise_if_not_found=False)
+        if role:
+            self.env.user.write({'group_ids': [Command.link(role.id)]})
         with self.assertRaises(ValidationError):
             checks[0].move_id.button_draft()
 

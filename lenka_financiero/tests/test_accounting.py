@@ -1,3 +1,4 @@
+from odoo import Command
 from odoo.tests.common import TransactionCase
 from odoo.exceptions import ValidationError
 
@@ -105,9 +106,18 @@ class TestLenkaAccounting(TransactionCase):
         payment.action_cancel()
         self.assertEqual(move.state, 'cancel')
 
+    def _grant_fiscal_reset_permission_in_fixture(self):
+        # The optional MEGATK layer requires a separate reset-to-draft role.
+        # Grant it only to this transactional test user, so the tests still
+        # exercise the Lenka-specific repost guard after an authorized reset.
+        role = self.env.ref('fields_megatk.group_reset_invoice_to_draft', raise_if_not_found=False)
+        if role:
+            self.env.user.write({'group_ids': [Command.link(role.id)]})
+
     def test_cancelled_collection_move_cannot_be_reposted(self):
         payment = self._collection_with_draft_move()
         payment.action_cancel()
+        self._grant_fiscal_reset_permission_in_fixture()
         payment.move_id.button_draft()
         with self.assertRaises(ValidationError):
             payment.move_id.action_post()
@@ -283,6 +293,7 @@ class TestLenkaAccounting(TransactionCase):
     def test_cancelled_disbursement_move_cannot_be_posted(self):
         disbursement = self._disbursement_with_draft_move()
         disbursement.action_cancel()
+        self._grant_fiscal_reset_permission_in_fixture()
         disbursement.move_id.button_draft()
         with self.assertRaises(ValidationError):
             disbursement.move_id.action_post()

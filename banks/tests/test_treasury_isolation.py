@@ -70,6 +70,11 @@ class TestTreasuryIsolation(TransactionCase):
         self.assertTrue(transfer.number.startswith("LAB-T-"))
         self.assertEqual(move.state, "draft")
         self.assertEqual(move.company_id, self.company)
+        if 'fiscal_control' in move._fields:
+            self.assertFalse(self.manager.has_group('sar.sar_fiscal_seq_manager'))
+            self.assertFalse(self.manager.has_group('sar.sar_fiscal_seq_user'))
+            self.assertFalse(move.fiscal_control)
+            self.assertFalse(move.sequence_ids)
         self.assertEqual(len(move.line_ids), 2)
         self.assertAlmostEqual(sum(move.line_ids.mapped("debit")), 1000)
         self.assertAlmostEqual(sum(move.line_ids.mapped("credit")), 1000)
