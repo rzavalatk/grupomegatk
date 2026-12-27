@@ -1,4 +1,4 @@
-"""Synthetic UI parity checks only; no production website or external calls."""
+"""Synthetic UI and response confidentiality checks; no production website or external calls."""
 from lxml import html
 
 from odoo.tests import HttpCase, tagged
@@ -57,3 +57,38 @@ class TestRegisteredPriceVisibility(HttpCase):
     def test_internal_price_and_purchase_button_visible(self):
         self.authenticate(self.internal.login, self.internal.login)
         self._assert_prices_and_buttons(True, True)
+
+
+    def _variant_info(self):
+        result = self.url_open("/website_sale/get_combination_info", json={
+            "jsonrpc": "2.0", "method": "call", "id": 1, "params": {
+                "product_template_id": self.product.id,
+                "product_id": self.product.product_variant_id.id,
+                "combination": [], "add_qty": 1,
+            },
+        })
+        self.assertEqual(result.status_code, 200)
+        payload = result.json()
+        self.assertNotIn("error", payload)
+        return payload["result"]
+
+    def test_public_variant_response_does_not_expose_price(self):
+        info = self._variant_info()
+        self.assertEqual(info["product_id"], self.product.product_variant_id.id)
+        for key in ("price", "list_price", "price_extra", "base_unit_price", "compare_list_price"):
+            self.assertFalse(info.get(key), "Public response must not expose " + key)
+
+    def test_registered_variant_response_keeps_price(self):
+        self.authenticate(self.portal.login, self.portal.login)
+        info = self._variant_info()
+        self.assertGreater(info["price"], 0)
+
+    def test_public_catalog_html_does_not_embed_synthetic_price(self):
+        # Even if the visible price block is hidden, metadata and JSON
+        # embedded in the page must not disclose the protected price.
+        for route in ("/shop?search=QA+Visible+Catalog+Widget", self.product.website_url):
+            response = self.url_open(route)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(self.product.name, response.text)
+            for value in ("12789.43", "12,789.43", "12789,43", "12.789,43"):
+                self.assertNotIn(value, response.text, "Public markup discloses protected price")
