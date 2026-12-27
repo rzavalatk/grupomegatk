@@ -30,6 +30,7 @@ class TestMasterDataCompanyIsolation(TransactionCase):
         cls.shared_customer = cls.env['res.partner'].create({'name': 'QA Shared Customer', 'company_id': False, 'customer_rank': 1})
         cls.shared_vendor = cls.env['res.partner'].create({'name': 'QA Shared Vendor', 'company_id': False, 'supplier_rank': 1})
         cls.shared_product = cls.env['product.template'].create({'name': 'QA Shared Product', 'company_id': False, 'sale_ok': True, 'purchase_ok': True})
+        cls.companies.write({'megatk_strict_masterdata': True})
 
     def _as(self, record, company):
         return record.with_user(self.users[company.id]).with_context(allowed_company_ids=company.ids)
@@ -74,3 +75,17 @@ class TestMasterDataCompanyIsolation(TransactionCase):
                 model = self._as(rec.browse(), company)
                 self.assertFalse(model.search([('id', '=', rec.id)]),
                     'Unassigned business record is exposed to an unrelated company')
+
+
+    def test_approved_shared_technical_records_remain_visible(self):
+        self.shared_customer.sudo().write({'megatk_shared_technical': True})
+        self.shared_product.sudo().write({'megatk_shared_technical': True})
+        for company in self.companies:
+            for rec in (self.shared_customer, self.shared_product):
+                self.assertEqual(self._as(rec.browse(), company).search([('id', '=', rec.id)]).ids, rec.ids)
+
+    def test_strict_switch_off_preserves_legacy_shared_access(self):
+        company = self.companies[0]
+        company.write({'megatk_strict_masterdata': False})
+        for rec in (self.shared_vendor, self.shared_product):
+            self.assertEqual(self._as(rec.browse(), company).search([('id', '=', rec.id)]).ids, rec.ids)
