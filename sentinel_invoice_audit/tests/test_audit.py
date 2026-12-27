@@ -111,18 +111,24 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
             'company_ids': [Command.set([8])],
         })
         bank = self.data8['default_journal_bank']
+        # Native Enterprise payment moves require an outstanding account on the payment method.
+        method = bank.inbound_payment_method_line_ids[:1]
+        self.assertTrue(method)
+        method.payment_account_id = outstanding
         payment = self.env['account.payment'].with_company(self.company8).create({
             'partner_id': self.partner.id, 'partner_type': 'customer', 'payment_type': 'inbound',
             'amount': amount, 'date': date(2026, 11, 14), 'journal_id': bank.id,
-            'payment_method_line_id': bank.inbound_payment_method_line_ids[:1].id,
-            'outstanding_account_id': outstanding.id,
+            'payment_method_line_id': method.id,
         })
         payment.action_post()
+        self.assertEqual(payment.outstanding_account_id, outstanding)
+        self.assertTrue(payment.move_id, 'The test requires an actual native accounting entry')
         return payment
 
     def _partial(self, invoice, payment, amount):
         debit = invoice.line_ids.filtered(lambda line: line.account_id.account_type == 'asset_receivable')[:1]
         credit = payment.move_id.line_ids.filtered(lambda line: line.account_id.account_type == 'asset_receivable')[:1]
+        self.assertTrue(debit and credit and debit.date and credit.date)
         return self.env['account.partial.reconcile'].create({
             'debit_move_id': debit.id, 'credit_move_id': credit.id, 'amount': amount,
             'debit_amount_currency': amount, 'credit_amount_currency': amount,
