@@ -120,28 +120,38 @@ class TestResUsers(common.TransactionCase):
         payload = json.loads(news.message)["payload"]
         self.assertDictEqual(test_msg, payload)
 
+    def _module_notifications_since(self, existing):
+        # Odoo also publishes unrelated bus events when users are created or archived.
+        return (self.env['bus.bus'].search([]) - existing).filtered(
+            lambda event: json.loads(event.message).get('type') == 'web_notify'
+        )
+
     def test_notify_many(self):
         second_user = new_test_user(self.synthetic_env, login="synthetic_web_notice_second", groups="base.group_user")
         users = self.other_user | second_user
         self.assertTrue(all(users.mapped("active")))
         values = {'message': 'Synthetic two-recipient notification'}
         channels = users.mapped('notify_warning_channel_name')
-        bus = self.env['bus.bus']
-        existing = bus.search([('channel', 'in', channels)])
+        self.env.cr.precommit.run()
+        existing = self.env['bus.bus'].search([])
         self.env.user.notify_warning(target=users.partner_id, **values)
         self.env.cr.precommit.run()
-        news = bus.search([('channel', 'in', channels)]) - existing
+        news = self._module_notifications_since(existing)
         self.assertEqual(set(news.mapped('channel')), set(channels))
         self.assertEqual(len(news), 2)
+        for event in news:
+            payload = json.loads(event.message)['payload']
+            self.assertEqual(payload['message'], values['message'])
+            self.assertEqual(payload['type'], WARNING)
 
     def test_inactive_partner_recipient_not_notified(self):
         self.other_user.active = False
-        channel = self.other_user.notify_warning_channel_name
-        bus = self.env['bus.bus']
-        existing = bus.search([('channel', '=', channel)])
+        self.assertFalse(self.other_user.active)
+        self.env.cr.precommit.run()
+        existing = self.env['bus.bus'].search([])
         self.env.user.notify_warning(target=self.other_user.partner_id, message='Synthetic inactive target')
         self.env.cr.precommit.run()
-        self.assertFalse(bus.search([('channel', '=', channel)]) - existing)
+        self.assertFalse(self._module_notifications_since(existing))
 
     def test_notify_other_user(self):
         other_user = self.other_user
