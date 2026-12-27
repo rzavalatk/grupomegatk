@@ -107,10 +107,12 @@ class TestMasterDataCompanyIsolation(TransactionCase):
         for company in self.companies:
             other = (self.companies - company)[0]
             for model, record in [('res.partner', self.customers[company.id]), ('product.template', self.products[company.id])]:
-                with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                with self.assertRaises((AccessError, UserError, ValidationError), msg='Cross-company create: %s' % model), self.cr.savepoint():
                     self._as(self.env[model], company).create({'name': 'QA Forbidden create', 'company_id': other.id})
-                with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                with self.assertRaises((AccessError, UserError, ValidationError), msg='Cross-company reassignment: %s' % model), self.cr.savepoint():
                     self._as(record, company).write({'company_id': other.id})
+                with self.assertRaises((AccessError, UserError, ValidationError), msg='Removing ownership: %s' % model), self.cr.savepoint():
+                    self._as(record, company).write({'company_id': False})
                 self.assertEqual(record.company_id, company)
 
     def test_authorized_switch_does_not_merge_master_records(self):
@@ -143,3 +145,11 @@ class TestMasterDataCompanyIsolation(TransactionCase):
             visible = self._as(self.env['stock.quant'], company).search([('id', 'in', quant_ids)])
             self.assertEqual(visible.ids, quants[company.id].ids)
             self.assertEqual(visible.quantity, 2)
+
+    def test_variant_write_cannot_change_ownership(self):
+        company = self.companies[0]
+        variant = self._as(self.products[company.id].product_variant_id, company)
+        for target in (self.companies[1].id, False):
+            with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                variant.write({'company_id': target})
+        self.assertEqual(variant.company_id, company)

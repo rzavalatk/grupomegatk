@@ -1,4 +1,5 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError
 
 
 class ResCompany(models.Model):
@@ -28,10 +29,19 @@ class ResPartner(models.Model):
         if not self.env.su and self.env.user._is_internal() and self.env.company.megatk_strict_masterdata:
             vals_list = [dict(vals) for vals in vals_list]
             for vals in vals_list:
+                if vals.get('company_id') and vals['company_id'] != self.env.company.id:
+                    raise AccessError(_('Select the owning company before creating a business master record.'))
                 if not vals.get('company_id') and not vals.get('megatk_shared_technical'):
                     parent = self.browse(vals.get('parent_id'))
                     vals['company_id'] = (parent.company_id or self.env.company).id
         return super().create(vals_list)
+
+    def write(self, vals):
+        if (not self.env.su and self.env.user._is_internal()
+                and self.env.company.megatk_strict_masterdata
+                and 'company_id' in vals and vals['company_id'] != self.env.company.id):
+            raise AccessError(_('Changing the ownership of a business master record requires a deliberate administrator migration.'))
+        return super().write(vals)
 
 
 class ProductTemplate(models.Model):
@@ -46,6 +56,15 @@ class ProductTemplate(models.Model):
         if not self.env.su and self.env.user._is_internal() and self.env.company.megatk_strict_masterdata:
             vals_list = [dict(vals) for vals in vals_list]
             for vals in vals_list:
+                if vals.get('company_id') and vals['company_id'] != self.env.company.id:
+                    raise AccessError(_('Select the owning company before creating a business master record.'))
                 if not vals.get('company_id') and not vals.get('megatk_shared_technical'):
                     vals['company_id'] = self.env.company.id
         return super().create(vals_list)
+
+    def write(self, vals):
+        if (not self.env.su and self.env.user._is_internal()
+                and self.env.company.megatk_strict_masterdata
+                and 'company_id' in vals and vals['company_id'] != self.env.company.id):
+            raise AccessError(_('Changing the ownership of a business master record requires a deliberate administrator migration.'))
+        return super().write(vals)
