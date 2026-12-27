@@ -1,110 +1,76 @@
 <odoo>
   <data>
-     <!--View Total--> 
+    <!-- Keep the original XML IDs and group boundaries on Odoo 20 templates. -->
     <record id="custom_cart" model="ir.ui.view">
       <field name="name">cart.custom</field>
-      <field name="inherit_id" ref="website_sale.total" />
+      <field name="inherit_id" ref="website_sale.total"/>
       <field name="arch" type="xml">
-        <xpath expr="//div[@id='cart_total']//tr[@id='order_total_untaxed']//span" position="attributes">
+        <xpath expr="//tr[@name='o_order_total_untaxed']//span[@t-field='website_sale_order.amount_untaxed']" position="attributes">
           <attribute name="groups">base.group_portal,base.group_user</attribute>
         </xpath>
-        <xpath expr="//div[@id='cart_total']//tr[@id='order_total_taxes']//span" position="attributes">
+        <xpath expr="//tr[@name='o_order_total']//strong[@t-field='website_sale_order.amount_total']" position="attributes">
           <attribute name="groups">base.group_portal,base.group_user</attribute>
         </xpath>
-        <!--Arreglar en ya las pruebas-->
-        <!--<xpath expr="//div[@id='cart_total']//tr[@id='order_total']//strong[@class='monetary_field']" position="attributes">
-          <attribute name="groups">base.group_portal,base.group_user</attribute>
-        </xpath>-->
-      </field>
-    </record>
-
-
-     <!--View Cart Line -->
-     <!--Arreglar en ya las pruebas-->
-    <!--<record id="custom_cart_page" model="ir.ui.view">
-      <field name="name">page.cart.custom</field>
-      <field name="inherit_id" ref="website_sale.cart_lines" />
-      <field name="arch" type="xml">
-        <xpath expr="//table[@id='cart_products']//td[@name='price']" position="attributes">
+        <xpath expr="//tr[@name='o_order_delivery']//span[@t-out='website_sale_order.amount_delivery']" position="attributes">
           <attribute name="groups">base.group_portal,base.group_user</attribute>
         </xpath>
       </field>
-    </record>-->
-
-
-     <!--View Product-->
+    </record>
+    <template id="custom_cart_tax_lines" inherit_id="website_sale.order_tax_lines">
+      <xpath expr="//tr[@name='o_order_total_taxes']//td[@t-if='tax_included']//span[@t-out]" position="attributes">
+        <attribute name="groups">base.group_portal,base.group_user</attribute>
+      </xpath>
+      <xpath expr="//tr[@name='o_order_total_taxes']//td[@t-else]//span[@t-out]" position="attributes">
+        <attribute name="groups">base.group_portal,base.group_user</attribute>
+      </xpath>
+    </template>
     <record id="custom_product_details" model="ir.ui.view">
       <field name="name">custom.products.details</field>
-      <field name="inherit_id" ref="website_sale.product_price" />
+      <field name="inherit_id" ref="website_sale.product_price"/>
       <field name="arch" type="xml">
-        <xpath expr="//div[@itemprop='offers']" position="attributes">
+        <xpath expr="//div[@name='product_price']" position="attributes">
           <attribute name="groups">base.group_portal,base.group_user</attribute>
         </xpath>
       </field>
     </record>
-
-    <!--View Product item-->
     <record id="custom_product_details_item" model="ir.ui.view">
       <field name="name">custom.products.details.item</field>
-      <field name="inherit_id" ref="website_sale.products_item" />
+      <field name="inherit_id" ref="website_sale.products_item"/>
       <field name="arch" type="xml">
-        <xpath expr="//div[@itemprop='offers']" position="attributes">
+        <xpath expr="//div[@class='product_price']" position="attributes">
           <attribute name="groups">base.group_portal,base.group_user</attribute>
         </xpath>
-        <xpath expr="//div[contains(@class,'o_wsale_product_btn') or @class='o_wsale_product_btn']" position="attributes">
+        <xpath expr="//t[@t-if='product_price' and @t-out='product_price']" position="attributes">
+          <attribute name="groups">base.group_portal,base.group_user</attribute>
+        </xpath>
+        <xpath expr="//div[@class='o_wsale_product_btn']" position="attributes">
           <attribute name="groups">base.group_user</attribute>
         </xpath>
       </field>
     </record>
-    
-    <!--View Product Summary Cart-->
-    <!--Modificar luego en test-->  
-    <!--<record id="custom_product_summary_cart" model="ir.ui.view">
-      <field name="name">custom.product.summary.cart</field>
-      <field name="inherit_id" ref="website_sale.cart_summary" />
-      <field name="arch" type="xml">
-        <xpath expr="//td[contains(@class,'td-price') or @class='text-center td-price']" position="attributes">
-          <attribute name="groups">base.group_portal,base.group_user</attribute>
-        </xpath>
-      </field>
-    </record>-->
-
-    
-    <!-- View Product Summary Cart 2- -->
-    <!--Modificar luego en test-->  
-    <!--
-    <record id="custom_product_summary_cart_2" model="ir.ui.view">
-      <field name="name">custom.product.summary.cart.2</field>
-      <field name="inherit_id" ref="website_sale_comparison.product_compare" />
-      <field name="arch" type="xml">
-        <xpath expr="//div[contains(@class,'product_summary')]//span" position="attributes">
-          <attribute name="groups">base.group_portal,base.group_user</attribute>
-        </xpath>
-      </field>
-    </record>-->
-    
-    <!-- - View wishlist -->
-    <!--Modificar luego en test-->
-    <!--<record id="custom_product_wishlist" model="ir.ui.view">
-      <field name="name">custom.product.wishlist</field>
-      <field name="inherit_id" ref="website_sale_wishlist.product_wishlist" />
-      <field name="arch" type="xml">
-        <xpath expr="//tr[contains(@t-att-data-wish-id,'wish.id')]//td[3]" position="attributes">
-          <attribute name="groups">base.group_portal,base.group_user</attribute>
-        </xpath>
-      </field>
-    </record>-->
-
-    <!-- - View product -->
     <record id="custom_product_add_to_cart_wrap" model="ir.ui.view">
       <field name="name">custom.product.add_to_cart</field>
-      <field name="inherit_id" ref="website_sale.product" />
+      <field name="inherit_id" ref="website_sale.cta_wrapper"/>
       <field name="arch" type="xml">
-        <xpath expr="//div[@id='add_to_cart_wrap' or contains(@id,'add_to_cart')]" position="attributes">
+        <xpath expr="//div[@id='add_to_cart_wrap']" position="attributes">
           <attribute name="groups">base.group_user</attribute>
         </xpath>
       </field>
     </record>
-    
+    <template id="custom_base_unit_price" inherit_id="website_sale.base_unit_price">
+      <xpath expr="//small[contains(@class,'o_product_price_unit')]" position="attributes">
+        <attribute name="groups">base.group_portal,base.group_user</attribute>
+      </xpath>
+    </template>
+    <template id="custom_variant_extra_price" inherit_id="website_sale.badge_extra_price">
+      <xpath expr="//span[@t-if='ptav.show_price_extra and price_extra']" position="attributes">
+        <attribute name="groups">base.group_portal,base.group_user</attribute>
+      </xpath>
+    </template>
+    <template id="custom_cart_line_price" inherit_id="website_sale.cart_lines_price">
+      <xpath expr="//h6[@name='website_sale_cart_line_price']" position="attributes">
+        <attribute name="groups">base.group_portal,base.group_user</attribute>
+      </xpath>
+    </template>
   </data>
 </odoo>

@@ -15,7 +15,7 @@
     "license": "LGPL-3",
 
     'category': 'Website/eCommerce',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
 
     'depends': ['base', 'website', 'website_sale'],
 
