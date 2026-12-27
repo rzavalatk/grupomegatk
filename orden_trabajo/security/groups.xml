@@ -1,44 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data>
-    	<record model="ir.module.category" id="module_category_ot">
+        <record model="ir.module.category" id="module_category_ot">
                 <field name="name">Orden de Trabajo</field>
                 <field name="description">Orden de Trabajo</field>
                 <field name="sequence">4</field>
-    	</record>
-    	
+        </record>
+
+        <record id="privilege_orden_trabajo" model="res.groups.privilege">
+            <field name="name">Orden de trabajo</field>
+            <field name="category_id" ref="module_category_ot"/>
+        </record>
         <record id="ot_megatk" model="res.groups">
-    		<field name="category_id" ref="module_category_ot"/>
+            <field name="privilege_id" ref="privilege_orden_trabajo"/>
             <field name="name">Megatk</field>
         </record>
 
         <record id="ot_meditek" model="res.groups">
-            <field name="category_id" ref="module_category_ot"/>
+            <field name="privilege_id" ref="privilege_orden_trabajo"/>
             <field name="name">Meditek</field>
         </record>
-        
+
         <record id="ot_printex" model="res.groups">
-            <field name="category_id" ref="module_category_ot"/>
+            <field name="privilege_id" ref="privilege_orden_trabajo"/>
             <field name="name">Printex</field>
         </record>
-        
+
         <record id="ot_lenka" model="res.groups">
-            <field name="category_id" ref="module_category_ot"/>
+            <field name="privilege_id" ref="privilege_orden_trabajo"/>
             <field name="name">Lenka</field>
         </record>
-        
+
         <record id="ot_nic" model="res.groups">
-            <field name="category_id" ref="module_category_ot"/>
+            <field name="privilege_id" ref="privilege_orden_trabajo"/>
             <field name="name">Nicaragua</field>
         </record>
-        
+
         <record id="ot_kreat" model="res.groups">
-            <field name="category_id" ref="module_category_ot"/>
+            <field name="privilege_id" ref="privilege_orden_trabajo"/>
             <field name="name">Kreativa</field>
         </record>
-        
+
         <record id="ot_otros" model="res.groups">
-            <field name="category_id" ref="module_category_ot"/>
+            <field name="privilege_id" ref="privilege_orden_trabajo"/>
             <field name="name">otros</field>
         </record>
     </data>

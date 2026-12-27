@@ -29,7 +29,7 @@
                       </td>
                       <td class="text-right" style="vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);">
                           <span t-field="l.product_uom_qty"/>
-                          <span t-field="l.product_uom" groups="product.group_uom"/>
+                          <span t-field="l.product_uom_id" groups="uom.group_uom"/>
                       </td>
                     </tr>
                   </t>

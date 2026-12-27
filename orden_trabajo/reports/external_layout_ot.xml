@@ -6,7 +6,7 @@
                 <t t-set="o" t-value="doc"/>
             </t>
 
-            <t t-call="orden_trabajo.external_layout_standard_ot"><t t-raw="0"/></t>
+            <t t-call="orden_trabajo.external_layout_standard_ot"><t t-out="0"/></t>
         </template>
     </data>
 </odoo>

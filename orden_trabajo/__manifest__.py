@@ -5,11 +5,12 @@
     "description": "Orden de Trabajo",
     "category": "Uncategorized",
     "license": "LGPL-3",
-    "version": "18.01",
+    "version": "20.0.1.0.0",
     "depends": ["base",
         "base_import",
         "sale",
         "account",
+        "fields_megatk",
       ],
     # always loaded
     'data': [
