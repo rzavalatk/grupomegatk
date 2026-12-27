@@ -75,7 +75,7 @@ class TestRegisteredPriceVisibility(HttpCase):
     def test_public_variant_response_does_not_expose_price(self):
         info = self._variant_info()
         self.assertEqual(info["product_id"], self.product.product_variant_id.id)
-        for key in ("price", "list_price", "price_extra", "base_unit_price", "compare_list_price"):
+        for key in ("price", "list_price", "raw_pricelist_price", "price_extra", "base_unit_price", "compare_list_price"):
             self.assertFalse(info.get(key), "Public response must not expose " + key)
 
     def test_registered_variant_response_keeps_price(self):
@@ -91,4 +91,4 @@ class TestRegisteredPriceVisibility(HttpCase):
             self.assertEqual(response.status_code, 200)
             self.assertIn(self.product.name, response.text)
             for value in ("12789.43", "12,789.43", "12789,43", "12.789,43"):
-                self.assertNotIn(value, response.text, "Public markup discloses protected price")
+                self.assertFalse(value in response.text, "Public markup discloses protected price on " + route)
