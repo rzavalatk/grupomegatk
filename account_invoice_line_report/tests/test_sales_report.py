@@ -14,7 +14,8 @@ class TestSyntheticSoldProductReport(AccountTestInvoicingCommon):
         cls.own = cls.company_data['company']
         cls.other = cls.other_data['company']
         cls.env.user.sudo().write({'company_ids': [Command.link(cls.other.id)]})
-        for xmlid in ('sar.sar_fiscal_seq_user', 'fields_megatk.factura_credito_manager'):
+        for xmlid in ('sar.sar_fiscal_seq_user', 'fields_megatk.factura_credito_manager',
+                      'precios_megatk.usuario_lista_precio_megatk'):
             role = cls.env.ref(xmlid, raise_if_not_found=False)
             if role:
                 cls.env.user.sudo().write({'group_ids': [Command.link(role.id)]})
