@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id/id,operation,domain
+acees_model_payment_custom_user,account.payment.invoices.custom,model_account_payment_invoices_custom,group_deposito_custom_lectura,r,"[('company_id', 'in', company_ids)]"
+acees_model_payment_custom_mansger,account.payment.invoices.custom,model_account_payment_invoices_custom,group_deposito_custom_manager,crud,"[('company_id', 'in', company_ids)]"
+access_model_payment_line_custom_user,account.payment.line.custom,model_account_payment_line_custom,group_deposito_custom_lectura,r,"[('pago_id.company_id', 'in', company_ids)]"
+access_model_payment_line_custom_manager,account.payment.line.custom,model_account_payment_line_custom,group_deposito_custom_manager,crud,"[('pago_id.company_id', 'in', company_ids)]"

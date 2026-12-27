@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Gestión de Pago de clientes',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     'author': 'César Alejandro Rodriguez',
     'company': 'Honduras Open Spurce',
     'category': 'Accounting',
@@ -12,10 +12,11 @@
         "account",
         "mail",
         "banks",
+        "fields_megatk",
     ],
     'data': [
         "security/groups.xml",
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'data/account_pdc_data.xml',
         'views/account_payment_view.xml',
     ],
