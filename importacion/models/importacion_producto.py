@@ -2,7 +2,6 @@
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError, AccessError
-from datetime import date
 
 class ImportacionProducto(models.Model):
 	_name='import.product.mega'
@@ -163,9 +162,8 @@ class ImportacionProducto(models.Model):
 				'costo_real': costo_real,
 			}
 			id_precio = obj_precio.create(valores)
-		self.write({'state': 'validado',
-					'date': date.today()
-					})
+		# Preserve the recorded valuation date used for currency conversion.
+		self.write({'state': 'validado'})
 
 	@api.onchange('stock_pick_ids')
 	def _onchange_stock_pick_ids(self):

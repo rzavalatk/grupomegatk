@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
@@ -125,3 +127,67 @@ class TestSyntheticImportCost(TransactionCase):
         self.assertFalse(costing.sequence_id)
         self.assertFalse(receipt.ponderacion)
         self.assertFalse(self.product.x_costo_real)
+
+    def test_foreign_currency_expense_and_backdated_cost(self):
+        receipt = self._receipt()
+        currency = self.env['res.currency'].with_context(active_test=False).search([
+            ('id', '!=', self.company.currency_id.id), ('name', 'in', ['USD', 'EUR'])], limit=1)
+        self.assertTrue(currency)
+        currency.active = True
+        today = fields.Date.today()
+        valuation_date = today - timedelta(days=1)
+        self.env['res.currency.rate'].create([
+            {'currency_id': currency.id, 'company_id': self.company.id,
+             'name': valuation_date, 'rate': 0.5},
+            {'currency_id': currency.id, 'company_id': self.company.id,
+             'name': today, 'rate': 0.25},
+        ])
+        self.assertAlmostEqual(currency._convert(
+            1, self.company.currency_id, self.company, valuation_date, round=False), 2)
+        costing = self._import(receipt)
+        costing.write({'date': valuation_date, 'currency_id': currency.id})
+        costing.import_gsto_id.write({'amount': 40, 'currency_id': self.company.currency_id.id})
+        costing.validar()
+        self.assertEqual(costing.date, valuation_date)
+        self.assertAlmostEqual(costing.amount_total_gasto, 20)
+        self.assertAlmostEqual(costing.porcentaje, 10)
+        self.assertAlmostEqual(costing.costo_id.costo_real, 220)
+        self.assertAlmostEqual(self.product.x_costo_real, 220)
+
+    def test_purchase_dozen_discount_normalized_to_units(self):
+        unit = self.env.ref('uom.product_uom_unit')
+        dozen = self.env.ref('uom.product_uom_dozen')
+        self.product.uom_id = unit
+        vendor = self.env['res.partner'].create({'name': 'Synthetic import supplier'})
+        purchase = self.env['purchase.order'].create({
+            'partner_id': vendor.id, 'company_id': self.company.id,
+            'currency_id': self.company.currency_id.id,
+            'picking_type_id': self.warehouse.in_type_id.id,
+            'order_line': [Command.create({
+                'product_id': self.product.id, 'name': 'Synthetic dozen',
+                'product_qty': 2, 'uom_id': dozen.id, 'price_unit': 120,
+                'discount': 10, 'tax_ids': [Command.clear()],
+                'date_planned': fields.Datetime.now(),
+            })],
+        })
+        self.assertAlmostEqual(purchase.order_line.price_unit_discounted, 108)
+        purchase.button_confirm()
+        receipt = purchase.picking_ids
+        self.assertEqual(len(receipt), 1)
+        move = receipt.move_ids
+        self.assertEqual(len(move), 1)
+        move.quantity = move.product_uom_qty
+        move.picked = True
+        receipt.button_validate()
+        self.assertEqual(receipt.state, 'done')
+        costing = self.env['import.product.mega'].new({
+            'date': fields.Date.today(), 'company_id': self.company.id,
+            'currency_id': self.company.currency_id.id,
+            'stock_pick_ids': [Command.set(receipt.ids)],
+        })
+        costing._onchange_stock_pick_ids()
+        self.assertEqual(len(costing.import_line_id), 1)
+        line = costing.import_line_id
+        self.assertAlmostEqual(line.quantity, 24)
+        self.assertAlmostEqual(line.price_unit, 9)
+        self.assertAlmostEqual(line.price_subtotal, 216)
