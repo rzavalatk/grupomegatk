@@ -1,4 +1,3 @@
-from base64 import b64decode
 from unittest.mock import patch
 from odoo import Command
 from odoo.tests import tagged
@@ -23,8 +22,8 @@ class TestSyntheticInvoiceQR(AccountTestInvoicingCommon):
         target = invoice._invoice_qr_target()
         self.assertTrue(target.endswith('/web/login?redirect=/my/invoices/%s' % invoice.id))
         self.assertNotIn('access_token',target)
-        self.assertTrue(b64decode(generate_qr_code(target)).startswith(b'\x89PNG\r\n\x1a\n'))
+        self.assertTrue(generate_qr_code(target).content.startswith(b'\x89PNG\r\n\x1a\n'))
         with patch('odoo.addons.invoice_qr_code.models.invoice.generate_qr_code', wraps=generate_qr_code) as generator:
             invoice._generate_qr_code()
             generator.assert_called_once_with(target)
-        self.assertTrue(b64decode(invoice.qr_image).startswith(b'\x89PNG'))
+        self.assertTrue(invoice.qr_image.content.startswith(b'\x89PNG'))

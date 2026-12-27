@@ -1,7 +1,7 @@
 
 from odoo import models, fields, api
 import qrcode
-import base64
+from odoo.tools import BinaryBytes
 from io import BytesIO
 
 def generate_qr_code(value):
@@ -15,8 +15,7 @@ def generate_qr_code(value):
     img = qr.make_image()
     stream = BytesIO()
     img.save(stream, format="PNG")
-    qr_img = base64.b64encode(stream.getvalue())
-    return qr_img
+    return BinaryBytes(stream.getvalue(), filename="invoice-qr.png")
 
 
 
