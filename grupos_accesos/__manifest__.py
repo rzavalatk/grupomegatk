@@ -19,9 +19,9 @@
     "license": "LGPL-3",
 
     'category': 'Usuarios',
-    'version': '0.1',
+    'version': '20.0.1.0.0',
 
-    'depends': ['base','sale','account','stock'],
+    'depends': ['base','base_setup','sale_stock','account','stock','crm'],
 
     'data': [
         'security/groups.xml',

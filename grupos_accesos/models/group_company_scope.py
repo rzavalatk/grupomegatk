@@ -37,54 +37,50 @@ class ResUsers(models.Model):
 class StockQuant(models.Model):
     _inherit = "stock.quant"
 
-    def action_apply_inventory(self):
+    def action_apply_inventory(self, date=None):
         user = self.env.user
-        company = self.env.company
-
-        if (
-            user._company_restriction_active_for_group(
-                "grupos_accesos.group_inventory_adjustments_access", company=company
-            )
-            and not user.has_group("grupos_accesos.group_inventory_adjustments_access")
-        ):
-            raise AccessError(_(
-                "No tiene permisos para aplicar ajustes de inventario en esta empresa."
-            ))
-
-        return super().action_apply_inventory()
+        for quant in self:
+            company = quant.company_id or self.env.company
+            if (user._company_restriction_active_for_group(
+                    "grupos_accesos.group_inventory_adjustments_access", company=company)
+                    and not user.has_group("grupos_accesos.group_inventory_adjustments_access")):
+                raise AccessError(_("No tiene permisos para aplicar ajustes de inventario en esta empresa."))
+        return super().action_apply_inventory(date=date)
 
 
-class StockScrap(models.Model):
-    _inherit = "stock.scrap"
+class StockMoveScrapAccess(models.Model):
+    # Odoo 20 represents scrap as stock.move, rather than stock.scrap.
+    _inherit = "stock.move"
 
     def _check_scrap_access_by_company(self):
         user = self.env.user
-        restricted_scraps = self.filtered(
-            lambda scrap: user._company_restriction_active_for_group(
-                "grupos_accesos.group_inventory_scrap_access",
-                company=scrap.company_id or self.env.company,
-            )
-            and not user.has_group("grupos_accesos.group_inventory_scrap_access")
-        )
-        if restricted_scraps:
-            raise AccessError(_(
-                "No tiene permisos para operar desechos de inventario en esta empresa."
-            ))
+        for move in self:
+            if (user._company_restriction_active_for_group(
+                    "grupos_accesos.group_inventory_scrap_access",
+                    company=move.company_id or self.env.company)
+                    and not user.has_group("grupos_accesos.group_inventory_scrap_access")):
+                raise AccessError(_("No tiene permisos para operar desechos de inventario en esta empresa."))
 
     @api.model_create_multi
     def create(self, vals_list):
-        scraps = super().create(vals_list)
-        scraps._check_scrap_access_by_company()
-        return scraps
+        moves = super().create(vals_list)
+        moves.filtered("is_scrap")._check_scrap_access_by_company()
+        return moves
 
     def write(self, vals):
-        self._check_scrap_access_by_company()
-        return super().write(vals)
+        self.filtered(lambda move: move.is_scrap or vals.get("is_scrap"))._check_scrap_access_by_company()
+        result = super().write(vals)
+        self.filtered("is_scrap")._check_scrap_access_by_company()
+        return result
 
-    def action_validate(self):
+    def action_scrap(self):
         self._check_scrap_access_by_company()
-        return super().action_validate()
-    
-    
-    
-    
+        return super().action_scrap()
+
+    def _action_scrap(self):
+        self._check_scrap_access_by_company()
+        return super()._action_scrap()
+
+    def _action_done(self, *args, **kwargs):
+        self.filtered("is_scrap")._check_scrap_access_by_company()
+        return super()._action_done(*args, **kwargs)

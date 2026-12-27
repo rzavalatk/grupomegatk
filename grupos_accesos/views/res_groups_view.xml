@@ -6,7 +6,7 @@
             <field name="model">res.groups</field>
             <field name="inherit_id" ref="base.view_groups_form"/>
             <field name="arch" type="xml">
-                <xpath expr="//field[@name='category_id']" position="after">
+                <xpath expr="//field[@name='privilege_id']" position="after">
                     <field
                         name="restriction_company_ids"
                         widget="many2many_tags"

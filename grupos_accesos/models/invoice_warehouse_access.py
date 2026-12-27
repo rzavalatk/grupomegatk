@@ -1,6 +1,15 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
+# Internal-only marker; callers cannot grant themselves permission via RPC context.
+_DELIVERY_VALIDATION_TOKEN = object()
+
+def _without_delivery_token(result):
+    if isinstance(result, dict) and isinstance(result.get("context"), dict):
+        result = dict(result, context={k: v for k, v in result["context"].items()
+                                      if k != "allow_delivery_validation_write"})
+    return result
+
 
 class ResUsers(models.Model):
     _inherit = "res.users"
@@ -62,11 +71,11 @@ class AccountMove(models.Model):
     def _get_user_allowed_warehouses(self, user, company=None):
         allowed = user.allowed_invoice_warehouse_ids
         if allowed:
-            return allowed
+            return allowed.filtered(lambda wh: not company or wh.company_id == company)
 
         default_warehouses = self._collect_user_default_warehouses(user, company=company)
         if default_warehouses:
-            return default_warehouses
+            return default_warehouses.filtered(lambda wh: not company or wh.company_id == company)
 
         return self.env["stock.warehouse"]
 
@@ -169,7 +178,7 @@ class SaleOrder(models.Model):
 
     def write(self, vals):
         res = super().write(vals)
-        if "warehouse_id" in vals:
+        if {"warehouse_id", "company_id"} & vals.keys():
             self._check_user_allowed_sale_warehouses()
         return res
 
@@ -183,7 +192,7 @@ class StockPicking(models.Model):
 
     def _check_delivery_edit_access(self):
         user = self.env.user
-        if self.env.context.get("allow_delivery_validation_write"):
+        if self.env.context.get("allow_delivery_validation_write") is _DELIVERY_VALIDATION_TOKEN:
             return
 
         restricted_pickings = self.filtered(
@@ -201,20 +210,21 @@ class StockPicking(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        return super(StockPicking, self.with_context(allow_delivery_validation_write=True)).create(vals_list)
+        records = super(StockPicking, self.with_context(allow_delivery_validation_write=_DELIVERY_VALIDATION_TOKEN)).create(vals_list)
+        return records.with_env(self.env)
 
     def write(self, vals):
         self._check_delivery_edit_access()
         return super().write(vals)
 
     def action_confirm(self):
-        return super(StockPicking, self.with_context(allow_delivery_validation_write=True)).action_confirm()
+        return _without_delivery_token(super(StockPicking, self.with_context(allow_delivery_validation_write=_DELIVERY_VALIDATION_TOKEN)).action_confirm())
 
     def action_assign(self):
-        return super(StockPicking, self.with_context(allow_delivery_validation_write=True)).action_assign()
+        return _without_delivery_token(super(StockPicking, self.with_context(allow_delivery_validation_write=_DELIVERY_VALIDATION_TOKEN)).action_assign())
 
     def button_validate(self):
-        return super(StockPicking, self.with_context(allow_delivery_validation_write=True)).button_validate()
+        return _without_delivery_token(super(StockPicking, self.with_context(allow_delivery_validation_write=_DELIVERY_VALIDATION_TOKEN)).button_validate())
 
 
 class StockMove(models.Model):
@@ -222,11 +232,12 @@ class StockMove(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        return super(StockMove, self.with_context(allow_delivery_validation_write=True)).create(vals_list)
+        records = super(StockMove, self.with_context(allow_delivery_validation_write=_DELIVERY_VALIDATION_TOKEN)).create(vals_list)
+        return records.with_env(self.env)
 
     def _check_delivery_edit_access(self):
         user = self.env.user
-        if self.env.context.get("allow_delivery_validation_write"):
+        if self.env.context.get("allow_delivery_validation_write") is _DELIVERY_VALIDATION_TOKEN:
             return
 
         restricted_moves = self.filtered(
@@ -253,11 +264,12 @@ class StockMoveLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        return super(StockMoveLine, self.with_context(allow_delivery_validation_write=True)).create(vals_list)
+        records = super(StockMoveLine, self.with_context(allow_delivery_validation_write=_DELIVERY_VALIDATION_TOKEN)).create(vals_list)
+        return records.with_env(self.env)
 
     def _check_delivery_edit_access(self):
         user = self.env.user
-        if self.env.context.get("allow_delivery_validation_write"):
+        if self.env.context.get("allow_delivery_validation_write") is _DELIVERY_VALIDATION_TOKEN:
             return
 
         restricted_lines = self.filtered(
