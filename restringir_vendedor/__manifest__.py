@@ -14,7 +14,7 @@
     'website': "azelaya@megatk.com",
     'category': 'Usuarios',
     "license": "LGPL-3",
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     'depends': ['base','crm','sale'],
     'data': [
         # 'security/security.xml',
