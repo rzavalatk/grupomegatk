@@ -19,11 +19,11 @@
     # Check https://github.com/odoo/odoo/blob/12.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Usuarios',
-    'version': '0.1',
+    'version': '20.0.1.0.0',
     "license": "LGPL-3",
 
     # any module necessary for this one to work correctly
-    'depends': ['base','website'],
+    'depends': ['base', 'website', 'auth_signup'],
 
     # always loaded
     'data': [
