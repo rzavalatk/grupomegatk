@@ -6,8 +6,11 @@ import unittest
 
 try:
     from odoo.tests.common import BaseCase
+    from odoo.tests import tagged
 except ModuleNotFoundError:
     BaseCase = unittest.TestCase
+    def tagged(*args):
+        return lambda cls: cls
 
 spec = importlib.util.spec_from_file_location(
     'megatk_https_policy', Path(__file__).with_name('redirect.py'),
@@ -16,6 +19,7 @@ policy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(policy)
 
 
+@tagged("post_install", "-at_install")
 class TestHttpsPolicy(BaseCase):
     def test_public_http_home(self):
         self.assertEqual(policy.https_target('http://www.megatk.net/'),

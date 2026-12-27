@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 try:
     from odoo.tests.common import TransactionCase
+    from odoo.tests import tagged
 except ModuleNotFoundError:
     TransactionCase = None
 
@@ -13,6 +14,7 @@ if TransactionCase is not None:
     from werkzeug.routing import RequestRedirect
     from . import ir_http
 
+    @tagged("post_install", "-at_install")
     class TestHttpsRouting(TransactionCase):
         def test_installed_hook_redirects_before_dispatch(self):
             fake = SimpleNamespace(httprequest=SimpleNamespace(
