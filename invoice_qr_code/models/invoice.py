@@ -33,7 +33,7 @@ class AccountMove(models.Model):
         elif self.company_id.id == 9:
             base_url = 'https://meditekhn.net'
         else:
-            base_url = self.env['ir.config_parameter'].sudo().get_param('web.base.url') or ''
+            base_url = self.env['ir.config_parameter'].sudo().get_str('web.base.url') or ''
         # Only the normal portal login route; no access tokens or credentials.
         return "%s/web/login?redirect=/my/invoices/%s" % (base_url.rstrip('/'), self.id)
 
