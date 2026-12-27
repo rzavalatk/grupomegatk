@@ -15,6 +15,9 @@ class TestSyntheticWorkOrder(TransactionCase):
             'ot_arte':True,'ot_instalacion':True,'ot_observaciones':'QA-WORK-ORDER-NOTE',
             'order_line':[Command.create({'product_id':product.id,'product_uom_qty':2,'price_unit':50,
                 'x_series':'QA-WORK-ORDER-SERIAL'})]})
+        self.assertIn('Synthetic print job', order.order_line.label)
+        self.assertEqual(order.order_line.x_series, 'QA-WORK-ORDER-SERIAL')
+        self.assertEqual(order.ot_observaciones, 'QA-WORK-ORDER-NOTE')
         self.assertTrue(order.ot_arte)
         self.assertFalse(order.ot_ojetes)
         self.assertEqual(order.order_line.product_uom_qty,2)

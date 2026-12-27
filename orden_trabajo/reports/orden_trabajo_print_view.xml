@@ -24,8 +24,8 @@
                   <t t-foreach="o.order_line" t-as="l">
                     <tr>
                       <td style="vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);">
-                        <span t-field="l.name"/>
-                        <p t-if="l.x_series"><span t-esc="l.x_series"/></p>
+                        <span t-out="l.label or l.name or l.product_id.display_name or ''"/>
+                        <p t-if="l.x_series"><span t-out="l.x_series"/></p>
                       </td>
                       <td class="text-right" style="vertical-align: middle; border-left: 1px solid rgb(13, 143, 210);border-right: 1px solid rgb(13, 143, 210);">
                           <span t-field="l.product_uom_qty"/>
@@ -102,7 +102,7 @@
           <br/><br/><br/><br/><br/><br/><br/><br/><br/><br/>
           <div class='ot1'>
             Observaciones: <br/>
-            &amp;nbsp;&amp;nbsp;&amp;nbsp;<span t-esc="o.ot_observaciones"/>
+            &amp;nbsp;&amp;nbsp;&amp;nbsp;<span t-out="o.ot_observaciones"/>
           </div>
         </div>  
       </t>
