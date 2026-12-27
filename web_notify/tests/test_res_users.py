@@ -4,12 +4,21 @@
 import json
 
 from odoo import SUPERUSER_ID, exceptions
+from odoo.tests import tagged
+from odoo.tests.common import new_test_user
 from odoo.tests import common
 
 from ..models.res_users import DANGER, DEFAULT, INFO, SUCCESS, WARNING
 
 
+@tagged("post_install", "-at_install")
 class TestResUsers(common.TransactionCase):
+    def setUp(self):
+        super().setUp()
+        if not self.env.cr.dbname.startswith("grupomegatk-codex-odoo20-parallel-20261224-"):
+            raise AssertionError("Bus notification tests require isolated synthetic lab")
+        self.other_user = new_test_user(self.env, login="synthetic_web_notice_user", groups="base.group_user")
+
     def test_notify_success(self):
         bus_bus = self.env["bus.bus"]
         domain = [("channel", "=", self.env.user.notify_success_channel_name)]
@@ -111,25 +120,46 @@ class TestResUsers(common.TransactionCase):
         self.assertDictEqual(test_msg, payload)
 
     def test_notify_many(self):
-        # check that the notification of a list of users is done with
-        # a single call to the bus
-        users = self.env.user.search([(1, "=", 1)])
-
-        self.assertTrue(len(users) > 1)
-        self.env.user.notify_warning(message="message", target=users.partner_id)
+        users = self.env.user | self.other_user
+        values = {'message': 'Synthetic two-recipient notification'}
+        channels = users.mapped('notify_warning_channel_name')
+        bus = self.env['bus.bus']
+        existing = bus.search([('channel', 'in', channels)])
+        self.env.user.notify_warning(target=users.partner_id, **values)
+        self.env.cr.precommit.run()
+        news = bus.search([('channel', 'in', channels)]) - existing
+        self.assertEqual(set(news.mapped('channel')), set(channels))
+        self.assertEqual(len(news), 2)
 
     def test_notify_other_user(self):
-        other_user = self.env.ref("base.user_demo")
+        other_user = self.other_user
         other_user_model = self.env["res.users"].with_user(other_user)
         with self.assertRaises(exceptions.UserError):
             other_user_model.browse(self.env.uid).notify_info(message="hello")
 
         # This method for SUPER user
-        other_user = self.env.ref("base.user_demo")
+        other_user = self.other_user
         other_user_model = self.env["res.users"].with_user(other_user)
         with self.assertRaises(exceptions.UserError):
             other_user_model.browse(SUPERUSER_ID).notify_info(message="hello")
 
     def test_notify_admin_allowed_other_user(self):
-        other_user = self.env.ref("base.user_demo")
+        other_user = self.other_user
         other_user.notify_info(message="hello")
+
+    def test_explicit_target_cannot_bypass_recipient_restriction(self):
+        user = self.other_user.with_user(self.other_user)
+        with self.assertRaises(exceptions.UserError):
+            user.notify_warning(target=self.env.user.partner_id, message="Blocked")
+        with self.assertRaises(exceptions.UserError):
+            user.notify_warning(target=self.env.user, message="Blocked")
+
+    def test_html_payload_removes_script(self):
+        domain = [("channel", "=", self.env.user.notify_info_channel_name)]
+        bus_bus=self.env["bus.bus"]
+        existing=bus_bus.search(domain)
+        self.env.user.notify_info(message="<script>bad()</script><b>QA</b>", html=True)
+        self.env.cr.precommit.run()
+        payload=json.loads((bus_bus.search(domain)-existing).message)["payload"]
+        self.assertNotIn("<script",payload["message"])
+        self.assertIn("QA",payload["message"])

@@ -6,7 +6,7 @@
     "name": "Web Notify",
     "summary": """
         Send notification messages to user""",
-    "version": "18.0.1.1.1",
+    "version": "20.0.1.0.0",
     "license": "LGPL-3",
     "author": "ACSONE SA/NV," "AdaptiveCity," "Odoo Community Association (OCA)",
     "development_status": "Production/Stable",
@@ -14,8 +14,7 @@
     "depends": ["web", "bus", "base", "mail"],
     "assets": {
         "web.assets_backend": [
-            "web_notify/static/src/js/web_client.js",
-            "web_notify/static/src/js/services/*.js",
+            "web_notify/static/src/js/services/notification_services.esm.js",
         ]
     },
     "demo": ["views/res_users_demo.xml"],

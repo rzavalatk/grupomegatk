@@ -4,6 +4,7 @@ from odoo import _, api, exceptions, fields, models
 
 from odoo.addons.bus.models.bus import channel_with_db, json_dump
 from odoo.addons.web.controllers.utils import clean_action
+from odoo.tools import html_sanitize
 
 DEFAULT_MESSAGE = "Default message"
 
@@ -21,19 +22,19 @@ class ResUsers(models.Model):
     def _compute_channel_names(self):
         for record in self:
             record.notify_success_channel_name = json_dump(
-                channel_with_db(self.env.cr.dbname, record.partner_id)
+                channel_with_db(self.env.cr.dbname, record)
             )
             record.notify_danger_channel_name = json_dump(
-                channel_with_db(self.env.cr.dbname, record.partner_id)
+                channel_with_db(self.env.cr.dbname, record)
             )
             record.notify_warning_channel_name = json_dump(
-                channel_with_db(self.env.cr.dbname, record.partner_id)
+                channel_with_db(self.env.cr.dbname, record)
             )
             record.notify_info_channel_name = json_dump(
-                channel_with_db(self.env.cr.dbname, record.partner_id)
+                channel_with_db(self.env.cr.dbname, record)
             )
             record.notify_default_channel_name = json_dump(
-                channel_with_db(self.env.cr.dbname, record.partner_id)
+                channel_with_db(self.env.cr.dbname, record)
             )
 
     notify_success_channel_name = fields.Char(compute="_compute_channel_names")
@@ -126,27 +127,31 @@ class ResUsers(models.Model):
         action=None,
         params=None,
     ):
-        if not (self.env.user._is_admin() or self.env.su) and any(
-            user.id != self.env.uid for user in self
-        ):
-            raise exceptions.UserError(
-                _("Sending a notification to another user is forbidden.")
-            )
+        is_admin = self.env.user._is_admin() or self.env.su
+        if not is_admin and any(user.id != self.env.uid for user in self):
+            raise exceptions.UserError(_("Sending a notification to another user is forbidden."))
         if not target:
-            target = self.partner_id
+            users = self
+        elif target._name == 'res.users':
+            users = target
+        elif target._name == 'res.partner':
+            if not is_admin and target != self.env.user.partner_id:
+                raise exceptions.UserError(_("Sending a notification to another user is forbidden."))
+            users = self.sudo().search([('partner_id', 'in', target.ids), ('active', '=', True)])
+        else:
+            raise exceptions.UserError(_("Invalid notification recipient."))
+        if not is_admin and any(user.id != self.env.uid for user in users):
+            raise exceptions.UserError(_("Sending a notification to another user is forbidden."))
         if action:
             action = clean_action(action, self.env)
         bus_message = {
             "type": type_message,
-            "message": message,
+            "message": str(html_sanitize(message)) if html else str(message),
             "title": title,
             "sticky": sticky,
             "html": html,
             "action": action,
             "params": dict(params or []),
         }
-        for partner in target:
-            partner._bus_send(
-                "web_notify",
-                bus_message,
-            )
+        for user in users:
+            user._bus_send("web_notify", bus_message)

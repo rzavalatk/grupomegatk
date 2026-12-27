@@ -1,5 +1,6 @@
 import {markup} from "@odoo/owl";
 import {registry} from "@web/core/registry";
+import { _t } from "@web/core/l10n/translation";
 
 export const webNotificationService = {
     dependencies: ["bus_service", "notification", "action"],
@@ -12,7 +13,7 @@ export const webNotificationService = {
 
                 buttons = [
                     {
-                        name: params.button_name || env._t("Open"),
+                        name: params.button_name || _t("Open"),
                         primary: true,
                         onClick: async () => {
                             await action.doAction(notification.action);
@@ -23,13 +24,12 @@ export const webNotificationService = {
             }
 
             const notificationRemove = notificationService.add(
-                markup(notification.message),
+                notification.html ? markup(notification.message) : String(notification.message),
                 {
                     title: notification.title,
-                    type: notification.type,
+                    type: notification.type === "default" ? "info" : notification.type,
                     sticky: notification.sticky,
                     className: notification.className,
-                    messageIsHtml: notification.html,
                     buttons: buttons.map((button) => {
                         const onClick = button.onClick;
                         button.onClick = async () => {
