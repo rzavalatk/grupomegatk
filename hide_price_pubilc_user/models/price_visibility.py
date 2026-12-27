@@ -47,3 +47,15 @@ class ProductTemplate(models.Model):
             data.pop('price', None)
             data.pop('discount', None)
         return data
+
+
+class ProductProduct(models.Model):
+    _inherit = 'product.product'
+
+    def _prepare_jsonld_vals(self, **kwargs):
+        values = super()._prepare_jsonld_vals(**kwargs)
+        if self.env['product.template']._hide_public_website_prices():
+            # Product SEO structured data is public even when the price div
+            # is not rendered. Keep product identity, omit the priced offer.
+            values.pop('offers', None)
+        return values

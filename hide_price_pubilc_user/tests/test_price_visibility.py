@@ -91,4 +91,6 @@ class TestRegisteredPriceVisibility(HttpCase):
             self.assertEqual(response.status_code, 200)
             self.assertIn(self.product.name, response.text)
             for value in ("12789.43", "12,789.43", "12789,43", "12.789,43"):
-                self.assertFalse(value in response.text, "Public markup discloses protected price on " + route)
+                if value in response.text:
+                    index = response.text.index(value)
+                    self.fail("PRICE " + route + " " + response.text[max(0, index-48):index+35])
