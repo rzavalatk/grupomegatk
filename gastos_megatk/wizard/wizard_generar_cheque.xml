@@ -13,11 +13,12 @@
 <group  colspan="4">
     <group >
         <!--<field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>-->
-        <field name="company_id" options="{'no_create': True}"/>
+        <field name="expense_id" invisible="1"/>
+        <field name="company_id" readonly="1" options="{'no_create': True}"/>
         <field name="banco_id" options="{'no_create': True}" domain="[('type', 'in',['bank']),('company_id', '=', company_id)]"/>
         <field name="name" />
         <field name="monto"/>
-        
+
         <!--<field name="doc_type" />-->
     </group>
     <group cols="2">
@@ -26,12 +27,12 @@
         <field name="doc_type"/>
         <field name="currency_id"/>
         <field name="es_moneda_base" invisible="1"/>
-        <field name="currency_rate" modifiers="{'invisible': [('es_moneda_base','=', True)]}"/>
+        <field name="currency_rate" invisible="(es_moneda_base)"/>
     </group>
 </group>
 <footer>
   <button name="generate_cheque" string="Generar" type="object" class="oe_highlight"/>
-  <button class="oe_highlight" special="cancel" string="Cancelar"/>       
+  <button class="oe_highlight" special="cancel" string="Cancelar"/>
 </footer>
 </sheet>
 </form>

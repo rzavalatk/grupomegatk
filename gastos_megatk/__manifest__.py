@@ -1,7 +1,7 @@
 # -*- encoding: utf-8 -*-
 {
     "name": "Gestión de gastos Grupo Mega",
-    "version": "18.1",
+    "version": "20.0.1.0.0",
     "category": "accounting",
     "author": "David Zuniga - MegaTK",
     "license": "LGPL-3",
@@ -14,7 +14,7 @@
     ],
     "data": [
         "security/groups.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "wizard/wizard_generar_cheque.xml",
         "views/gastos_view.xml",
         "views/res_partner_view.xml",

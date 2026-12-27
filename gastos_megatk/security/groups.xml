@@ -8,44 +8,74 @@
     <field name="sequence">5</field>
 </record>
 
+<record id="privilege_gastos_personal" model="res.groups.privilege">
+    <field name="name">Gastos de personal</field>
+    <field name="category_id" ref="module_gastos_personales"/>
+</record>
+
+<record id="privilege_gastos_tarjeta" model="res.groups.privilege">
+    <field name="name">Gastos con tarjeta</field>
+    <field name="category_id" ref="module_gastos_personales"/>
+</record>
+
+<record id="privilege_gastos_aprobar" model="res.groups.privilege">
+    <field name="name">Aprobación de gastos</field>
+    <field name="category_id" ref="module_gastos_personales"/>
+</record>
+
+<record id="privilege_gastos_rechazar" model="res.groups.privilege">
+    <field name="name">Rechazo de gastos</field>
+    <field name="category_id" ref="module_gastos_personales"/>
+</record>
+
+<record id="privilege_gastos_liquidar" model="res.groups.privilege">
+    <field name="name">Liquidación de gastos</field>
+    <field name="category_id" ref="module_gastos_personales"/>
+</record>
+
+<record id="privilege_gastos_desembolso" model="res.groups.privilege">
+    <field name="name">Desembolso de gastos</field>
+    <field name="category_id" ref="module_gastos_personales"/>
+</record>
+
 <record id="grupo_gastos_personal_manager" model="res.groups">
-<field name="category_id" ref="module_gastos_personales"/>
+<field name="privilege_id" ref="privilege_gastos_personal"/>
 	<field name="name">Gastos de personal manager</field>
 </record>
 
 <record id="grupo_gastos_personal_user" model="res.groups">
-<field name="category_id" ref="module_gastos_personales"/>
+<field name="privilege_id" ref="privilege_gastos_personal"/>
 	<field name="name">Gastos de personal usuario</field>
 </record>
 
 <record id="grupo_gastos_tarjeta_manager" model="res.groups">
-<field name="category_id" ref="module_gastos_personales"/>
+<field name="privilege_id" ref="privilege_gastos_tarjeta"/>
 	<field name="name">Gastos de tarjeta manager</field>
 </record>
 
 <record id="grupo_gastos_tarjeta_user" model="res.groups">
-<field name="category_id" ref="module_gastos_personales"/>
+<field name="privilege_id" ref="privilege_gastos_tarjeta"/>
 	<field name="name">Gastos de tarjeta usuario</field>
 </record>
 
 
 <record id="grupo_gastos_personal_aprobar" model="res.groups">
-<field name="category_id" ref="module_gastos_personales"/>
+<field name="privilege_id" ref="privilege_gastos_aprobar"/>
 	<field name="name">Aprobar gastos</field>
 </record>
 
 <record id="grupo_gastos_personal_rechazar" model="res.groups">
-<field name="category_id" ref="module_gastos_personales"/>
+<field name="privilege_id" ref="privilege_gastos_rechazar"/>
 	<field name="name">Rechazar gastos</field>
 </record>
 
 <record id="grupo_gastos_personal_liquidar" model="res.groups">
-<field name="category_id" ref="module_gastos_personales"/>
+<field name="privilege_id" ref="privilege_gastos_liquidar"/>
     <field name="name">Liquidar gastos</field>
 </record>
 
 <record id="grupo_gastos_personal_desembolso" model="res.groups">
-<field name="category_id" ref="module_gastos_personales"/>
+<field name="privilege_id" ref="privilege_gastos_desembolso"/>
     <field name="name">desembolsar gastos</field>
 </record>
 

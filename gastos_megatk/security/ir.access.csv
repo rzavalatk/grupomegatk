@@ -1,0 +1,12 @@
+id,name,model_id:id,group_id/id,operation,domain
+access_gastos_megatk_manager,gastos.megatk,model_gastos_megatk,grupo_gastos_personal_manager,crud,"[('company_id', 'in', company_ids)]"
+access_gastos_megatk_user,gastos.megatk,model_gastos_megatk,grupo_gastos_personal_user,r,"[('company_id', 'in', company_ids)]"
+access_gastos_megatk_manager_line,gastos.lineas.megatk,model_gastos_lineas_megatk,grupo_gastos_personal_manager,crud,"[('obj_parent.company_id', 'in', company_ids)]"
+access_gastos_megatk_user_line,gastos.lineas.megatk,model_gastos_lineas_megatk,grupo_gastos_personal_user,crud,"[('obj_parent.company_id', 'in', company_ids)]"
+access_gastos_conceptos_manager,gastos.megatk.conceptos,model_gastos_megatk_conceptos,grupo_gastos_personal_manager,crud,
+access_gastos_conceptos_user,gastos.megatk.conceptos,model_gastos_megatk_conceptos,grupo_gastos_personal_user,r,
+access_gastos_tarjeta_manager,gastos.tarjeta.megatk,model_gastos_tarjeta_megatk,grupo_gastos_tarjeta_manager,crud,"[('company_id', 'in', company_ids)]"
+access_gastos_tarjeta_linea_manager,gastos.tarjeta.lineas.megatk,model_gastos_tarjeta_lineas_megatk,grupo_gastos_tarjeta_manager,crud,"[('obj_parent.company_id', 'in', company_ids)]"
+access_gastos_tarjeta_user,gastos.tarjeta.megatk,model_gastos_tarjeta_megatk,grupo_gastos_tarjeta_user,r,"[('company_id', 'in', company_ids)]"
+access_gastos_tarjeta_linea_user,gastos.tarjeta.lineas.megatk,model_gastos_tarjeta_lineas_megatk,grupo_gastos_tarjeta_user,r,"[('obj_parent.company_id', 'in', company_ids)]"
+access_gastos_desembolso,gastos.megatk,model_gastos_megatk_wizard_cheque,grupo_gastos_personal_desembolso,crud,

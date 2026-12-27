@@ -7,32 +7,32 @@
 	<field name="model">gastos.tarjeta.megatk</field>
 	<field name="arch" type="xml">
 	<form string="Requisicioń de Materiales">
-	<header> 
-		<button name="solicitar_aprobacion" type="object" string="Registrar Compra" modifiers='{"invisible":[["state","!=","draft"]]}' class="oe_highlight"/>
-		<button name="back_draft" type="object" string="Volver a borrador" modifiers='{"invisible":[["state","not in",["pendiente","rechazado"]]]}' class="oe_highlight"/>
-		<button name="rechazar_gastos" type="object" string="Rechazar" modifiers='{"invisible":[["state","!=","pendiente"]]}' class="oe_highlight" groups="gastos_megatk.grupo_gastos_personal_rechazar"/>
-		<button name="liquidar_gastos" type="object" string="Validar" modifiers='{"invisible":[["state","!=","pendiente"]]}' class="oe_highlight" groups="gastos_megatk.grupo_gastos_personal_liquidar"/>	
-		<field name="state" widget="statusbar" nolabel="1"/>	
+	<header>
+		<button name="solicitar_aprobacion" type="object" string="Registrar Compra" invisible="(state != 'draft')" class="oe_highlight"/>
+		<button name="back_draft" type="object" string="Volver a borrador" invisible="(state not in ['pendiente', 'rechazado'])" class="oe_highlight"/>
+		<button name="rechazar_gastos" type="object" string="Rechazar" invisible="(state != 'pendiente')" class="oe_highlight" groups="gastos_megatk.grupo_gastos_personal_rechazar"/>
+		<button name="liquidar_gastos" type="object" string="Validar" invisible="(state != 'pendiente')" class="oe_highlight" groups="gastos_megatk.grupo_gastos_personal_liquidar"/>
+		<field name="state" widget="statusbar" nolabel="1"/>
 	</header>
 	<sheet>
 	<h2>
-		<field name="name" placeholder="Descripción de gasto ..." class="oe_inline" modifiers="{'readonly': [('state','!=','draft')]}"/>
+		<field name="name" placeholder="Descripción de gasto ..." class="oe_inline" readonly="(state != 'draft')"/>
 	</h2>
 	<group colspan="4">
 	<group cols="2">
-		<field name="company_id" modifiers="{'readonly': [('state','!=','draft')]}" options="{'no_create': True}"/>
-		<field name="empleado_solicitud" options="{'no_create': True}" modifiers="{'readonly': [('state','!=','draft')]}" domain="[('es_empleado', '=', True)]"/>
+		<field name="company_id" readonly="(state != 'draft')" options="{'no_create': True}"/>
+		<field name="empleado_solicitud" options="{'no_create': True}" readonly="(state != 'draft')" domain="[('es_empleado', '=', True)]"/>
 	</group>
 	<group cols="2">
-		<field name="fecha_inicio" modifiers="{'readonly': [('state','!=','draft')]}"/>
+		<field name="fecha_inicio" readonly="(state != 'draft')"/>
 		<field name="currency_id" />
 		<field name="currency_rate" />
-		<field name="total_gastos" />
+		<field name="total_gastos" readonly="1"/>
 	</group>
 	</group>
 	<notebook colspan="4">
-	<page string="Detalle de gastos">		
-		<field name="detalle_gastos_ids"  modifiers="{'readonly': [('state', '=', 'liquidado')]}">
+	<page string="Detalle de gastos">
+		<field name="detalle_gastos_ids" readonly="state != 'draft'">
 			<list string="Detalle" editable="bottom">
 				<field name="account_id" required="1"/>
 				<field name="name"/>
@@ -41,25 +41,25 @@
 				<field name="monto" sum="Total"/>
 			</list>
 		</field>
-	</page>	
+	</page>
 	<page string="Liquidación de tarjeta">
 	<group colspan="4">
 		<group cols="2">
-			<field name="fecha_liquidacion" modifiers="{'readonly': [('state','!=','draft')],'invisible': [('state','=','draft')]}"/>
-			<field name="fecha_aprobacion" modifiers="{'readonly': [('state','!=','draft')],'invisible': [('state','=','draft')]}"/>
+			<field name="fecha_liquidacion" readonly="(state != 'draft')" invisible="(state == 'draft')"/>
+			<field name="fecha_aprobacion" readonly="(state != 'draft')" invisible="(state == 'draft')"/>
 		</group>
 		<group cols="2">
-			<field name="journal_id" options="{'no_create': True}" domain="[('type', '=', 'bank')]" modifiers="{'readonly': [('state', '=', 'liquidado')]}"/>
-		</group>	
+			<field name="journal_id" options="{'no_create': True}" domain="[('type', '=', 'bank')]" readonly="(state == 'liquidado')"/>
+		</group>
 	</group>
-	
+
 	<group colspan="4">
 		<group cols="2">
 			<field name="debito_id" options="{'no_create': True}"/>
 		</group>
 		<group cols="2">
-			
-		</group>	
+
+		</group>
 	</group>
 	</page>
 	<page string="Cotización">
@@ -68,20 +68,12 @@
 	</notebook>
 		<field name="comentarios" placeholder="Comentarios de gastos"/>
     </sheet>
-	 <chatter reload_on_post="True"/>
+	 <chatter reload_on_post="1"/>
 	</form>
 	</field>
 </record>
 
- <record id="rule_tarjeta_compras" model="ir.rule">
-      <field name="name">Tarjetas</field>
-      <field name="model_id" ref="model_gastos_tarjeta_megatk"/>
-      <field name="perm_read" eval="True"/>
-      <field name="perm_write" eval="True"/>
-      <field name="perm_create" eval="True"/>
-      <field name="perm_unlink" eval="True"/>
-      <field name="domain_force">['|',('company_id','=',False),('company_id', 'in', company_ids)]</field>
-    </record>
+
 
 <record model="ir.ui.view" id="gastos_tarjeta_megatk_tree_view">
 <field name="name">gastos.tarjeta.megatk.tree</field>
@@ -89,12 +81,12 @@
 <field name="arch" type="xml">
 	<list string="Gastos" decoration-primary="state == 'draft'" decoration-info="state == 'pendiente'"  decoration-danger="state == 'rechazado'">
 		<field name="company_id" />
-		<field name="fecha_inicio" />	
+		<field name="fecha_inicio" />
 		<field name="empleado_solicitud"/>
 		<field name="state" />
 		<field name="total_gastos"/>
 	</list>
-</field> 
+</field>
 </record>
    <!--  Accion para Lista de Precios -->
 <record model="ir.actions.act_window" id="gastos_tarjeta_megatk_action">
@@ -120,17 +112,17 @@
    <!-- Fin de Action de Contratos -->
      <!--  Menu Principal de contratos-->
 
-<menuitem  
-	id="submenu_gastos_tarjeta" 
-	name="Liquidación de Tarjetas" 
-	parent="menu_principal_gastos" 
+<menuitem
+	id="submenu_gastos_tarjeta"
+	name="Liquidación de Tarjetas"
+	parent="menu_principal_gastos"
 	sequence="1"/>
 
-<menuitem  
-	id="menu_gestion_liquidacion_tarjeta" 
-	name="Liquidación" 
-	action="gastos_tarjeta_megatk_action" 
-	parent="submenu_gastos_tarjeta"  
+<menuitem
+	id="menu_gestion_liquidacion_tarjeta"
+	name="Liquidación"
+	action="gastos_tarjeta_megatk_action"
+	parent="submenu_gastos_tarjeta"
 	sequence="10"/>
 
 
