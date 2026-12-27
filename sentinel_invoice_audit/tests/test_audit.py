@@ -138,6 +138,22 @@ class TestInvoiceAudit(AccountTestInvoicingCommon):
         self.assertEqual(posted[-1].timezone, 'UTC')
         self.assertTrue(posted[-1].event_uid)
 
+    def test_normal_invoice_does_not_require_promotion_access(self):
+        invoice = self._invoice()
+        actor_invoice = invoice.with_user(self.actor).with_context(allowed_company_ids=[8, 9])
+        if 'sorteo.ticket' in self.env and 'sorteo_id' in invoice._fields:
+            self.assertFalse(actor_invoice.sorteo_id)
+            tickets = self.env['sorteo.ticket'].with_user(self.actor)
+            self.assertFalse(tickets.has_access('read'))
+            before = tickets.sudo().search_count([('customer_id', '=', invoice.partner_id.id)])
+            actor_invoice.action_post()
+            self.assertEqual(tickets.sudo().search_count([('customer_id', '=', invoice.partner_id.id)]), before)
+            self.assertFalse(tickets.has_access('read'))
+        else:
+            actor_invoice.action_post()
+        self.assertEqual(invoice.state, 'posted')
+        self.assertTrue(self._events(invoice, event_type='posted', source_model='account.move'))
+
     def test_reverted_changes_reset_cancel_and_deletion_survive(self):
         invoice = self._invoice()
         invoice.action_post()

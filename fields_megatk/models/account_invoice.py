@@ -307,6 +307,13 @@ class Account_Move(models.Model):
                 mail_template.sudo().with_context(email_context).send_mail(invoice.id, email_values=email_values, force_send=True)
 
     def generate_tickets(self):
+        self.ensure_one()
+        # Ordinary accounting must not require unrelated promotion access.
+        # Preserve the historical accumulation for authorized readers and
+        # the existing access checks when a raffle is actually selected.
+        Ticket = self.env['sorteo.ticket']
+        if not self.sorteo_id and not Ticket.has_access('read'):
+            return
         tickets = 0
         flag = False
         dia_festivo = False
