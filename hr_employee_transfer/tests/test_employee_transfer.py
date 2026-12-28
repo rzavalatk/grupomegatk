@@ -83,3 +83,14 @@ class TestEmployeeTransfer20(TransactionCase):
         self.assertFalse(self.employee.contract_date_end)
         with self.assertRaises(UserError), self.cr.savepoint():
             self._destination_transfer(transfer).action_receive_employee()
+
+    def test_two_pending_requests_cannot_receive_same_employee_twice(self):
+        first, second = self._draft(), self._draft()
+        first.action_transfer()
+        second.action_transfer()
+        destination = self._destination_transfer(first)
+        destination.action_receive_employee()
+        with self.assertRaises(UserError), self.cr.savepoint():
+            self._destination_transfer(second).action_receive_employee()
+        self.assertFalse(second.old_employee_id)
+        self.assertFalse(self.employee.active)

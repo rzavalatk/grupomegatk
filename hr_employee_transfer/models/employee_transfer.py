@@ -99,10 +99,13 @@ class EmployeeTransfer(models.Model):
         if self.state != 'transfer' or self.old_employee_id or self.env.company != self.transfer_company_id:
             raise UserError(_('Receive a pending transfer once at its destination.'))
         source = self.employee_id.with_company(self.source_company_id)
+        # Never elevate permissions; serialize distinct transfer requests for the same employee.
+        source.check_access('write')
+        self.env.cr.execute('SELECT id FROM hr_employee WHERE id=%s FOR UPDATE', (source.id,))
+        source.invalidate_recordset()
+        source.resource_id.invalidate_recordset(['active'])
         if not source.active or self.transfer_date != fields.Date.context_today(self):
             raise UserError(_('Receive active employees on the effective transfer date; review other dates manually.'))
-        # Never elevate permissions: source HR access is required, and both companies must be selected.
-        source.check_access('write')
         cut = self.transfer_date - timedelta(days=1)
         versions = self.env['hr.version'].with_company(self.source_company_id).search([('employee_id', '=', source.id), ('contract_date_start', '!=', False)])
         if any(v.contract_date_start >= self.transfer_date or (v.date_version >= self.transfer_date and (not v.contract_date_end or v.contract_date_end >= self.transfer_date)) for v in versions):
