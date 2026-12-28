@@ -1,4 +1,4 @@
-from odoo import Command
+from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 from odoo.tests.common import new_test_user
@@ -116,13 +116,18 @@ class TestMasterDataCompanyIsolation(TransactionCase):
                 self.assertEqual(record.company_id, company)
 
     def test_authorized_switch_does_not_merge_master_records(self):
-        first, second = self.companies[:2]
-        user = new_test_user(self.env, login='qa_master_switch', groups='base.group_user,base.group_partner_manager,product.group_product_manager', company_id=first.id, company_ids=[Command.set((first | second).ids)])
-        for company, other in ((first, second), (second, first)):
+        user = new_test_user(self.env, login='qa_master_switch', groups='base.group_user,base.group_partner_manager,product.group_product_manager', company_id=self.companies[0].id, company_ids=[Command.set(self.companies.ids)])
+        for company in self.companies:
             for records in (self.customers, self.vendors, self.products):
-                own, foreign = records[company.id], records[other.id]
-                scoped = own.browse().with_user(user).with_context(allowed_company_ids=[company.id, other.id])
+                own = records[company.id]
+                foreign = own.browse()
+                for other in self.companies - company:
+                    foreign |= records[other.id]
+                scoped = own.browse().with_user(user).with_context(allowed_company_ids=[company.id] + (self.companies - company).ids)
                 self.assertEqual(scoped.search([('id', 'in', (own | foreign).ids)]).ids, own.ids)
+                for record in foreign:
+                    with self.assertRaises(AccessError):
+                        scoped.browse(record.id).read(['name'])
 
     def test_stock_quant_and_warehouse_do_not_mix_companies(self):
         warehouse_ids, quants = [], {}
@@ -153,3 +158,55 @@ class TestMasterDataCompanyIsolation(TransactionCase):
             with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
                 variant.write({'company_id': target})
         self.assertEqual(variant.company_id, company)
+
+    def _order_user(self, company, group):
+        # A synthetic operational user, not an administrator or unrestricted test user.
+        return new_test_user(self.env, login='qa_order_%s_%s' % (company.id, group.split('.')[-1]),
+            groups='base.group_user,stock.group_stock_user,' + group,
+            company_id=company.id, company_ids=[Command.set(company.ids)])
+
+    def test_sale_draft_rejects_foreign_customer_and_product_ids(self):
+        for company in self.companies:
+            user = self._order_user(company, 'sales_team.group_sale_salesman')
+            other = (self.companies - company)[0]
+            customer = self.customers[company.id]
+            product = self.products[company.id].product_variant_id
+            foreign_customer = self.customers[other.id]
+            foreign_product = self.products[other.id].product_variant_id
+            orders = self.env['sale.order'].with_user(user).with_context(allowed_company_ids=company.ids)
+            order = orders.create({'company_id': company.id, 'partner_id': customer.id,
+                'user_id': user.id, 'order_line': [Command.create({'product_id': product.id,
+                    'product_uom_qty': 1, 'price_unit': 100})]})
+            self.assertEqual(order.state, 'draft')
+            self.assertEqual(order.partner_id, customer)
+            self.assertEqual(order.order_line.product_id, product)
+            with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                order.write({'partner_id': foreign_customer.id})
+            with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                order.order_line.write({'product_id': foreign_product.id})
+            self.assertEqual(order.partner_id, customer)
+            self.assertEqual(order.order_line.product_id, product)
+
+    def test_purchase_draft_rejects_foreign_vendor_and_product_ids(self):
+        for company in self.companies:
+            user = self._order_user(company, 'purchase.group_purchase_user')
+            other = (self.companies - company)[0]
+            vendor = self.vendors[company.id]
+            product = self.products[company.id].product_variant_id
+            foreign_vendor = self.vendors[other.id]
+            foreign_product = self.products[other.id].product_variant_id
+            orders = self.env['purchase.order'].with_user(user).with_context(allowed_company_ids=company.ids)
+            order = orders.create({'company_id': company.id, 'partner_id': vendor.id,
+                'currency_id': company.currency_id.id,
+                'order_line': [Command.create({'product_id': product.id,
+                    'name': product.name, 'product_qty': 1, 'uom_id': product.uom_id.id,
+                    'price_unit': 50, 'date_planned': fields.Datetime.now()})]})
+            self.assertEqual(order.state, 'draft')
+            self.assertEqual(order.partner_id, vendor)
+            self.assertEqual(order.order_line.product_id, product)
+            with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                order.write({'partner_id': foreign_vendor.id})
+            with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                order.order_line.write({'product_id': foreign_product.id})
+            self.assertEqual(order.partner_id, vendor)
+            self.assertEqual(order.order_line.product_id, product)
