@@ -1,11 +1,13 @@
 import { expect, test } from "@odoo/hoot";
 import { defineModels, models, mountWithCleanup, onRpc } from "@web/../tests/web_test_helpers";
+import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import { HrDashboard } from "@hrms_dashboard/js/dashboard";
 
 class Employee extends models.Model {
     _name = "hr.employee";
 }
 defineModels([Employee]);
+defineMailModels();
 
 test("HR summary differentiates zero and no access", async () => {
     onRpc("megatk_hr_dashboard_summary", () => ({
