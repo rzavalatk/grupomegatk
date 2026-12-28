@@ -1,83 +1,36 @@
-# -*- coding: utf-8 -*-
-from odoo import api, fields, models, tools
+from odoo import api, fields, models, tools, _
+from odoo.exceptions import UserError
 
 
 class EmployeeBroadFactor(models.Model):
-    """
-    Factor Amplio de Empleado.
-    Calcula el factor amplio de empleados basado en sus ausencias y permisos.
-    Este factor considera la frecuencia y duración de las ausencias para análisis de RRHH.
-    """
     _name = "hr.employee.broad.factor"
-    _description = "Factor Amplio de Empleado"
+    _description = "Historic broad factor (not enabled)"
     _auto = False
 
-    name = fields.Char(
-        string="Nombre",
-        help="Nombre del empleado para el registro."
-    )
-    no_of_occurrence = fields.Integer(
-        string="Número de Ocurrencias",
-        help="Cantidad de veces que el empleado ha tomado ausencias."
-    )
-    no_of_days = fields.Integer(
-        string="Número de Días",
-        help="Total de días de ausencias del empleado."
-    )
-    broad_factor = fields.Integer(
-        string="Factor Amplio",
-        help="Factor calculado basado en frecuencia y duración de ausencias (Ocurrencias² × Días)."
-    )
+    name=fields.Char()
+    no_of_occurrence=fields.Integer()
+    no_of_days=fields.Integer()
+    broad_factor=fields.Integer()
+    company_id=fields.Many2one('res.company',readonly=True)
 
     def init(self):
-        """
-        Calcula el factor amplio que depende de las ausencias del empleado.
-        Crea una vista SQL que agrupa las ausencias validadas por empleado
-        y calcula el factor amplio usando la fórmula: Ocurrencias² × Total de días.
-        """
-        tools.drop_view_if_exists(self._cr, 'hr_employee_broad_factor')
-        self._cr.execute("""
-            create or replace view hr_employee_broad_factor as (
-                select
-                    e.id, e.name, count(h.*) as no_of_occurrence,
-                    sum(h.number_of_days) as no_of_days,
-                    count(h.*)*count(h.*)*sum(h.number_of_days) as broad_factor
-                from hr_employee e
-                    full join (select * from hr_leave where state = 'validate' 
-                    and date_to <= now()::timestamp) h
-                    on e.id =h.employee_id
-                group by e.id
-               )""")
+        # No actual personnel scoring from legacy raw SQL or unverified leave definitions.
+        # This view is an empty schema shim; historical policy and metadata require review.
+        tools.drop_view_if_exists(self.env.cr,self._table)
+        self.env.cr.execute("""CREATE VIEW hr_employee_broad_factor AS
+            SELECT e.id,e.name,0::integer AS no_of_occurrence,0::integer AS no_of_days,
+                   0::integer AS broad_factor,e.company_id
+            FROM hr_employee e WHERE false""")
 
 
 class ReportFactorAmplio(models.AbstractModel):
-    """
-    Reporte de Factor Amplio.
-    Modelo abstracto para generar reportes del factor amplio de empleados.
-    Proporciona datos para análisis de patrones de ausencias.
-    """
-    _name = 'report.hrms_dashboard.report_broadfactor'
+    _name='report.hrms_dashboard.report_broadfactor'
+    _description='Guarded historical broad-factor report'
+
+    @api.model
+    def _get_report_values(self, docids=None, data=None):
+        raise UserError(_("Reporte historico sin habilitar; requiere validar reglas y permisos de ausencias."))
 
     @api.model
     def get_report_values(self, docids=None, data=None):
-        """
-        Obtiene los valores para el reporte de factor amplio.
-        
-        Args:
-            docids: IDs de los documentos (no usado en este reporte)
-            data: Datos adicionales para el reporte
-            
-        Returns:
-            dict: Diccionario con los datos del reporte incluyendo:
-                - doc_model: Modelo de documento
-                - lines: Líneas con datos de factores amplios
-                - Date: Fecha actual del reporte
-        """
-        sql = """select * from hr_employee_broad_factor"""
-        self.env.cr.execute(sql)
-        lines = self.env.cr.dictfetchall()
-        return {
-            'doc_model': 'hr.employee.broad.factor',
-            'lines': lines,
-            'Date': fields.date.today(),
-        }
+        return self._get_report_values(docids,data)

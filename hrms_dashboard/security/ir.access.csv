@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id:id,operation,domain
+access_hr_employee_broad_factor,Historical broad factor view,model_hr_employee_broad_factor,hr.group_hr_manager,r,"[('company_id','=',company_id)]"

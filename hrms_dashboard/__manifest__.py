@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': "Open HRMS - Dashboard de RRHH",
-    'version': '18.0.1.0.0',
+    'version': '20.0.1.0.0',
     'summary': """Open HRMS - Panel de Control de Recursos Humanos""",
     'description': """Panel de control interactivo para Open HRMS con gráficos 
     y estadísticas de empleados, asistencias, ausencias y nóminas""",
@@ -11,25 +11,16 @@
     'company': 'Cybrosys Techno Solutions',
     'maintainer': 'Cybrosys Techno Solutions',
     'website': "https://www.openhrms.com",
-    'depends': ['hr', 'hr_holidays', 'hr_skills', 'hr_timesheet',
-                'hr_attendance', 'hr_timesheet_attendance',
-                'hr_recruitment', 'hr_resignation', 'event',
-                'hr_reward_warning','hr_expense'],
-    'external_dependencies': {
-        'python': ['pandas'],
-    },
+    'depends': ['hr', 'hr_holidays', 'hr_attendance', 'web'],
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'report/broadfactor.xml',
-        'views/hr_leave_views.xml',
         'views/hrms_dashboard_menus.xml',
     ],
     'assets': {
         'web.assets_backend': [
-            'hrms_dashboard/static/src/css/dashboard.css',
             'hrms_dashboard/static/src/js/dashboard.js',
             'hrms_dashboard/static/src/xml/dashboard.xml',
-            'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.js',
         ],
     },
     'images': ["static/description/banner.jpg"],
