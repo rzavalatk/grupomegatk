@@ -33,6 +33,7 @@ class HelpdeskTicket(models.Model):
 
 class ReportIntake(models.AbstractModel):
     _name = "report.helpdesk_custom_megatk.helpdesk_ticket_orden_ingreso_template"
+    _table = "hd_megatk_report_intake"
     _description = "Guarded technical intake report"
 
     def _get_report_values(self, docids, data=None):
@@ -41,6 +42,7 @@ class ReportIntake(models.AbstractModel):
 
 class ReportVisit(models.AbstractModel):
     _name = "report.helpdesk_custom_megatk.helpdesk_ticket_visita_tecnica_template"
+    _table = "hd_megatk_report_visit"
     _description = "Guarded technical visit report"
 
     def _get_report_values(self, docids, data=None):
@@ -49,6 +51,7 @@ class ReportVisit(models.AbstractModel):
 
 class ReportDelivery(models.AbstractModel):
     _name = "report.helpdesk_custom_megatk.helpdesk_ticket_entrega_equipo_template"
+    _table = "hd_megatk_report_delivery"
     _description = "Guarded technical delivery report"
 
     def _get_report_values(self, docids, data=None):
