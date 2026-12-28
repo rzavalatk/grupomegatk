@@ -40,6 +40,8 @@ class TestEmployeeDocument20(TransactionCase):
             self.assertEqual(set(model.search([('id', 'in', (self.own | self.peer | self.external).ids)]).ids), set(visible.ids))
             with self.assertRaises(AccessError):
                 model.browse(forbidden.id).read(['name'])
+            with self.assertRaises(AccessError), self.cr.savepoint():
+                model.browse(visible[0].id).unlink()
 
     def test_notification_intervals_and_no_outbound(self):
         expiry = self.own.expiry_date

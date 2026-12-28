@@ -32,7 +32,7 @@ class HrEmployeeDocument(models.Model):
                               help="Descripción del documento.")
     expiry_date = fields.Date(string='Fecha de Vencimiento', copy=False,
                               help="Fecha de vencimiento del documento.")
-    employee_ref_id = fields.Many2one('hr.employee', invisible=1,
+    employee_ref_id = fields.Many2one('hr.employee',
                                       copy=False,
                                       help='Especifique el nombre del empleado.')
     doc_attachment_ids = fields.Many2many('ir.attachment',
