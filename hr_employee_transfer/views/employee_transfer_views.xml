@@ -8,7 +8,7 @@
             <search string="Transferencia de Empleados">
                 <!-- Campo de búsqueda principal -->
                 <field name="name" string="Empleado"
-                       filter_domain="['|','|', ('name','ilike',self), ('name', 'ilike', self), ('employee_id', 'child_of', self)]"/>
+                       filter_domain="[('name','ilike',self)]"/>
                 
                 <!-- Filtros por estado -->
                 <filter name="draft" string="Borrador"
@@ -19,14 +19,13 @@
                         domain="[('state', '=', 'done')]"/>
                 
                 <!-- Agrupaciones -->
-                <group expand="0" string="Agrupar Por">
+
                     <filter name="employee" string="Empleado"
                             context="{'group_by':'employee_id'}"/>
                     <filter name="status" string="Estado"
                             context="{'group_by':'state'}"/>
                     <filter name="responsible" string="Persona Responsable"
                             context="{'group_by':'responsible_employee_id'}"/>
-                </group>
             </search>
         </field>
     </record>
@@ -53,9 +52,12 @@
                     <!-- Botón para cancelar la transferencia -->
                     <button name="cancel_transfer" string="Cancelar"
                             type="object"
-                            invisible="state in ('draft', 'cancel', 'done')"
+                            invisible="state != 'transfer' or old_employee_id"
                             groups="hr.group_hr_manager"/>
                     
+                    <button name="action_complete_transfer" string="Finalizar"
+                            type="object" groups="hr.group_hr_manager"
+                            invisible="state != 'transfer' or not old_employee_id"/>
                     <!-- Barra de estado -->
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,transfer,done"/>
@@ -77,13 +79,14 @@
                                    readonly="state != 'draft'"/>
                             <field name="transfer_date" readonly="state != 'draft'"/>
                             <field name="transferred" invisible="1"/>
+                            <field name="old_employee_id" invisible="1"/>
                             <field name="transfer_company_id"
                                    groups="base.group_multi_company"
                                    options="{'no_create': True}"
                                    readonly="state != 'draft'"/>
                         </group>
                         <group>
-                            <field name="company_id"
+                            <field name="source_company_id"
                                    groups="base.group_multi_company"
                                    options="{'no_create': True}"/>
                             <field name="responsible_employee_id"

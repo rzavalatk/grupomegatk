@@ -1,199 +1,137 @@
-# -*- coding: utf-8 -*-
+from datetime import timedelta
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
-from odoo.tools import DEFAULT_SERVER_DATE_FORMAT
+from odoo.exceptions import AccessError, UserError
 
 
 class EmployeeTransfer(models.Model):
-    """Modelo para gestionar las Transferencias de Empleados entre sucursales.
-    
-    Este modelo permite registrar y controlar el proceso de transferencia de
-    empleados de una empresa/sucursal a otra, gestionando los estados del
-    proceso y creando automáticamente los registros necesarios.
-    """
     _name = 'employee.transfer'
     _description = 'Transferencia de Empleados'
-    _order = "id desc"
+    _order = 'id desc'
 
     def _default_responsible_employee_id(self):
-        """Obtiene el empleado por defecto para el campo responsible_employee_id.
-        
-        Busca el empleado asociado al usuario actual que está creando la
-        transferencia para asignarlo como responsable por defecto.
-        
-        Returns:
-            hr.employee: Registro del empleado responsable o False si no existe
-        """
-        emp_ids = self.env['hr.employee'].search([
-            ('user_id', '=', self.env.uid)])
-        return emp_ids and emp_ids[0] or False
+        return self.env['hr.employee'].search([('user_id', '=', self.env.uid), ('company_id', '=', self.env.company.id)], limit=1)
 
-    # ===== CAMPOS DEL MODELO =====
-    
-    name = fields.Char(
-        string='Nombre', help='Nombre de la Transferencia',
-        copy=False, default=lambda self: _('Nuevo'), readonly=True)
-    employee_id = fields.Many2one(
-        'hr.employee', string='Empleado', required=True,
-        help='Seleccione el empleado que desea transferir')
-    old_employee_id = fields.Many2one(
-        'hr.employee', string='Empleado Anterior', 
-        help='Registro del empleado antes de la transferencia')
-    transfer_date = fields.Date(
-        string='Fecha', default=fields.Date.today(),
-        help="Fecha en que se realizará la transferencia")
-    transfer_company_id = fields.Many2one(
-        'res.company', string='Transferir A',
-        help="Seleccione la empresa/sucursal a la que se transferirá el empleado",
-        copy=False, required=True)
-    state = fields.Selection(
-        [('draft', 'Nuevo'), 
-         ('transfer', 'Transferido'), 
-         ('cancel', 'Cancelado'),
-         ('done', 'Finalizado')],
-        string='Estado', readonly=True, copy=False, default='draft',
-        help="""Nuevo: La transferencia ha sido creada pero no confirmada.
-        Transferido: La transferencia está confirmada. Permanece en este estado
-         hasta que la sucursal receptora reciba al empleado.
-        Finalizado: El empleado ha sido recibido en la sucursal destino.
-        Cancelado: La transferencia ha sido cancelada.""")
-    company_id = fields.Many2one(
-        'res.company', string='Empresa',
-        related='employee_id.company_id',
-        help="Empresa actual del empleado")
-    note = fields.Text(
-        string='Notas Internas',
-        help="Especifique notas o comentarios sobre la transferencia")
-    transferred = fields.Boolean(
-        string='Transferido', copy=False, 
-        help="Indica si el empleado ya fue transferido",
-        default=False, compute='_compute_transferred')
-    responsible_employee_id = fields.Many2one(
-        comodel_name='hr.employee', string='Responsable',
-        default=_default_responsible_employee_id, readonly=True,
-        help="Persona responsable de gestionar esta transferencia.")
+    name = fields.Char(string='Nombre', copy=False, default=lambda self: _('Nuevo'), readonly=True)
+    employee_id = fields.Many2one('hr.employee', string='Empleado', required=True)
+    old_employee_id = fields.Many2one('hr.employee', string='Empleado Anterior', readonly=True, copy=False)
+    transfer_date = fields.Date(string='Fecha', default=fields.Date.context_today, required=True)
+    transfer_company_id = fields.Many2one('res.company', string='Transferir A', copy=False, required=True)
+    state = fields.Selection([('draft', 'Nuevo'), ('transfer', 'Transferido'), ('cancel', 'Cancelado'), ('done', 'Finalizado')], readonly=True, copy=False, default='draft')
+    company_id = fields.Many2one('res.company', string='Empresa', related='employee_id.company_id')
+    source_company_id = fields.Many2one('res.company', string='Empresa Origen', compute='_compute_source_company', store=True, readonly=True)
+    note = fields.Text(string='Notas Internas')
+    transferred = fields.Boolean(string='Transferido', compute='_compute_transferred')
+    responsible_employee_id = fields.Many2one('hr.employee', string='Responsable', default=_default_responsible_employee_id, readonly=True)
 
-    def _compute_transferred(self):
-        """Calcula el estado 'transferido' para el registro.
-        
-        Determina si el usuario actual tiene acceso a la empresa destino
-        para poder recibir al empleado transferido.
-        """
+    @api.depends('employee_id.company_id', 'old_employee_id.company_id')
+    def _compute_source_company(self):
         for transfer in self:
-            # Verifica si la empresa destino está en las empresas del usuario
-            transfer.transferred = True if \
-                transfer.transfer_company_id in transfer.env.user.company_ids \
-                else False
+            transfer.source_company_id = (transfer.old_employee_id or transfer.employee_id).company_id
+
+    @api.depends('old_employee_id', 'transfer_company_id')
+    @api.depends_context('company', 'uid')
+    def _compute_transferred(self):
+        for transfer in self:
+            transfer.transferred = not transfer.old_employee_id and transfer.transfer_company_id == self.env.company
+
+    def _check_manager(self):
+        if not self.env.user.has_group('hr.group_hr_manager'):
+            raise AccessError(_('Only HR managers may manage transfers.'))
+
+    def _check_scope(self):
+        for transfer in self:
+            source = transfer.source_company_id
+            destination = transfer.transfer_company_id
+            if not source or not destination or source == destination:
+                raise UserError(_('Select different source and destination companies.'))
+            if not (source | destination) <= self.env.companies:
+                raise AccessError(_('Both companies must be selected and authorized.'))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        self._check_manager()
+        for vals in vals_list:
+            if vals.get('state', 'draft') != 'draft' or vals.get('old_employee_id') or vals.get('source_company_id'):
+                raise AccessError(_('Transfers must start as a draft.'))
+            employee = self.env['hr.employee'].browse(vals.get('employee_id'))
+            employee.check_access('read')
+            if not employee.active or employee.company_id != self.env.company:
+                raise AccessError(_('Choose an active employee at the current source company.'))
+            vals['name'] = _('Transferencia: %s', employee.name)
+        records = super().create(vals_list)
+        records._check_scope()
+        return records
+
+    def write(self, vals):
+        self._check_manager()
+        self.check_access('write')
+        if set(vals) & {'state', 'old_employee_id', 'source_company_id', 'company_id'}:
+            raise AccessError(_('Use the transfer workflow to change protected fields.'))
+        if set(vals) & {'employee_id', 'transfer_company_id', 'transfer_date'} and any(t.state != 'draft' for t in self):
+            raise UserError(_('Only draft transfers may change employee, destination or date.'))
+        if 'employee_id' in vals:
+            employee = self.env['hr.employee'].browse(vals['employee_id'])
+            employee.check_access('read')
+            if not employee.active or employee.company_id != self.env.company:
+                raise AccessError(_('Choose an active employee from the current source company.'))
+            vals = dict(vals, name=_('Transferencia: %s', employee.name))
+        result = super().write(vals)
+        self._check_scope()
+        return result
+
+    def _lock_workflow(self):
+        self.ensure_one()
+        self._check_manager()
+        self.check_access('write')
+        self.env.cr.execute('SELECT id FROM employee_transfer WHERE id=%s FOR UPDATE', (self.id,))
+        self.invalidate_recordset()
+        self._check_scope()
 
     def action_transfer(self):
-        """Acción del botón 'Transferir'.
-        
-        Valida que se haya seleccionado una empresa destino válida y
-        confirma la transferencia cambiando el estado a 'transfer'.
-        
-        Returns:
-            dict: Diccionario con mensaje de advertencia para el usuario
-            
-        Raises:
-            UserError: Si no se selecciona empresa o es la misma empresa actual
-        """
-        if not self.transfer_company_id:
-            raise UserError(_(
-                'Debe seleccionar una Empresa destino.'))
-        if self.transfer_company_id == self.company_id:
-            raise UserError(_(
-                'No puede transferir un Empleado a la misma Empresa.'))
-        self.state = 'transfer'
-        return {
-            'warning': {
-                'title': _("Advertencia"),
-                'message': _(
-                    "Este empleado permanecerá en la misma empresa hasta que "
-                    "la sucursal destino acepte esta solicitud de transferencia"),
-            },
-        }
+        self._lock_workflow()
+        if self.state != 'draft' or self.env.company != self.source_company_id or not self.employee_id.active:
+            raise UserError(_('Confirm a draft at its active source company.'))
+        super(EmployeeTransfer, self).write({'state': 'transfer'})
+        return True
 
     def action_receive_employee(self):
-        """Acción del botón 'Recibir'.
-        
-        Realiza las siguientes acciones:
-        1. Guarda el registro del empleado anterior
-        2. Crea un nuevo registro de empleado en la empresa destino
-        3. Finaliza los contratos activos en la empresa origen
-        4. Desactiva el empleado original
-        5. Abre formulario para crear nuevo contrato
-        
-        Returns:
-            dict: Acción de ventana para crear el nuevo contrato del empleado
-        """
-        # Guarda referencia al empleado original
-        self.old_employee_id = self.employee_id
-        
-        # Lee los datos básicos del empleado actual
-        employee = self.employee_id.sudo().read(
-            ['name', 'private_email', 'gender',
-             'identification_id', 'passport_id'])[0]
-        del employee['id']  # Elimina el ID para crear un nuevo registro
-        
-        # Actualiza la empresa destino
-        employee.update({
-            'company_id': self.transfer_company_id.id
-        })
-        
-        # Crea el nuevo empleado en la empresa destino
-        new_emp = self.env['hr.employee'].sudo().create(employee)
-        
-        # Finaliza todos los contratos activos del empleado original
-        for contract in self.env['hr.contract'].search(
-                [('employee_id', '=', self.employee_id.id)]):
-            if contract.date_end:
-                continue  # Si ya tiene fecha fin, lo omite
-            else:
-                # Establece la fecha de fin del contrato a hoy
-                contract.write({'date_end': fields.date.today().strftime(
-                    DEFAULT_SERVER_DATE_FORMAT)})
-        
-        # Actualiza el registro con el nuevo empleado
-        self.employee_id = new_emp
-        
-        # Desactiva el empleado original
-        self.old_employee_id.sudo().write({'active': False})
-        
-        # Retorna la acción para crear el nuevo contrato
-        return {
-            'name': _('Contrato'),
-            'view_mode': 'form',
-            'res_model': 'hr.contract',
-            'type': 'ir.actions.act_window',
-            'target': 'current',
-            'context': {
-                'default_employee_id': self.employee_id.id,
-                'default_date_start': self.transfer_date,
-                'default_emp_transfer': self.id,
-            }, 
-        }
+        self._lock_workflow()
+        if self.state != 'transfer' or self.old_employee_id or self.env.company != self.transfer_company_id:
+            raise UserError(_('Receive a pending transfer once at its destination.'))
+        source = self.employee_id.with_company(self.source_company_id)
+        if not source.active or self.transfer_date != fields.Date.context_today(self):
+            raise UserError(_('Receive active employees on the effective transfer date; review other dates manually.'))
+        # Never elevate permissions: source HR access is required, and both companies must be selected.
+        source.check_access('write')
+        cut = self.transfer_date - timedelta(days=1)
+        versions = self.env['hr.version'].with_company(self.source_company_id).search([('employee_id', '=', source.id), ('contract_date_start', '!=', False)])
+        if any(v.contract_date_start >= self.transfer_date or (v.date_version >= self.transfer_date and (not v.contract_date_end or v.contract_date_end >= self.transfer_date)) for v in versions):
+            raise UserError(_('Review same-day or future source contracts before receiving.'))
+        values = source.read(['name', 'private_email', 'gender', 'identification_id', 'passport_id'])[0]
+        values.pop('id')
+        values.update(company_id=self.transfer_company_id.id, date_version=self.transfer_date)
+        new_emp = self.env['hr.employee'].with_company(self.transfer_company_id).create(values)
+        open_versions = versions.filtered(lambda v: not v.contract_date_end or v.contract_date_end > cut)
+        for start in set(open_versions.mapped('contract_date_start')):
+            open_versions.filtered(lambda v: v.contract_date_start == start)[:1].write({'contract_date_end': cut})
+        source.write({'active': False})
+        super(EmployeeTransfer, self).write({'old_employee_id': source.id, 'employee_id': new_emp.id})
+        return {'type': 'ir.actions.act_window', 'name': _('Contrato'), 'res_model': 'hr.employee', 'res_id': new_emp.id, 'view_mode': 'form', 'target': 'current'}
+
+    def action_complete_transfer(self):
+        self._lock_workflow()
+        if self.state != 'transfer' or not self.old_employee_id or self.env.company != self.transfer_company_id:
+            raise UserError(_('Receive the employee at the destination first.'))
+        versions = self.env['hr.version'].search([('employee_id', '=', self.employee_id.id), ('company_id', '=', self.transfer_company_id.id), ('contract_date_start', '=', self.transfer_date)])
+        if not versions:
+            raise UserError(_('Set up the new contract with the effective transfer date first.'))
+        versions.write({'emp_transfer': self.id})
+        super(EmployeeTransfer, self).write({'state': 'done'})
+        return True
 
     def cancel_transfer(self):
-        """Cancela la transferencia.
-        
-        Cambia el estado de la transferencia a 'cancel', permitiendo
-        que el empleado permanezca en su empresa original.
-        """
-        self.state = 'cancel'
-
-    @api.model
-    def create(self, vals):
-        """Crea un nuevo registro de transferencia de empleado.
-        
-        Personaliza el campo 'name' agregando el prefijo "Transferencia: "
-        seguido del nombre del empleado que será transferido.
-        
-        Args:
-            vals (dict): Diccionario con los valores del nuevo registro
-            
-        Returns:
-            employee.transfer: Registro creado de la transferencia
-        """
-        vals['name'] = "Transferencia: " + self.env['hr.employee'].browse(
-            vals['employee_id']).name
-        return super(EmployeeTransfer, self).create(vals)
+        self._lock_workflow()
+        if self.env.company != self.source_company_id or self.state != 'transfer' or self.old_employee_id:
+            raise UserError(_('Only an unreceived transfer may be cancelled at the source.'))
+        super(EmployeeTransfer, self).write({'state': 'cancel'})
+        return True

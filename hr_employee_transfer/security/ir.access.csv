@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_employee_transfer_user,transfer officer read,model_employee_transfer,hr.group_hr_user,r,"[('source_company_id', 'in', company_ids), ('transfer_company_id', 'in', company_ids)]"
+access_employee_transfer_manager_user,transfer manager,model_employee_transfer,hr.group_hr_manager,cru,"[('source_company_id', 'in', company_ids), ('transfer_company_id', 'in', company_ids)]"

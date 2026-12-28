@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'HRMS - Transferencia de Empleados entre Sucursales',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     'category': 'Recursos Humanos',
     'summary': 'Transferencia de empleados entre sucursales de la empresa',
     'description': 'Este módulo permite transferir empleados de una sucursal '
@@ -10,10 +10,9 @@
     'company': 'MegaTK',
     'maintainer': 'MegaTK',
     'website': 'https://megatk.com',
-    'depends': ['hr_contract'],
+    'depends': ['hr'],
     'data': [
-        'security/ir.model.access.csv',
-        'security/hr_employee_security.xml',
+        'security/ir.access.csv',
         'views/employee_transfer_views.xml',
     ],
     'images': ['static/description/banner.jpg'],
