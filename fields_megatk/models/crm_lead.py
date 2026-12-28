@@ -75,13 +75,18 @@ class CrmLead(models.Model):
                 self.name = "MDTK / " + self.partner_id.name
   
     def write(self, values):
-        if not self.fecha_movimiento:
-            if self.create_uid.id != self.env.user.id:
-                #self.fecha_movimiento = datetime.now()  
-                values['fecha_movimiento'] = datetime.now()
-        return super(CrmLead, self).write(values)
+        # Odoo 20 and the support score may write several leads at once.
+        # Only set the first-movement timestamp on records that lack one
+        # and are being edited by somebody other than their creator.
+        pending = self.filtered(lambda lead: not lead.fecha_movimiento and
+                                lead.create_uid != self.env.user)
+        remaining = self - pending
+        if pending:
+            super(CrmLead, pending).write(dict(values, fecha_movimiento=fields.Datetime.now()))
+        if remaining:
+            super(CrmLead, remaining).write(values)
+        return True
 
- 
     def _message_post_after_hook(self, message, *args, **kwargs):
         self.observacion_visita = message.body
         return super(CrmLead, self)._message_post_after_hook(message,*args, **kwargs)

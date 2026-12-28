@@ -5,7 +5,6 @@ from odoo.exceptions import AccessError, ValidationError
 from datetime import datetime, date
 import time
 from collections import defaultdict
-import base64
 import io
 import xlsxwriter
 
@@ -244,7 +243,7 @@ class StockReportHistory(models.Model):
         attachment = self.env['ir.attachment'].create({
             'name': f'reporte_movimiento_inventario_{self.date_from}_{self.date_to}.xlsx',
             'type': 'binary',
-            'datas': base64.b64encode(output.getvalue()),
+            'raw': output.getvalue(),
             'res_model': self._name, 'res_id': self.id, 'public': False,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         })

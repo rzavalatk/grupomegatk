@@ -7,7 +7,6 @@ from datetime import date
 import time
 
 import io
-import base64
 import xlsxwriter
 
 _logger = logging.getLogger(__name__)
@@ -267,7 +266,7 @@ class CustomerPurchaseReport(models.Model):
         attachment = self.env['ir.attachment'].create({
             'name': 'reporte_de_actividad_clientes.xlsx',
             'type': 'binary',
-            'datas': base64.b64encode(output.getvalue()),
+            'raw': output.getvalue(),
             'res_model': self._name, 'res_id': self.id, 'public': False,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         })
@@ -357,7 +356,7 @@ class CustomerPurchaseReport(models.Model):
         attachment = self.env['ir.attachment'].create({
             'name': 'reporte_de_compras_clientes.xlsx',
             'type': 'binary',
-            'datas': base64.b64encode(output.getvalue()),
+            'raw': output.getvalue(),
             'res_model': self._name, 'res_id': self.id, 'public': False,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         })

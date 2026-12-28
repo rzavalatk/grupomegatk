@@ -122,6 +122,14 @@ class TestLegacyReportCompany20(TransactionCase):
         score.action_confirm()
         self.assertTrue(first.puntuado and second.puntuado)
         self.assertEqual(score.state,'hecho')
+        self.assertFalse(first.fecha_movimiento or second.fecha_movimiento)
+        action=score.exportar_excel()
+        attachment=self.env['ir.attachment'].browse(int(action['url'].split('/')[3].split('?')[0]))
+        self.assertEqual(attachment.res_id,score.id)
+        self.assertFalse(attachment.public)
+        with ZipFile(BytesIO(attachment.raw.content)) as z:
+            self.assertIn(b'QA service',z.read('xl/sharedStrings.xml'))
+            self.assertNotIn(b'<f>',z.read('xl/worksheets/sheet2.xml'))
         with self.assertRaises(ValidationError),self.cr.savepoint():
             score.action_confirm()
         with self.assertRaises(ValidationError),self.cr.savepoint():
@@ -186,6 +194,11 @@ class TestCustomerPurchaseReportCompany20(AccountTestInvoicingCommon):
         with ZipFile(BytesIO(attachment.raw.content)) as z:
             self.assertIn(b'QA shared report partner',z.read('xl/sharedStrings.xml'))
             self.assertNotIn(b'>999<',z.read('xl/worksheets/sheet1.xml'))
+        alternative=report.exportar_excel_intervalo()
+        attachment=self.env['ir.attachment'].browse(int(alternative['url'].split('/')[3].split('?')[0]))
+        self.assertEqual(attachment.res_id,report.id)
+        with ZipFile(BytesIO(attachment.raw.content)) as z:
+            self.assertIn(b'QA shared report partner',z.read('xl/sharedStrings.xml'))
         # Direct injection of a foreign invoice into a locally owned report is denied.
         with self.assertRaises(AccessError),self.cr.savepoint():
             self.env['customer.purchase.report.line'].with_company(self.a).create({

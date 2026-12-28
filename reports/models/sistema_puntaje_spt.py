@@ -4,7 +4,6 @@ from collections import defaultdict
 from datetime import datetime
 
 import logging
-import base64
 import io
 import xlsxwriter
 
@@ -215,7 +214,7 @@ class SistemaPuntajeSoporte(models.Model):
         attachment = self.env['ir.attachment'].create({
             'name': f'reporte_puntaje_spt_{self.fecha_inicio}_{self.fecha_final}.xlsx',
             'type': 'binary',
-            'datas': base64.b64encode(output.getvalue()),
+            'raw': output.getvalue(),
             'res_model': self._name, 'res_id': self.id, 'public': False,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         })
