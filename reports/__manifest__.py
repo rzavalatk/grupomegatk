@@ -11,7 +11,6 @@
     ],
     'data': [
         'security/groups.xml',
-        'security/ir.model.access.csv',
         'security/ir.access.csv',
         'views/main_menu_view.xml',
         'views/stock_historial_view.xml',

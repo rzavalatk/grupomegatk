@@ -8,3 +8,12 @@ rule20_customer_purchase_report_line_difference,Current company customer_purchas
 rule20_sistema_puntaje_soporte,Current company sistema_puntaje_soporte,model_sistema_puntaje_soporte,,crud,"[('company_id','=',company_id)]"
 rule20_sistema_tabla_puntaje,Current company sistema_tabla_puntaje,model_sistema_tabla_puntaje,,crud,"[('sistema_puntaje.company_id','=',company_id), ('tecnico_id.company_ids','in',[company_id])]"
 rule20_sistema_detalles_puntaje,Current company sistema_detalles_puntaje,model_sistema_detalles_puntaje,,crud,"[('sistema_puntaje.company_id','=',company_id), ('ticket_id.company_id','=',company_id), ('tecnico_id.company_ids','in',[company_id])]"
+access_stock_report_history,access_stock_report_history,model_stock_report_history,reportes_manager,crud,
+access_stock_report_line,access_stock_report_line,model_stock_report_line,reportes_manager,crud,
+access_stock_report_difference,access_stock_report_difference,model_stock_report_difference,reportes_manager,crud,
+access_sistema_puntaje_soporte,access_sistema_puntaje_soporte,model_sistema_puntaje_soporte,reportes_manager,crud,
+access_sistema_tabla_puntaje_line,access_sistema_tabla_puntaje,model_sistema_tabla_puntaje,reportes_manager,crud,
+access_sistema_detalles_puntaje_detalle,access_sistema_detalles_puntaje,model_sistema_detalles_puntaje,reportes_manager,crud,
+access_customer_no_purchse_report,access_customer_no_purchse_report,model_customer_purchase_report,reportes_manager,crud,
+access_customer_purchase_report_line,access_customer_purchase_report_line,model_customer_purchase_report_line,reportes_manager,crud,
+access_customer_purchase_report_line_difference,access_customer_purchase_report_line_difference,model_customer_purchase_report_line_difference,reportes_manager,crud,
