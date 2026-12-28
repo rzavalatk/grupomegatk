@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <odoo>
 <data>
 	<record model="ir.module.category" id="module_category_prestamo">
@@ -7,19 +7,16 @@
             <field name="sequence">4</field>
 	</record>
 	
-    <record id="prestamo_manager" model="res.groups">
-		<field name="category_id" ref="module_category_prestamo"/>
-        <field name="name">Prestamo Responsable</field>
-    </record>
+    <record id="privilege_legacy_finance" model="res.groups.privilege"><field name="name">Financiera historica</field><field name="category_id" ref="module_category_prestamo" /></record><record id="prestamo_manager" model="res.groups">
+		<field name="name">Prestamo Responsable</field>
+    <field name="privilege_id" ref="privilege_legacy_finance" /></record>
 
     <record id="prestamo_user" model="res.groups">
-        <field name="category_id" ref="module_category_prestamo"/>
         <field name="name">Prestamo Usuario</field>
-    </record>
+    <field name="privilege_id" ref="privilege_legacy_finance" /></record>
 
     <record id="cuotas_manager" model="res.groups">
-        <field name="category_id" ref="module_category_prestamo"/>
         <field name="name">Cuotas Responsable</field>
-    </record>
+    <field name="privilege_id" ref="privilege_legacy_finance" /></record>
 </data>
 </odoo>

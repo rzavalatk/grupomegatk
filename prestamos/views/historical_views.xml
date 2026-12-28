@@ -1,0 +1,222 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+  <record id="prestamos_tree_view" model="ir.ui.view">
+    <field name="name">prestamos.historico.list</field>
+    <field name="model">prestamos</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0">
+        <field name="name" />
+        <field name="company_id" />
+        <field name="res_partner_id" />
+        <field name="currency_id" />
+        <field name="tipo_prestamo" />
+        <field name="fecha_inicio" />
+        <field name="fecha_final" />
+        <field name="monto_cxc" />
+        <field name="monto_finan" />
+        <field name="monto_personal" />
+        <field name="monto_restante" />
+        <field name="interes_generado" />
+        <field name="state" />
+      </list>
+    </field>
+  </record>
+  <record id="prestamos_form_view" model="ir.ui.view">
+    <field name="name">prestamos.historico.form</field>
+    <field name="model">prestamos</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0">
+        <sheet>
+          <div class="alert alert-warning">Solo lectura. Importes historicos almacenados; conciliacion pendiente. No ejecutar cobros ni desembolsos.</div>
+          <group>
+            <field name="name" />
+            <field name="company_id" />
+            <field name="res_partner_id" />
+            <field name="currency_id" />
+            <field name="tipo_prestamo" />
+            <field name="fecha_inicio" />
+            <field name="fecha_final" />
+            <field name="monto_cxc" />
+            <field name="monto_finan" />
+            <field name="monto_personal" />
+            <field name="monto_restante" />
+            <field name="interes_generado" />
+            <field name="state" />
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="prestamos_search_view" model="ir.ui.view">
+    <field name="name">prestamos.historico.search</field>
+    <field name="model">prestamos</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="name" />
+        <field name="company_id" />
+        <field name="res_partner_id" />
+      </search>
+    </field>
+  </record>
+  <record id="prestamo_cuotas_tree_view" model="ir.ui.view">
+    <field name="name">prestamos.cuotas.historico.list</field>
+    <field name="model">prestamos.cuotas</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0">
+        <field name="name" />
+        <field name="company_id" />
+        <field name="cuotas_prestamo_id" />
+        <field name="fecha_pago" />
+        <field name="fecha_pagado" />
+        <field name="cuota_capital" />
+        <field name="cuota_interes" />
+        <field name="interes_moratorio" />
+        <field name="cuota_prestamo" />
+        <field name="pago" />
+        <field name="saldo" />
+        <field name="state" />
+      </list>
+    </field>
+  </record>
+  <record id="prestamo_cuotas_form_view" model="ir.ui.view">
+    <field name="name">prestamos.cuotas.historico.form</field>
+    <field name="model">prestamos.cuotas</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0">
+        <sheet>
+          <div class="alert alert-warning">Solo lectura. Importes historicos almacenados; conciliacion pendiente. No ejecutar cobros ni desembolsos.</div>
+          <group>
+            <field name="name" />
+            <field name="company_id" />
+            <field name="cuotas_prestamo_id" />
+            <field name="fecha_pago" />
+            <field name="fecha_pagado" />
+            <field name="cuota_capital" />
+            <field name="cuota_interes" />
+            <field name="interes_moratorio" />
+            <field name="cuota_prestamo" />
+            <field name="pago" />
+            <field name="saldo" />
+            <field name="state" />
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="prestamos_afiliados_tree_view" model="ir.ui.view">
+    <field name="name">prestamos.afiliados.historico.list</field>
+    <field name="model">prestamos.afiliados</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0">
+        <field name="name_mostrar" />
+        <field name="company_id" />
+        <field name="res_partner_prov_id" />
+        <field name="currency_id" />
+        <field name="fecha_apertura" />
+        <field name="saldo_inicial" />
+        <field name="state" />
+        <field name="active" />
+      </list>
+    </field>
+  </record>
+  <record id="prestamos_afiliados_form_view" model="ir.ui.view">
+    <field name="name">prestamos.afiliados.historico.form</field>
+    <field name="model">prestamos.afiliados</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0">
+        <sheet>
+          <div class="alert alert-warning">Solo lectura. Importes historicos almacenados; conciliacion pendiente. No ejecutar cobros ni desembolsos.</div>
+          <group>
+            <field name="name_mostrar" />
+            <field name="company_id" />
+            <field name="res_partner_prov_id" />
+            <field name="currency_id" />
+            <field name="fecha_apertura" />
+            <field name="saldo_inicial" />
+            <field name="state" />
+            <field name="active" />
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="prestamos_afiliados_search_view" model="ir.ui.view">
+    <field name="name">prestamos.afiliados.historico.search</field>
+    <field name="model">prestamos.afiliados</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="name_mostrar" />
+        <field name="company_id" />
+        <field name="res_partner_prov_id" />
+      </search>
+    </field>
+  </record>
+  <record id="prestamos_movimientos_tree_view" model="ir.ui.view">
+    <field name="name">prestamos.afiliados.movimientos.historico.list</field>
+    <field name="model">prestamos.afiliados.movimientos</field>
+    <field name="arch" type="xml">
+      <list create="0" edit="0" delete="0">
+        <field name="moviminetos_id" />
+        <field name="date" />
+        <field name="name" />
+        <field name="debe" />
+        <field name="haber" />
+        <field name="currency_id" />
+        <field name="importe_moneda" />
+      </list>
+    </field>
+  </record>
+  <record id="prestamos_movimientos_form_view" model="ir.ui.view">
+    <field name="name">prestamos.afiliados.movimientos.historico.form</field>
+    <field name="model">prestamos.afiliados.movimientos</field>
+    <field name="arch" type="xml">
+      <form create="0" edit="0" delete="0">
+        <sheet>
+          <div class="alert alert-warning">Solo lectura. Importes historicos almacenados; conciliacion pendiente. No ejecutar cobros ni desembolsos.</div>
+          <group>
+            <field name="moviminetos_id" />
+            <field name="date" />
+            <field name="name" />
+            <field name="debe" />
+            <field name="haber" />
+            <field name="currency_id" />
+            <field name="importe_moneda" />
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="action_prestamos" model="ir.actions.act_window">
+    <field name="name">Prestamos personales historicos</field>
+    <field name="res_model">prestamos</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[('tipo_prestamo','=','personal')]</field>
+  </record>
+  <record id="action_prestamos_financiamiento" model="ir.actions.act_window">
+    <field name="name">Financiamientos historicos</field>
+    <field name="res_model">prestamos</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[('tipo_prestamo','=','financiamiento')]</field>
+  </record>
+  <record id="action_prestamo_cuotas" model="ir.actions.act_window">
+    <field name="name">Cuotas historicas</field>
+    <field name="res_model">prestamos.cuotas</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <record id="action_prestamos_afiliados" model="ir.actions.act_window">
+    <field name="name">Depositantes historicos</field>
+    <field name="res_model">prestamos.afiliados</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <record id="action_prestamos_movimientos" model="ir.actions.act_window">
+    <field name="name">Movimientos historicos</field>
+    <field name="res_model">prestamos.afiliados.movimientos</field>
+    <field name="view_mode">list,form</field>
+  </record>
+  <menuitem id="prestamos_menu_root" name="Financiera historica" groups="prestamos.prestamo_manager,prestamos.prestamo_user,prestamos.cuotas_manager" />
+  <menuitem id="prestamos_personales_menu_category" name="Personales" groups="prestamos.prestamo_manager,prestamos.prestamo_user,prestamos.cuotas_manager" action="action_prestamos" parent="prestamos_menu_root" />
+  <menuitem id="prestamos_financiamiento_menu_category" name="Financiamiento" groups="prestamos.prestamo_manager,prestamos.prestamo_user,prestamos.cuotas_manager" action="action_prestamos_financiamiento" parent="prestamos_menu_root" />
+  <menuitem id="afiliaciones_menu_category" name="Depositantes" groups="prestamos.prestamo_manager,prestamos.prestamo_user,prestamos.cuotas_manager" action="action_prestamos_afiliados" parent="prestamos_menu_root" />
+  <menuitem id="prestamos_legacy_cuotas" name="Cuotas" groups="prestamos.prestamo_manager,prestamos.prestamo_user,prestamos.cuotas_manager" action="action_prestamo_cuotas" parent="prestamos_menu_root" />
+  <menuitem id="prestamos_legacy_movimientos" name="Movimientos" groups="prestamos.prestamo_manager,prestamos.prestamo_user,prestamos.cuotas_manager" action="action_prestamos_movimientos" parent="prestamos_menu_root" />
+</odoo>

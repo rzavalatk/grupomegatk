@@ -1,28 +1,25 @@
-# -*- encoding: utf-8 -*-
-from odoo import models, fields, api, exceptions, _
-from datetime import date, datetime
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 class WizardGenerarCuota(models.TransientModel):
-	_name = 'prestamos.cuota.wizard.cheque'
-	_description = "Generar cuotas de prestamos"
+    _name = 'prestamos.cuota.wizard.cheque'
+    _description = 'Generar cuotas de prestamos'
+    monto = fields.Float('Total del pago', required=True, readonly=True)
+    fecha_pagado = fields.Date(string='Fecha de pago', copy=False, required=True, readonly=True)
+    moratorio = fields.Boolean(string='Cobrar mora', readonly=True)
 
-	monto = fields.Float("Total del pago",  required=True)
-	fecha_pagado = fields.Date(string='Fecha de pago',copy=False,required=True)
-	moratorio = fields.Boolean(string='Cobrar mora',default=True)
+    def ingresar_pago(self, *args, **kwargs):
+        return self._legacy_blocked()
 
-	@api.model
-	def ingresar_pago(self, monto):
-		ctx = self._context
-		obj_prestamo = self.env[ctx["active_model"]].browse(ctx['active_id'])
+    def _legacy_blocked(self):
+        raise UserError('Historial de financiera de solo lectura. Conciliacion de operaciones y saldos pendiente; use el flujo Lenka validado.')
 
-		if self.monto > (obj_prestamo.saldo +  obj_prestamo.cuota_prestamo):
-			raise UserError(_('El pago no se puede procesar porque la deuda  del prestamo es inferior.'))
+    @api.model_create_multi
+    def create(self, vals_list):
+        return self._legacy_blocked()
 
-		if obj_prestamo.cuotas_prestamo_id.state != 'proceso':
-			raise UserError(_('El pago no se puede procesar porque el prestamo no es valido.'))
-		
-		obj_prestamo.pago = self.monto if self.monto > 0 else 0
-		obj_prestamo.state = 'validado'
-		obj_prestamo.interes_generado = (obj_prestamo.cuota_capital * (2/100)) if (self.moratorio and self.fecha_pagado > obj_prestamo.fecha_pago) or self.monto == 0 else 0
-		obj_prestamo.fecha_pagado = self.fecha_pagado
+    def write(self, vals):
+        return self._legacy_blocked()
+
+    def unlink(self):
+        return self._legacy_blocked()

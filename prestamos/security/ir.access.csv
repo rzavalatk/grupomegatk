@@ -1,0 +1,13 @@
+id,name,model_id:id,group_id:id,operation,domain
+prestamos_scope,Current company only,model_prestamos,,r,"[('company_id','=',company_id)]"
+prestamos_prestamo_manager,Historical read only,model_prestamos,prestamo_manager,r,
+prestamos_prestamo_user,Historical read only,model_prestamos,prestamo_user,r,
+prestamos_cuotas_scope,Current company only,model_prestamos_cuotas,,r,"[('company_id','=',company_id),('cuotas_prestamo_id.company_id','=',company_id)]"
+prestamos_cuotas_prestamo_manager,Historical read only,model_prestamos_cuotas,prestamo_manager,r,
+prestamos_cuotas_cuotas_manager,Historical read only,model_prestamos_cuotas,cuotas_manager,r,
+prestamos_afiliados_scope,Current company only,model_prestamos_afiliados,,r,"[('company_id','=',company_id)]"
+prestamos_afiliados_prestamo_manager,Historical read only,model_prestamos_afiliados,prestamo_manager,r,
+prestamos_afiliados_prestamo_user,Historical read only,model_prestamos_afiliados,prestamo_user,r,
+prestamos_afiliados_movimientos_scope,Current company only,model_prestamos_afiliados_movimientos,,r,"[('moviminetos_id.company_id','=',company_id),'|',('move_id','=',False),('move_id.company_id','=',company_id),'|',('move_line_id','=',False),('move_line_id.company_id','=',company_id)]"
+prestamos_afiliados_movimientos_prestamo_manager,Historical read only,model_prestamos_afiliados_movimientos,prestamo_manager,r,
+prestamos_afiliados_movimientos_prestamo_user,Historical read only,model_prestamos_afiliados_movimientos,prestamo_user,r,

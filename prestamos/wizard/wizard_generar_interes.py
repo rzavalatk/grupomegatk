@@ -1,64 +1,30 @@
-# -*- encoding: utf-8 -*-
-from odoo import models, fields, api, exceptions, _
-from datetime import date, datetime
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 class WizardGenerarDeposito(models.TransientModel):
     _name = 'prestamos.afiliados.wizard.interes'
-    _description = "description"
+    _description = 'description'
+    monto = fields.Float(string='Monto', required=True, readonly=True)
+    description = fields.Char('Descripción', required=True, readonly=True)
+    fecha = fields.Date(string='Fecha', required=True, readonly=True)
+    fechavence = fields.Date(string='Vence', required=True, readonly=True)
+    currency_id = fields.Many2one('res.currency', 'Moneda', readonly=True)
 
-    def _get_moneda(self):
-        ctx = self._context
-        obj_prestamo = self.env[ctx["active_model"]].browse(ctx['active_id'])
-        return obj_prestamo.currency_id.id
+    def crear_factura_cxp(self, *args, **kwargs):
+        return self._legacy_blocked()
 
-    monto = fields.Float(string='Monto', required=True,)
-    description = fields.Char('Descripción', required=True,)
-    fecha = fields.Date(string='Fecha', required=True,)
-    fechavence = fields.Date(string='Vence', required=True,)
-    currency_id = fields.Many2one('res.currency', 'Moneda', default=_get_moneda,)
+    def deposito(self, *args, **kwargs):
+        return self._legacy_blocked()
+
+    def _legacy_blocked(self):
+        raise UserError('Historial de financiera de solo lectura. Conciliacion de operaciones y saldos pendiente; use el flujo Lenka validado.')
 
     @api.model_create_multi
-    def deposito(self):
-        if self.monto > 0:
-            self.crear_factura_cxp()
-        else:
-            raise UserError(_('El monto debe ser mayor que cero.'))
+    def create(self, vals_list):
+        return self._legacy_blocked()
 
-    def crear_factura_cxp(self):
-        obj_factura = self.env["account.move"]
-        ctx = self._context
-        obj_prestamo = self.env[ctx["active_model"]].browse(ctx['active_id'])
+    def write(self, vals):
+        return self._legacy_blocked()
 
-        if obj_prestamo.pagos_id:
-            lineas = []
-            val_lineas = {
-                'name': self.description,
-                'account_id': obj_prestamo.pagos_id.id,
-                'price_unit': self.monto,
-                'quantity': 1,
-                'product_id': False,
-            }
-            lineas.append((0, 0, val_lineas))
-            company_id = obj_prestamo.company_id.id
-            val_encabezado = {
-                'name': '',
-                'move_type': 'in_invoice',
-                'invoice_date': self.fecha,
-                'invoice_date_due': self.fechavence,
-                'account_id': obj_prestamo.res_partner_prov_id.property_account_payable_id.id,
-                'partner_id': obj_prestamo.res_partner_prov_id.id,
-                'currency_id': self.currency_id.id or obj_prestamo.currency_id.id,
-                'company_id': company_id,
-                'user_id': obj_prestamo.user_id.id,
-                'invoice_line_ids': lineas,
-            }
-
-            account_invoice_id = obj_factura.create(val_encabezado)
-            account_invoice_id.action_post()
-            obj_prestamo.actualizar()
-            obj_prestamo.invoice_cxc_ids = [(4,account_invoice_id.id,0)]
-            obj_prestamo.saldo_inicial = self.monto
-            obj_prestamo.state = 'validado'
-        else:
-            raise UserError(_('Cuenta de interes no establecida.'))
+    def unlink(self):
+        return self._legacy_blocked()
