@@ -4,6 +4,7 @@
 from psycopg2.extensions import AsIs
 
 from odoo import api, fields, models
+from odoo.exceptions import AccessError
 from odoo.http import request
 
 
@@ -36,33 +37,14 @@ class AuditlogHTTPRequest(models.Model):
 
     @api.model
     def current_http_request(self):
-        """Create a log corresponding to the current HTTP request, and returns
-        its ID. This method can be called several times during the
-        HTTP query/response cycle, it will only log the request on the
-        first call.
-        If no HTTP request is available, returns `False`.
-        """
-        if not request:
-            return False
-        http_session_model = self.env["auditlog.http.session"]
-        httprequest = request.httprequest
-        if httprequest:
-            if hasattr(httprequest, "auditlog_http_request_id"):
-                # Verify existence. Could have been rolled back after a
-                # concurrency error
-                self.env.cr.execute(
-                    "SELECT id FROM %s WHERE id = %s",
-                    (AsIs(self._table), httprequest.auditlog_http_request_id),
-                )
-                if self.env.cr.fetchone():
-                    return httprequest.auditlog_http_request_id
-            vals = {
-                "name": httprequest.path,
-                "root_url": httprequest.url_root,
-                "user_id": request.uid,
-                "http_session_id": http_session_model.current_http_session(),
-                "user_context": request.context,
-            }
-            httprequest.auditlog_http_request_id = self.create(vals).id
-            return httprequest.auditlog_http_request_id
         return False
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
+
+    def write(self, vals):
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
+
+    def unlink(self):
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")

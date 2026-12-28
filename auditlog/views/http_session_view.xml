@@ -1,10 +1,10 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version='1.0' encoding='utf-8'?>
 <odoo>
     <record id="view_auditlog_http_session_form" model="ir.ui.view">
         <field name="name">auditlog.http.session.form</field>
         <field name="model">auditlog.http.session</field>
         <field name="arch" type="xml">
-            <form string="User session">
+            <form string="User session" create="0" edit="0" delete="0">
                 <sheet>
                     <group string="User session">
                         <field name="user_id" />
@@ -22,7 +22,7 @@
         <field name="name">auditlog.http.session.list</field>
         <field name="model">auditlog.http.session</field>
         <field name="arch" type="xml">
-            <list>
+            <list create="0" edit="0" delete="0">
                 <field name="user_id" />
                 <field name="create_date" />
                 <field name="name" />
@@ -37,19 +37,9 @@
                 <field name="user_id" />
                 <field name="name" />
                 <field name="create_date" />
-                <group expand="0" string="Group By...">
-                    <filter
-                        name="group_by_user_id"
-                        string="User"
-                        domain="[]"
-                        context="{'group_by':'user_id'}"
-                    />
-                    <filter
-                        name="group_by_create_date"
-                        string="Created on"
-                        domain="[]"
-                        context="{'group_by':'create_date'}"
-                    />
+                <group string="Group By...">
+                    <filter name="group_by_user_id" string="User" domain="[]" context="{'group_by':'user_id'}" />
+                    <filter name="group_by_create_date" string="Created on" domain="[]" context="{'group_by':'create_date'}" />
                 </group>
             </search>
         </field>
@@ -60,10 +50,5 @@
         <field name="res_model">auditlog.http.session</field>
         <field name="view_id" ref="view_auditlog_http_session_tree" />
     </record>
-    <menuitem
-        id="menu_action_auditlog_http_session_tree"
-        parent="menu_audit"
-        action="action_auditlog_http_session_tree"
-        sequence="30"
-    />
+    <menuitem id="menu_action_auditlog_http_session_tree" parent="menu_audit" action="action_auditlog_http_session_tree" sequence="30" />
 </odoo>

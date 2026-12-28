@@ -1,7 +1,7 @@
 # Copyright 2015 ABF OSIELL <https://osiell.com>
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, AccessError
 from odoo.tools.safe_eval import safe_eval
 
 
@@ -11,6 +11,8 @@ class AuditlogLog(models.Model):
     _order = "create_date desc"
 
     name = fields.Char("Resource Name", size=64)
+    company_id = fields.Many2one("res.company", index=True, readonly=True)
+    elevated_execution = fields.Boolean(readonly=True)
     model_id = fields.Many2one(
         "ir.model", string="Model", index=True, ondelete="set null"
     )
@@ -33,33 +35,37 @@ class AuditlogLog(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Insert model_name and model_model field values upon creation."""
-        for vals in vals_list:
-            if not vals.get("model_id"):
-                raise UserError(_("No model defined to create log."))
-            model = self.env["ir.model"].sudo().browse(vals["model_id"])
-            vals.update({"model_name": model.name, "model_model": model.model})
-        return super().create(vals_list)
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
 
     def write(self, vals):
-        """Update model_name and model_model field values to reflect model_id
-        changes."""
-        if "model_id" in vals:
-            if not vals["model_id"]:
-                raise UserError(_("The field 'model_id' cannot be empty."))
-            model = self.env["ir.model"].sudo().browse(vals["model_id"])
-            vals.update({"model_name": model.name, "model_model": model.model})
-        return super().write(vals)
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
 
     def show_res_ids(self):
-        self.ensure_one()
-        return {
-            "type": "ir.actions.act_window",
-            "view_mode": "list,form",
-            "res_model": self.model_id.model,
-            "domain": [("id", "in", safe_eval(self.res_ids))],
-            "name": _("Exported Records"),
-        }
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
+
+
+    def unlink(self):
+        raise AccessError("Audit history cannot be deleted.")
+
+    @api.model
+    def _record_partner_metadata(self, records, operation, company_by_id=None):
+        # Only the explicit partner hook calls this private entry point.
+        if operation not in ('create','write','read','export_data','unlink'):
+            raise AccessError("Unrecognized audit operation.")
+        if not self.env.registry.ready:
+            return
+        company_by_id = company_by_id or {}
+        values=[]
+        model=self.env.ref('base.model_res_partner')
+        for rid,cid in company_by_id.items():
+            if not cid or not self.env['res.company'].sudo().browse(cid).audit_partner_metadata_enabled:
+                continue
+            values.append({'name':'res.partner','model_id':model.id,'model_name':model.name,
+                           'model_model':'res.partner','res_id':rid,'company_id':cid,
+                           'user_id':records.env.uid,'elevated_execution':records.env.su,
+                           'method':operation,'log_type':'fast'})
+        if values:
+            super(AuditlogLog,self.sudo()).create(values)
 
 
 class AuditlogLogLine(models.Model):
@@ -72,34 +78,19 @@ class AuditlogLogLine(models.Model):
     log_id = fields.Many2one(
         "auditlog.log", string="Log", ondelete="cascade", index=True
     )
-    old_value = fields.Text()
-    new_value = fields.Text()
-    old_value_text = fields.Text("Old value Text")
-    new_value_text = fields.Text("New value Text")
+    old_value = fields.Text(groups="base.group_no_one")
+    new_value = fields.Text(groups="base.group_no_one")
+    old_value_text = fields.Text("Old value Text", groups="base.group_no_one")
+    new_value_text = fields.Text("New value Text", groups="base.group_no_one")
     field_name = fields.Char("Technical name", readonly=True)
     field_description = fields.Char("Description", readonly=True)
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Ensure field_id is not empty on creation and store field_name and
-        field_description."""
-        for vals in vals_list:
-            if not vals.get("field_id"):
-                raise UserError(_("No field defined to create line."))
-            field = self.env["ir.model.fields"].sudo().browse(vals["field_id"])
-            vals.update(
-                {"field_name": field.name, "field_description": field.field_description}
-            )
-        return super().create(vals_list)
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
 
     def write(self, vals):
-        """Ensure field_id is set during write and update field_name and
-        field_description values."""
-        if "field_id" in vals:
-            if not vals["field_id"]:
-                raise UserError(_("The field 'field_id' cannot be empty."))
-            field = self.env["ir.model.fields"].sudo().browse(vals["field_id"])
-            vals.update(
-                {"field_name": field.name, "field_description": field.field_description}
-            )
-        return super().write(vals)
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
+
+    def unlink(self):
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")

@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,operation,domain
+access_auditlog_rule_user,Historic audit rules,model_auditlog_rule,auditlog.group_auditlog_user,r,
+access_auditlog_rule_manager,Historic audit rules,model_auditlog_rule,auditlog.group_auditlog_manager,r,
+auditlog_log_company_scope,Current company audit events,model_auditlog_log,,r,"[('company_id','=',company_id)]"
+access_auditlog_log_user,Current audit events,model_auditlog_log,auditlog.group_auditlog_user,r,
+access_auditlog_log_manager,Current audit events,model_auditlog_log,auditlog.group_auditlog_manager,r,

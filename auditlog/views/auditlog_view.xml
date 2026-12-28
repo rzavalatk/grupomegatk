@@ -1,32 +1,13 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version='1.0' encoding='utf-8'?>
 <odoo>
-    <menuitem
-        id="menu_audit"
-        name="Audit"
-        parent="base.menu_custom"
-        sequence="50"
-        groups="base.group_system"
-    />
-    <!-- auditlog.rule -->
+    <menuitem id="menu_audit" name="Audit" parent="base.menu_custom" sequence="50" groups="base.group_system" />
+
     <record model="ir.ui.view" id="view_auditlog_rule_form">
         <field name="name">auditlog.rule.form</field>
         <field name="model">auditlog.rule</field>
         <field name="arch" type="xml">
-            <form string="Rule">
+            <form string="Rule" create="0" edit="0" delete="0">
                 <header>
-                    <button
-                        string="Subscribe"
-                        name="subscribe"
-                        type="object"
-                        invisible="state != 'draft'"
-                        class="oe_highlight"
-                    />
-                    <button
-                        string="Unsubscribe"
-                        name="unsubscribe"
-                        type="object"
-                        invisible="state != 'subscribed'"
-                    />
                     <field name="state" widget="statusbar" />
                 </header>
                 <sheet>
@@ -35,35 +16,17 @@
                             <field name="name" readonly="state == 'subscribed'" />
                             <field name="model_id" readonly="state == 'subscribed'" />
                             <field name="log_type" readonly="state == 'subscribed'" />
-                            <field
-                                name="action_id"
-                                readonly="state == 'subscribed'"
-                                groups="base.group_no_one"
-                            />
-                            <field
-                                name="capture_record"
-                                invisible="log_type != 'full' or log_unlink != True"
-                            />
-                            <field
-                                name="users_to_exclude_ids"
-                                widget="many2many_tags"
-                                readonly="state == 'subscribed'"
-                            />
-                            <field
-                                name="fields_to_exclude_ids"
-                                widget="many2many_tags"
-                                readonly="state == 'subscribed'"
-                            />
+                            <field name="action_id" readonly="state == 'subscribed'" groups="base.group_no_one" />
+                            <field name="capture_record" invisible="log_type != 'full' or log_unlink != True" />
+                            <field name="users_to_exclude_ids" widget="many2many_tags" readonly="state == 'subscribed'" />
+                            <field name="fields_to_exclude_ids" widget="many2many_tags" readonly="state == 'subscribed'" />
                         </group>
                         <group colspan="1">
                             <field name="log_read" readonly="state == 'subscribed'" />
                             <field name="log_write" readonly="state == 'subscribed'" />
                             <field name="log_unlink" readonly="state == 'subscribed'" />
                             <field name="log_create" readonly="state == 'subscribed'" />
-                            <field
-                                name="log_export_data"
-                                readonly="state == 'subscribed'"
-                            />
+                            <field name="log_export_data" readonly="state == 'subscribed'" />
                         </group>
                     </group>
                 </sheet>
@@ -74,10 +37,7 @@
         <field name="name">auditlog.rule.list</field>
         <field name="model">auditlog.rule</field>
         <field name="arch" type="xml">
-            <list
-                decoration-info="state == 'draft'"
-                decoration-bf="state == 'subscribed'"
-            >
+            <list decoration-info="state == 'draft'" decoration-bf="state == 'subscribed'" create="0" edit="0" delete="0">
                 <field name="name" />
                 <field name="model_id" />
                 <field name="log_type" />
@@ -96,24 +56,11 @@
         <field name="arch" type="xml">
             <search string="Rules">
                 <field name="name" />
-                <filter
-                    name="state_draft"
-                    domain="[('state','=','draft')]"
-                    string="Draft"
-                />
-                <filter
-                    name="state_subscribed"
-                    domain="[('state','=','subscribed')]"
-                    string="Subscribed"
-                />
+                <filter name="state_draft" domain="[('state','=','draft')]" string="Draft" />
+                <filter name="state_subscribed" domain="[('state','=','subscribed')]" string="Subscribed" />
                 <field name="model_id" />
-                <group expand="0" string="Group By...">
-                    <filter
-                        name="group_by_state"
-                        string="State"
-                        domain="[]"
-                        context="{'group_by':'state'}"
-                    />
+                <group string="Group By...">
+                    <filter name="group_by_state" string="State" domain="[]" context="{'group_by':'state'}" />
                 </group>
             </search>
         </field>
@@ -126,28 +73,16 @@
         <field name="context">{}</field>
         <field name="search_view_id" ref="view_auditlog_rule_search" />
     </record>
-    <menuitem
-        id="menu_action_auditlog_rule_tree"
-        parent="menu_audit"
-        action="action_auditlog_rule_tree"
-    />
-    <!-- auditlog.log -->
+    <menuitem id="menu_action_auditlog_rule_tree" parent="menu_audit" action="action_auditlog_rule_tree" />
+
     <record model="ir.ui.view" id="view_auditlog_log_form">
         <field name="name">auditlog.log.form</field>
         <field name="model">auditlog.log</field>
         <field name="arch" type="xml">
-            <form string="Log">
+            <form string="Log" create="0" edit="0" delete="0">
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button
-                            name="show_res_ids"
-                            type="object"
-                            class="oe_stat_button"
-                            invisible="not res_ids"
-                            icon="fa-external-link"
-                            string="Exported Records"
-                        />
-                    </div>
+                        </div>
                     <group string="Log">
                         <group colspan="1">
                             <field name="create_date" readonly="1" />
@@ -157,57 +92,17 @@
                         </group>
                         <group colspan="1">
                             <field name="model_id" readonly="1" />
-                            <field
-                                name="model_name"
-                                invisible="model_id != False"
-                                readonly="1"
-                            />
-                            <field
-                                name="model_model"
-                                invisible="model_id != False"
-                                readonly="1"
-                            />
+                            <field name="model_name" invisible="model_id != False" readonly="1" />
+                            <field name="model_model" invisible="model_id != False" readonly="1" />
                             <field name="res_id" readonly="1" invisible="not res_id" />
-                            <field
-                                name="res_ids"
-                                readonly="1"
-                                invisible="not res_ids"
-                            />
+                            <field name="res_ids" readonly="1" invisible="not res_ids" />
                             <field name="name" readonly="1" />
                         </group>
                     </group>
                     <group string="HTTP Context">
-                        <field name="http_session_id" />
-                        <field name="http_request_id" />
-                    </group>
+                        </group>
                     <group string="Fields updated">
-                        <field name="line_ids" readonly="1" nolabel="1" colspan="2">
-                            <form string="Log - Field updated">
-                                <group>
-                                    <field name="field_id" readonly="1" />
-                                    <field
-                                        name="field_name"
-                                        invisible="field_id != False"
-                                        readonly="1"
-                                    />
-                                </group>
-                                <group string="Values" col="4">
-                                    <field name="old_value" readonly="1" />
-                                    <field name="new_value" readonly="1" />
-                                    <field name="old_value_text" readonly="1" />
-                                    <field name="new_value_text" readonly="1" />
-                                </group>
-                            </form>
-                            <list>
-                                <field name="field_description" />
-                                <field name="field_name" />
-                                <!--<field name="old_value"/>-->
-                                <field name="old_value_text" />
-                                <!--<field name="new_value"/>-->
-                                <field name="new_value_text" />
-                            </list>
-                        </field>
-                    </group>
+                        </group>
                 </sheet>
             </form>
         </field>
@@ -216,7 +111,7 @@
         <field name="name">auditlog.log.list</field>
         <field name="model">auditlog.log</field>
         <field name="arch" type="xml">
-            <list create="false">
+            <list create="0" edit="0" delete="0">
                 <field name="create_date" />
                 <field name="name" />
                 <field name="model_id" />
@@ -235,43 +130,13 @@
                 <field name="model_id" />
                 <field name="res_id" />
                 <field name="user_id" />
-                <group expand="0" string="Group By...">
-                    <filter
-                        name="group_by_user_id"
-                        string="User"
-                        domain="[]"
-                        context="{'group_by':'user_id'}"
-                    />
-                    <filter
-                        name="group_by_model_id"
-                        string="Model"
-                        domain="[]"
-                        context="{'group_by':'model_id'}"
-                    />
-                    <filter
-                        name="group_by_res_id"
-                        string="Resource ID"
-                        domain="[]"
-                        context="{'group_by':'res_id'}"
-                    />
-                    <filter
-                        name="group_by_create_date"
-                        string="Date"
-                        domain="[]"
-                        context="{'group_by':'create_date'}"
-                    />
-                    <filter
-                        name="group_by_http_session"
-                        string="User session"
-                        domain="[]"
-                        context="{'group_by':'http_session_id'}"
-                    />
-                    <filter
-                        name="group_by_http_request"
-                        string="HTTP Request"
-                        domain="[]"
-                        context="{'group_by':'http_request_id'}"
-                    />
+                <group string="Group By...">
+                    <filter name="group_by_user_id" string="User" domain="[]" context="{'group_by':'user_id'}" />
+                    <filter name="group_by_model_id" string="Model" domain="[]" context="{'group_by':'model_id'}" />
+                    <filter name="group_by_res_id" string="Resource ID" domain="[]" context="{'group_by':'res_id'}" />
+                    <filter name="group_by_create_date" string="Date" domain="[]" context="{'group_by':'create_date'}" />
+                    <filter name="group_by_http_session" string="User session" domain="[]" context="{'group_by':'http_session_id'}" />
+                    <filter name="group_by_http_request" string="HTTP Request" domain="[]" context="{'group_by':'http_request_id'}" />
                 </group>
             </search>
         </field>
@@ -281,22 +146,15 @@
         <field name="res_model">auditlog.log</field>
         <field name="search_view_id" ref="view_auditlog_log_search" />
     </record>
-    <menuitem
-        id="menu_audit_logs"
-        name="Logs"
-        parent="menu_audit"
-        action="action_auditlog_log_tree"
-    />
-    <!-- auditlog.log.line -->
+    <menuitem id="menu_audit_logs" name="Logs" parent="menu_audit" action="action_auditlog_log_tree" />
+
     <record model="ir.ui.view" id="view_auditlog_line_tree">
         <field name="name">view.auditlog.line.list</field>
         <field name="model">auditlog.log.line.view</field>
         <field name="arch" type="xml">
-            <list create="0">
+            <list create="0" edit="0" delete="0">
                 <field name="create_date" optional="show" />
                 <field name="user_id" optional="show" />
-                <field name="http_session_id" optional="hide" />
-                <field name="http_request_id" optional="hide" />
                 <field name="name" optional="show" />
                 <field name="model_id" optional="hide" />
                 <field name="model_model" optional="hide" />
@@ -304,10 +162,6 @@
                 <field name="field_id" optional="hide" />
                 <field name="field_name" optional="hide" />
                 <field name="field_description" optional="show" />
-                <field name="old_value" optional="hide" />
-                <field name="new_value" optional="hide" />
-                <field name="old_value_text" optional="show" />
-                <field name="new_value_text" optional="show" />
                 <field name="log_type" optional="hide" />
             </list>
         </field>
@@ -321,49 +175,14 @@
                 <field name="model_id" />
                 <field name="res_id" />
                 <field name="user_id" />
-                <group expand="0" string="Group By...">
-                    <filter
-                        name="group_by_user_id"
-                        string="User"
-                        domain="[]"
-                        context="{'group_by':'user_id'}"
-                    />
-                    <filter
-                        name="group_by_model_id"
-                        string="Model"
-                        domain="[]"
-                        context="{'group_by':'model_id'}"
-                    />
-                    <filter
-                        name="group_by_field_id"
-                        string="Field"
-                        domain="[]"
-                        context="{'group_by':'field_id'}"
-                    />
-                    <filter
-                        name="group_by_res_id"
-                        string="Resource ID"
-                        domain="[]"
-                        context="{'group_by':'res_id'}"
-                    />
-                    <filter
-                        name="group_by_create_date"
-                        string="Date"
-                        domain="[]"
-                        context="{'group_by':'create_date'}"
-                    />
-                    <filter
-                        name="group_by_http_session"
-                        string="User session"
-                        domain="[]"
-                        context="{'group_by':'http_session_id'}"
-                    />
-                    <filter
-                        name="group_by_http_request"
-                        string="HTTP Request"
-                        domain="[]"
-                        context="{'group_by':'http_request_id'}"
-                    />
+                <group string="Group By...">
+                    <filter name="group_by_user_id" string="User" domain="[]" context="{'group_by':'user_id'}" />
+                    <filter name="group_by_model_id" string="Model" domain="[]" context="{'group_by':'model_id'}" />
+                    <filter name="group_by_field_id" string="Field" domain="[]" context="{'group_by':'field_id'}" />
+                    <filter name="group_by_res_id" string="Resource ID" domain="[]" context="{'group_by':'res_id'}" />
+                    <filter name="group_by_create_date" string="Date" domain="[]" context="{'group_by':'create_date'}" />
+                    <filter name="group_by_http_session" string="User session" domain="[]" context="{'group_by':'http_session_id'}" />
+                    <filter name="group_by_http_request" string="HTTP Request" domain="[]" context="{'group_by':'http_request_id'}" />
                 </group>
             </search>
         </field>
@@ -375,11 +194,5 @@
         <field name="search_view_id" ref="view_auditlog_line_search" />
         <field name="context">{'search_default_group_by_model_id': 1}</field>
     </record>
-    <menuitem
-        id="menu_auditlog_line"
-        name="Log Lines"
-        parent="menu_audit"
-        action="action_auditlog_line"
-        sequence="20"
-    />
+    <menuitem id="menu_auditlog_line" name="Log Lines" parent="menu_audit" action="action_auditlog_line" sequence="20" />
 </odoo>

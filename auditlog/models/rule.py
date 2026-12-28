@@ -5,7 +5,7 @@ import copy
 from collections import defaultdict
 
 from odoo import Command, _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, AccessError
 from odoo.tools.misc import OrderedSet
 
 FIELDS_BLACKLIST = [
@@ -204,118 +204,26 @@ class AuditlogRule(models.Model):
     ]
 
     def _register_hook(self):
-        """Get all rules and apply them to log method calls."""
-        super()._register_hook()
-        if not hasattr(self.pool, "_auditlog_field_cache"):
-            self.pool._auditlog_field_cache = {}
-        if not hasattr(self.pool, "_auditlog_model_cache"):
-            self.pool._auditlog_model_cache = {}
-        if not self:
-            self = self.search([("state", "=", "subscribed")])
-        return self._patch_methods()
+        return False
 
     def _patch_method(self, model, method_name, check_attr):
-        result = new_method = False
-        model_class = type(model)
-        if method_name == "create":
-            new_method = self._make_create()
-        elif method_name == "read":
-            new_method = self._make_read()
-        elif method_name == "write":
-            new_method = self._make_write()
-        elif method_name == "unlink":
-            new_method = self._make_unlink()
-        elif method_name == "export_data":
-            new_method = self._make_export_data()
-        if new_method:
-            new_method.origin = getattr(model_class, method_name)
-            setattr(model_class, method_name, new_method)
-            setattr(type(model), check_attr, True)
-            result = True
-        return result
+        return False
 
     def _patch_methods(self):
-        """Patch ORM methods of models defined in rules to log their calls."""
-        updated = False
-        model_cache = self.pool._auditlog_model_cache
-        for rule in self:
-            if rule.state != "subscribed" or not self.pool.get(
-                rule.model_id.model or rule.model_model
-            ):
-                continue
-            model_cache[rule.model_id.model] = rule.model_id.id
-            model_model = self.env[rule.model_id.model or rule.model_model]
-            # CRUD
-            #   -> create
-            check_attr = "auditlog_ruled_create"
-            if rule.log_create and not hasattr(model_model, check_attr):
-                updated = rule._patch_method(model_model, "create", check_attr)
-            #   -> read
-            check_attr = "auditlog_ruled_read"
-            if rule.log_read and not hasattr(model_model, check_attr):
-                updated = rule._patch_method(model_model, "read", check_attr)
-            #   -> write
-            check_attr = "auditlog_ruled_write"
-            if rule.log_write and not hasattr(model_model, check_attr):
-                updated = rule._patch_method(model_model, "write", check_attr)
-            #   -> unlink
-            check_attr = "auditlog_ruled_unlink"
-            if rule.log_unlink and not hasattr(model_model, check_attr):
-                updated = rule._patch_method(model_model, "unlink", check_attr)
-            #   -> export_data
-            check_attr = "auditlog_ruled_export_data"
-            if rule.log_export_data and not hasattr(model_model, check_attr):
-                updated = rule._patch_method(model_model, "export_data", check_attr)
-
-        return updated
+        return False
 
     def _revert_methods(self):
-        """Restore original ORM methods of models defined in rules."""
-        updated = False
-        for rule in self:
-            model_model = self.env[rule.model_id.model or rule.model_model]
-            for method in ["create", "read", "write", "unlink", "export_data"]:
-                if getattr(rule, f"log_{method}") and hasattr(
-                    getattr(model_model, method), "origin"
-                ):
-                    setattr(
-                        type(model_model), method, getattr(model_model, method).origin
-                    )
-                    delattr(type(model_model), f"auditlog_ruled_{method}")
-                    updated = True
-        if updated:
-            self._update_registry()
+        return False
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Update the registry when a new rule is created."""
-        for vals in vals_list:
-            if "model_id" not in vals or not vals["model_id"]:
-                raise UserError(_("No model defined to create line."))
-            model = self.env["ir.model"].sudo().browse(vals["model_id"])
-            vals.update({"model_name": model.name, "model_model": model.model})
-        new_records = super().create(vals_list)
-        updated = [record._register_hook() for record in new_records]
-        if any(updated):
-            self._update_registry()
-        return new_records
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
 
     def write(self, vals):
-        """Update the registry when existing rules are updated."""
-        if "model_id" in vals:
-            if not vals["model_id"]:
-                raise UserError(_("Field 'model_id' cannot be empty."))
-            model = self.env["ir.model"].sudo().browse(vals["model_id"])
-            vals.update({"model_name": model.name, "model_model": model.model})
-        res = super().write(vals)
-        if self._register_hook():
-            self._update_registry()
-        return res
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
 
     def unlink(self):
-        """Unsubscribe rules before removing them."""
-        self.unsubscribe()
-        return super().unlink()
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
 
     @api.model
     def get_auditlog_fields(self, model):
@@ -585,64 +493,7 @@ class AuditlogRule(models.Model):
         new_values=None,
         additional_log_values=None,
     ):
-        """Create logs. `old_values` and `new_values` are dictionaries, e.g:
-        {RES_ID: {'FIELD': VALUE, ...}}
-        """
-        if old_values is None:
-            old_values = EMPTY_DICT
-        if new_values is None:
-            new_values = EMPTY_DICT
-        log_model = self.env["auditlog.log"]
-        http_request_model = self.env["auditlog.http.request"]
-        http_session_model = self.env["auditlog.http.session"]
-        model_model = self.env[res_model]
-        model_id = self.pool._auditlog_model_cache[res_model]
-        auditlog_rule = self.env["auditlog.rule"].search([("model_id", "=", model_id)])
-        fields_to_exclude = auditlog_rule.fields_to_exclude_ids.mapped("name")
-
-        vals = {
-            "model_id": model_id,
-            "method": method,
-            "user_id": uid,
-            "http_request_id": http_request_model.current_http_request(),
-            "http_session_id": http_session_model.current_http_session(),
-        }
-        vals.update(additional_log_values or {})
-        if method == "export_data":
-            vals.update({"name": res_model, "res_ids": str(res_ids)})
-            return log_model.create(vals)
-
-        for res_id in res_ids:
-            res = model_model.browse(res_id)
-            log_vals = {**vals, "name": res.display_name, "res_id": res_id}
-
-            diff = DictDiffer(
-                new_values.get(res_id, EMPTY_DICT), old_values.get(res_id, EMPTY_DICT)
-            )
-            if method == "create":
-                log_vals["line_ids"] = self._create_log_line_on_create(
-                    log_vals, diff.added(), new_values, fields_to_exclude
-                )
-            elif method == "read":
-                log_vals["line_ids"] = self._create_log_line_on_read(
-                    log_vals,
-                    list(old_values.get(res_id, EMPTY_DICT).keys()),
-                    old_values,
-                    fields_to_exclude,
-                )
-            elif method == "write":
-                log_vals["line_ids"] = self._create_log_line_on_write(
-                    log_vals, diff.changed(), old_values, new_values, fields_to_exclude
-                )
-            elif method == "unlink" and auditlog_rule.capture_record:
-                log_vals["line_ids"] = self._create_log_line_on_read(
-                    log_vals,
-                    list(old_values.get(res_id, EMPTY_DICT).keys()),
-                    old_values,
-                    fields_to_exclude,
-                )
-            if method == "unlink" or log_vals.get("line_ids", {}):
-                log_model.create(log_vals)
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
 
     def _get_field(self, model_id, field_name):
         model = self.env["ir.model"].sudo().browse(model_id)
@@ -809,35 +660,10 @@ class AuditlogRule(models.Model):
         return vals
 
     def subscribe(self):
-        """Subscribe Rule for auditing changes on model and apply shortcut
-        to view logs on that model.
-        """
-        act_window_model = self.env["ir.actions.act_window"]
-        for rule in self:
-            # Create a shortcut to view logs
-            domain = (
-                f"[('model_id', '=', {rule.model_id.id}), ('res_id', '=', active_id)]"
-            )
-            vals = {
-                "name": _("View logs"),
-                "res_model": "auditlog.log",
-                "binding_model_id": rule.model_id.id,
-                "domain": domain,
-            }
-            act_window = act_window_model.sudo().create(vals)
-            rule.write({"state": "subscribed", "action_id": act_window.id})
-        return True
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
 
     def unsubscribe(self):
-        """Unsubscribe Auditing Rule on model."""
-        # Revert patched methods
-        self._revert_methods()
-        for rule in self:
-            # Remove the shortcut to view logs
-            act_window = rule.action_id
-            if act_window:
-                act_window.unlink()
-        return self.write({"state": "draft"})
+        raise AccessError("Legacy audit history is read only in the Odoo 20 candidate.")
 
     @api.model
     def _update_vals_list(self, vals_list):
@@ -852,8 +678,4 @@ class AuditlogRule(models.Model):
         return vals_list
 
     def _update_registry(self):
-        """Force a registry reload after rule change"""
-        # this code comes from `base_automation` which has a similar need
-        if self.env.registry.ready and not self.env.context.get("import_file"):
-            # notify other workers
-            self.env.registry.registry_invalidated = True
+        return False

@@ -3,7 +3,7 @@
 
 {
     "name": "Audit Log",
-    "version": "18.0.2.0.5",
+    "version": "20.0.1.0.0",
     "author": "ABF OSIELL, Odoo Community Association (OCA)",
     "license": "AGPL-3",
     "website": "https://github.com/OCA/server-tools",
@@ -11,7 +11,7 @@
     "depends": ["base"],
     "data": [
         "security/res_groups.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/ir_cron.xml",
         "views/auditlog_view.xml",
         "views/http_session_view.xml",

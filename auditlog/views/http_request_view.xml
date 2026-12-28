@@ -1,18 +1,17 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version='1.0' encoding='utf-8'?>
 <odoo>
     <record id="view_auditlog_http_request_form" model="ir.ui.view">
         <field name="name">auditlog.http.request.form</field>
         <field name="model">auditlog.http.request</field>
         <field name="arch" type="xml">
-            <form string="HTTP Request">
+            <form string="HTTP Request" create="0" edit="0" delete="0">
                 <sheet>
                     <group string="HTTP Request">
                         <field name="root_url" />
                         <field name="name" />
                         <field name="create_date" />
                         <field name="user_context" />
-                        <field name="http_session_id" />
-                    </group>
+                        </group>
                     <group string="Logs">
                         <field name="log_ids" nolabel="1" />
                     </group>
@@ -24,11 +23,10 @@
         <field name="name">auditlog.http.request.list</field>
         <field name="model">auditlog.http.request</field>
         <field name="arch" type="xml">
-            <list>
+            <list create="0" edit="0" delete="0">
                 <field name="name" />
                 <field name="create_date" />
-                <field name="http_session_id" />
-            </list>
+                </list>
         </field>
     </record>
     <record id="view_auditlog_http_request_search" model="ir.ui.view">
@@ -40,38 +38,12 @@
                 <field name="root_url" />
                 <field name="name" />
                 <field name="user_id" />
-                <field name="http_session_id" />
-                <group expand="0" string="Group By...">
-                    <filter
-                        name="group_by_root_url"
-                        string="Root URL"
-                        domain="[]"
-                        context="{'group_by':'root_url'}"
-                    />
-                    <filter
-                        name="group_by_name"
-                        string="Path"
-                        domain="[]"
-                        context="{'group_by':'name'}"
-                    />
-                    <filter
-                        name="group_by_create_date"
-                        string="Created on"
-                        domain="[]"
-                        context="{'group_by':'create_date'}"
-                    />
-                    <filter
-                        name="group_by_user_id"
-                        string="User"
-                        domain="[]"
-                        context="{'group_by':'user_id'}"
-                    />
-                    <filter
-                        name="group_by_http_session_id"
-                        string="User session"
-                        domain="[]"
-                        context="{'group_by':'http_session_id'}"
-                    />
+                <group string="Group By...">
+                    <filter name="group_by_root_url" string="Root URL" domain="[]" context="{'group_by':'root_url'}" />
+                    <filter name="group_by_name" string="Path" domain="[]" context="{'group_by':'name'}" />
+                    <filter name="group_by_create_date" string="Created on" domain="[]" context="{'group_by':'create_date'}" />
+                    <filter name="group_by_user_id" string="User" domain="[]" context="{'group_by':'user_id'}" />
+                    <filter name="group_by_http_session_id" string="User session" domain="[]" context="{'group_by':'http_session_id'}" />
                 </group>
             </search>
         </field>
@@ -82,10 +54,5 @@
         <field name="res_model">auditlog.http.request</field>
         <field name="view_id" ref="view_auditlog_http_request_tree" />
     </record>
-    <menuitem
-        id="menu_action_auditlog_http_request_tree"
-        parent="menu_audit"
-        action="action_auditlog_http_request_tree"
-        sequence="40"
-    />
+    <menuitem id="menu_action_auditlog_http_request_tree" parent="menu_audit" action="action_auditlog_http_request_tree" sequence="40" />
 </odoo>

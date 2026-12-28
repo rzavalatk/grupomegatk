@@ -1,5 +1,3 @@
-# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
-from . import common
-from . import test_auditlog
-from . import test_autovacuum
-from . import test_http
+# The legacy full-capture/registry patch and retention tests remain in source.
+# Odoo 20 supports only the metadata pilot pending historical audit parity.
+from . import test_metadata_candidate
