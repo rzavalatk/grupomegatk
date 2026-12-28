@@ -53,24 +53,39 @@ class TestCrmTechnicalReports20(TransactionCase):
         })
         lead.invalidate_recordset(['accesorio_ids'])
         self.assertIn(accessory, lead.accesorio_ids, 'Synthetic link must be persisted before access checks')
-        manager_accessory = accessory.with_user(manager)
-        manager_accessory.check_access('read')
-        self.assertEqual(manager_accessory.name, 'SYNTHETIC-CRM-ACCESSORY')
-        for operation in ('write', 'create', 'unlink'):
-            with self.assertRaises(AccessError):
-                manager_accessory.check_access(operation)
+        # The four catalog models are technical label lookups, not product or
+        # partner master data. Read-only access for this tested manager role.
+        catalogue = (brand, category, model, accessory)
         salesman = new_test_user(
             self.env, login='qa_crm_technical_report_other',
             groups='sales_team.group_sale_salesman',
             company_id=b.id, company_ids=[Command.set(b.ids)],
         )
-        with self.assertRaises(AccessError):
-            accessory.with_user(salesman).check_access('read')
+        for record in catalogue:
+            record.invalidate_recordset()
+            allowed = record.with_user(manager)
+            allowed.check_access('read')
+            self.assertTrue(allowed.name.startswith('SYNTHETIC-CRM-'))
+            for operation in ('write', 'create', 'unlink'):
+                with self.assertRaises(AccessError):
+                    allowed.check_access(operation)
+            with self.assertRaises(AccessError):
+                record.with_user(salesman).check_access('read')
         lead = lead.with_user(manager).with_context(allowed_company_ids=[b.id, a.id])
         self.assertEqual(lead.env.user.company_id, a)
         self.assertEqual(lead.env.company, b)
         lead.check_access('read')
         self.assertIn(accessory.id, lead.accesorio_ids.ids, 'Manager must see linked technical accessory')
+        # Unlinked catalog records must not appear merely because the user can read them.
+        another = self.env['crm.lead.accesorios'].create({'name': 'SYNTHETIC-UNLINKED-ACCESSORY'})
+        no_accessory = self.env['crm.lead'].with_company(b).with_context(
+            tracking_disable=True, mail_create_nosubscribe=True,
+        ).create({'name': 'SYNTHETIC-NO-ACCESSORY', 'company_id': b.id, 'partner_id': partner.id,
+                  'user_id': manager.id, 'serie': 'SYNTHETIC-EMPTY-SERIAL'})
+        no_accessory = no_accessory.with_user(manager).with_context(allowed_company_ids=[b.id, a.id])
+        no_accessory.check_access('read')
+        self.assertFalse(no_accessory.accesorio_ids)
+        self.assertNotIn(another.id, lead.accesorio_ids.ids)
         # Internal template rendering only; never call imprimir_soporte or send mail.
         for name in ('ingreso_print_view', 'visita_print_view', 'entrega_equipo_print_view'):
             with self.subTest(report=name):
@@ -94,7 +109,21 @@ class TestCrmTechnicalReports20(TransactionCase):
                 else:
                     self.assertIn('SYNTHETIC-CRM-SERIAL <literal>', body)
                     self.assertFalse(document.xpath('//literal'))
+                    self.assertNotIn('SYNTHETIC-UNLINKED-ACCESSORY', body)
+                    self.assertNotIn('(Ninguno)', body)
                     for value in ('BRAND', 'CATEGORY', 'MODEL', 'ACCESSORY', 'FAILURE'):
                         self.assertIn('SYNTHETIC-CRM-' + value, body)
                     if name == 'entrega_equipo_print_view':
                         self.assertIn('SYNTHETIC-CRM-DIAGNOSIS', body)
+
+        for name in ('ingreso_print_view', 'entrega_equipo_print_view'):
+            with self.subTest(empty_report=name):
+                output = no_accessory.env['ir.actions.report']._render_template(
+                    'fields_megatk.' + name, {'docs': no_accessory, 'doc_ids': no_accessory.ids,
+                                              'doc_model': 'crm.lead'},
+                ).decode()
+                body = html.fromstring(output).text_content()
+                self.assertIn('SYNTHETIC-EMPTY-SERIAL', body)
+                self.assertIn('(Ninguno)', body)
+                self.assertNotIn('SYNTHETIC-CRM-ACCESSORY', body)
+                self.assertNotIn('SYNTHETIC-UNLINKED-ACCESSORY', body)

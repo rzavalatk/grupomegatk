@@ -4,3 +4,6 @@ access_product_marca_user,product.marca.user,sistema_de_tickets.model_product_ma
 access_zona_cliente_user,zona.cliente.user,model_zona_cliente,base.group_user,r,
 access_zona_cliente_manager,zona.cliente.manager,model_zona_cliente,fields_megatk.group_zona_cliente_manager,crud,
 access_crm_lead_accesorios_manager_read,crm.lead.accesorios.manager.read,model_crm_lead_accesorios,sales_team.group_sale_manager,r,
+access_crm_lead_marca_manager_read,crm.lead.marca.manager.read,model_crm_lead_marca,sales_team.group_sale_manager,r,
+access_crm_lead_categoria_manager_read,crm.lead.categoria.manager.read,model_crm_lead_categoria,sales_team.group_sale_manager,r,
+access_crm_lead_modelo_manager_read,crm.lead.modelo.manager.read,model_crm_lead_modelo,sales_team.group_sale_manager,r,
