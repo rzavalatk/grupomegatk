@@ -20,7 +20,7 @@ test("HR summary differentiates zero and no access", async () => {
     expect(".o_action > p").toHaveCount(2);
     expect(".card").toHaveCount(3);
     expect(".card h2").toHaveCount(3);
-    expect(".card h2:eq(0)").toHaveText("7");
-    expect(".card h2:eq(1)").toHaveText("0");
-    expect(".card h2:eq(2)").toHaveText("Sin acceso");
+    expect(".row > div:nth-child(1) .card h2").toHaveText("7");
+    expect(".row > div:nth-child(2) .card h2").toHaveText("0");
+    expect(".row > div:nth-child(3) .card h2").toHaveText("Sin acceso");
 });

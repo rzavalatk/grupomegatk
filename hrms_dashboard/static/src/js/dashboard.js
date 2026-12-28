@@ -4,7 +4,6 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 export class HrDashboard extends Component {
     static template = "hrms_dashboard.Summary";
-    static props = ["*"];
     setup() {
         this.orm = useService("orm");
         this.state = useState({summary: null});

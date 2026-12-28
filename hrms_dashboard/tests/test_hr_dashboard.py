@@ -16,19 +16,21 @@ class TestHRDashboard20(TransactionCase):
             groups='hr.group_hr_manager,hr_holidays.group_hr_holidays_manager,base.group_multi_company',
             company_id=a.id,company_ids=[Command.set([a.id,b.id])])
         worker=new_test_user(self.env,login='synthetic_dashboard_worker',
-            groups='base.group_user',company_id=a.id,company_ids=[Command.set(a.ids)])
+            groups='hr_holidays.group_hr_holidays_employee',company_id=a.id,company_ids=[Command.set(a.ids)])
+        worker_b=new_test_user(self.env,login='synthetic_dashboard_worker_b',
+            groups='hr_holidays.group_hr_holidays_employee',company_id=b.id,company_ids=[Command.set(b.ids)])
         Emp=self.env['hr.employee'].with_user(manager).with_context(allowed_company_ids=[a.id,b.id])
         baseline=Emp.megatk_hr_dashboard_summary()
         day=fields.Date.today()+timedelta(days=14)
         while day.weekday()>=5:
             day+=timedelta(days=1)
         start=day-timedelta(days=365)
-        a_emp=self.env['hr.employee'].with_company(a).create({'name':'Synthetic A','company_id':a.id,'contract_date_start':start,'date_version':start})
-        b_emp=self.env['hr.employee'].with_company(b).create({'name':'Synthetic B','company_id':b.id,'contract_date_start':start,'date_version':start})
+        a_emp=self.env['hr.employee'].with_company(a).create({'name':'Synthetic A','company_id':a.id,'user_id':worker.id,'contract_date_start':start,'date_version':start})
+        b_emp=self.env['hr.employee'].with_company(b).create({'name':'Synthetic B','company_id':b.id,'user_id':worker_b.id,'contract_date_start':start,'date_version':start})
         typ=self.env['hr.work.entry.type'].create({'name':'Synthetic HR dashboard leave','code':'QA_HR_DASH','count_as':'absence',
             'requires_allocation':False,'leave_validation_type':'hr','time_off_selectable':True})
         for employee in (a_emp,b_emp):
-            leave=self.env['hr.leave'].with_company(employee.company_id).with_context(tracking_disable=True,mail_create_nosubscribe=True).create({
+            leave=self.env['hr.leave'].with_user(employee.user_id).with_context(allowed_company_ids=employee.company_id.ids,tracking_disable=True,mail_create_nosubscribe=True).create({
                 'employee_id':employee.id,'work_entry_type_id':typ.id,'request_date_from':day,'request_date_to':day,'name':'Synthetic dashboard leave'})
             self.assertEqual(leave.state,'confirm')
         result=Emp.megatk_hr_dashboard_summary()
