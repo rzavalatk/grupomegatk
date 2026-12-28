@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,operation,domain
+hr_loan_current_company,Historical loan current company,model_hr_loan,,r,"[('company_id','=',company_id),('employee_id.company_id','=',company_id)]"
+hr_loan_line_current_company,Historical installment current company,model_hr_loan_line,,r,"[('loan_id.company_id','=',company_id),('loan_id.employee_id.company_id','=',company_id),('employee_id.company_id','=',company_id)]"
+hr_loan_own,Own historical loan,model_hr_loan,base.group_user,r,"[('employee_id.user_id','=',user.id)]"
+hr_loan_line_own,Own historical installment,model_hr_loan_line,base.group_user,r,"[('loan_id.employee_id.user_id','=',user.id),('employee_id.user_id','=',user.id)]"
+hr_loan_hr_officer,HR historical read,model_hr_loan,hr.group_hr_user,r,
+hr_loan_hr_manager,HR historical read,model_hr_loan,hr.group_hr_manager,r,
+hr_loan_line_hr_officer,HR historical read,model_hr_loan_line,hr.group_hr_user,r,
+hr_loan_line_hr_manager,HR historical read,model_hr_loan_line,hr.group_hr_manager,r,

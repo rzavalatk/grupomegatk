@@ -20,19 +20,27 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
-from odoo import fields, models
+from odoo import api,fields,models
+from odoo.exceptions import UserError
 
 
 class HrPayslipInput(models.Model):
-    """  Extends the 'hr.payslip.input' model to include additional
-    fields related to loan information and date details"""
     _inherit = 'hr.payslip.input'
+    loan_line_id = fields.Many2one('hr.loan.line',readonly=True,copy=False,groups='hr.group_hr_manager')
+    date_to = fields.Date(readonly=True,copy=False,groups='hr.group_hr_manager')
 
-    loan_line_id = fields.Many2one('hr.loan.line',
-                                   string="Loan Installment",
-                                   help="Loan installment associated "
-                                        "with this payslip input.")
-    date_to = fields.Date(string="Date To", help="End date for the "
-                                                 "payslip input.")
-    date_from = fields.Date(string='Date from', help="Start date for the "
-                                                     "payslip input.")
+    @api.model_create_multi
+    def create(self, vals_list):
+        if any(v.get('loan_line_id') or v.get('date_to') for v in vals_list):
+            raise UserError('Vinculo historico de prestamo no disponible para nuevas entradas de nomina.')
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if {'loan_line_id','date_to'} & set(vals):
+            raise UserError('Vinculo historico de prestamo de solo lectura.')
+        return super().write(vals)
+
+    def unlink(self):
+        if self.sudo().filtered('loan_line_id'):
+            raise UserError('No se elimina una entrada de nomina vinculada a una cuota historica pendiente de conciliacion.')
+        return super().unlink()

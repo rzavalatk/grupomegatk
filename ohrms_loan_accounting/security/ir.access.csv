@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,operation,domain
+hr_loan_account_read,Accounting historical loan read,ohrms_loan.model_hr_loan,account.group_account_user,r,
+hr_loan_line_account_read,Accounting historical loan read,ohrms_loan.model_hr_loan_line,account.group_account_user,r,

@@ -20,12 +20,26 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
-from odoo import fields, models
+from odoo import api,fields,models
+from odoo.exceptions import UserError
 
 
 class AccountMoveLine(models.Model):
-    """ Added loan id information on invoice line"""
-    _inherit = "account.move.line"
+    _inherit = 'account.move.line'
+    loan_id = fields.Many2one('hr.loan',string='Historical employee loan',readonly=True,copy=False,groups='account.group_account_user')
 
-    loan_id = fields.Many2one('hr.loan', string='Loan Id',
-                              help="Loan id on invoice line")
+    @api.model_create_multi
+    def create(self, vals_list):
+        if any(v.get('loan_id') for v in vals_list):
+            raise UserError('Vinculo de prestamo historico: no se puede crear un asiento asociado desde el flujo antiguo.')
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if 'loan_id' in vals:
+            raise UserError('Vinculo de prestamo historico de solo lectura.')
+        return super().write(vals)
+
+    def unlink(self):
+        if self.sudo().filtered('loan_id'):
+            raise UserError('No se elimina una linea contable vinculada a un prestamo historico pendiente de conciliacion.')
+        return super().unlink()

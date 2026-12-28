@@ -12,7 +12,7 @@ class TestNativePayrollBoundary(TransactionCase):
         module=self.env['ir.module.module']
         native=module.search([('name','=','hr_payroll')],limit=1)
         self.assertEqual(native.state,'installed')
-        old=module.search([('name','in',['hr_payroll_community','ohrms_loan','ohrms_loan_accounting']),('state','=','installed')])
+        old=module.search([('name','=','hr_payroll_community'),('state','=','installed')])
         self.assertFalse(old,'Do not install the competing legacy payroll definitions in this probe')
         for name in ('hr.payslip','hr.payslip.line','hr.salary.rule','hr.payroll.structure','hr.payslip.input'):
             self.assertIn(name,self.env.registry.models)
@@ -36,7 +36,7 @@ class TestNativePayrollBoundary(TransactionCase):
             missing=sorted(set(old_fields)-set(native_fields))
             critical={f:(native_fields[f].type,getattr(native_fields[f],'comodel_name',None),native_fields[f].required,native_fields[f].store) for f in shared if f.endswith('_id') or f in ('state','total','amount','quantity','rate','paid','code')}
             _logger.info('PAYROLL-MAP %s shared=%s missing=%s critical=%s',name,','.join(shared),','.join(missing),critical)
-        for name in ('hr.version','hr.payslip','hr.payroll.structure','hr.payroll.structure.type','hr.payslip.input.type','hr.salary.rule','hr.payslip.line','hr.payslip.worked_days','hr.loan','hr.salary.attachment'):
+        for name in ('hr.version','hr.payslip','hr.payroll.structure','hr.payroll.structure.type','hr.payslip.input.type','hr.salary.rule','hr.payslip.line','hr.payslip.worked_days','hr.salary.attachment'):
             if name in self.env.registry.models:
                 fields=self.env[name]._fields
                 required={f:(v.type,getattr(v,'comodel_name',None),v.store) for f,v in fields.items() if v.required or f in ('version_id','contract_id','struct_id','employee_id','company_id','state','wage','amount','total','input_type_id','worked_days_line_ids','input_line_ids','salary_rule_id','move_id','struct_type_id','date_version','number_of_days','number_of_hours','work_entry_type_id','code','payslip_id','struct_ids','structure_type_id','default_struct_id','default_work_entry_type_id')}
