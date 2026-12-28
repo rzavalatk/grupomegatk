@@ -14,12 +14,18 @@ class TestNativePayrollBoundary(TransactionCase):
         self.assertEqual(native.state,'installed')
         old=module.search([('name','in',['hr_payroll_community','ohrms_loan','ohrms_loan_accounting']),('state','=','installed')])
         self.assertFalse(old,'Do not install the competing legacy payroll definitions in this probe')
-        for name in ('hr.payslip','hr.payslip.line','hr.salary.rule','hr.payroll.structure','hr.payslip.input','hr.payslip.worked.days'):
+        for name in ('hr.payslip','hr.payslip.line','hr.salary.rule','hr.payroll.structure','hr.payslip.input'):
             self.assertIn(name,self.env.registry.models)
         self.assertIn('hr.version',self.env.registry.models)
+        # Odoo 20 native payroll no longer exposes the old worked-days model.
+        # Passing this probe confirms the migration blocker, not equivalence.
+        self.assertNotIn('hr.payslip.worked.days',self.env.registry.models)
+        _logger.warning('PAYROLL-GATE Legacy hr.payslip.worked.days absent; historical worked-day amounts and source links must be mapped before upgrade')
         slip=self.env['hr.payslip']
         for f in ('employee_id','company_id','date_from','date_to','state','line_ids'):
             self.assertIn(f,slip._fields)
+        _logger.info('PAYROLL-LINKS %s',{f:(v.type,getattr(v,'comodel_name',None)) for f,v in slip._fields.items() if ('work' in f or 'day' in f or 'version' in f or 'contract' in f)})
+        _logger.info('PAYROLL-RELATED-MODELS %s',sorted(n for n in self.env.registry.models if n.startswith(('hr.payslip','hr.payroll','hr.work.entry','hr.salary'))))
         # Produce a source-to-native metadata matrix, no employee data and no payroll/accounting operations.
         for name,old_fields in sorted(LEGACY_MODELS.items()):
             if name not in self.env.registry.models:
