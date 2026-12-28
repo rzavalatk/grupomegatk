@@ -68,7 +68,11 @@ class HrResignation(models.Model):
             employee=self._employee_scope(vals.get('employee_id',self.env.user.employee_id.id))
             if not self.env.user.has_group('hr.group_hr_user') and vals.get('resignation_type','resigned') != 'resigned':
                 raise AccessError(_('El empleado solo puede solicitar su renuncia.'))
-            vals=dict(vals,employee_id=employee.id)
+            # Explicit defaults prevent RPC context from injecting an approval,
+            # confirmation date or involuntary termination into a new request.
+            vals=dict(vals,employee_id=employee.id,state='draft',
+                      resign_confirm_date=False,approved_revealing_date=False,
+                      resignation_type=vals.get('resignation_type','resigned'))
             vals.update(self._contract_snapshot(employee))
             vals['name']=self.env['ir.sequence'].next_by_code('hr.resignation') or _('Nuevo')
             prepared.append(vals)

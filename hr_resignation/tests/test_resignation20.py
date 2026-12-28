@@ -85,3 +85,18 @@ class TestResignation20(TransactionCase):
         self.assertEqual(first.state,'draft')
         second.action_confirm_resignation()
         self.assertEqual(second.state,'confirm')
+
+    def test_untrusted_context_cannot_inject_protected_defaults(self):
+        worker=self.model.with_user(self.worker).with_context(allowed_company_ids=self.a.ids,
+            default_state='approved', default_resign_confirm_date=self.today,
+            default_approved_revealing_date=self.today, default_resignation_type='fired',
+            default_employee_id=self.peer.id)
+        own=worker.create({'expected_revealing_date':self.today+timedelta(days=30),'reason':'QA context injection'})
+        self.assertEqual(own.employee_id,self.employee)
+        self.assertEqual(own.state,'draft')
+        self.assertEqual(own.resignation_type,'resigned')
+        self.assertFalse(own.resign_confirm_date or own.approved_revealing_date)
+        with self.assertRaises(AccessError),self.cr.savepoint():
+            worker.create(dict(self._vals(self.employee),state='approved'))
+        with self.assertRaises(AccessError),self.cr.savepoint():
+            worker.create(dict(self._vals(self.employee),resignation_type='fired'))
