@@ -15,9 +15,9 @@ class TestLeaveAlias20(TransactionCase):
         cls.company=cls.env.company
         cls.user=new_test_user(cls.env,login='qa_leave_mail_user',groups='base.group_user',
             company_id=cls.company.id,company_ids=[Command.set(cls.company.ids)])
-        cls.employee=cls.env['hr.employee'].create({'name':'QA leave mail employee','company_id':cls.company.id,'user_id':cls.user.id,'work_email':'qa.employee@example.invalid'})
-        cls.peer=cls.env['hr.employee'].create({'name':'QA leave mail peer','company_id':cls.company.id})
-        cls.typ=cls.env['hr.work.entry.type'].create({'name':'QA authenticated leave','code':'QA_AUTH_LEAVE','is_leave':True,
+        cls.employee=cls.env['hr.employee'].create({'name':'QA leave mail employee','company_id':cls.company.id,'user_id':cls.user.id,'contract_date_start':fields.Date.today()-timedelta(days=365),'date_version':fields.Date.today()-timedelta(days=365),'work_email':'qa.employee@example.invalid'})
+        cls.peer=cls.env['hr.employee'].create({'name':'QA leave mail peer','company_id':cls.company.id,'contract_date_start':fields.Date.today()-timedelta(days=365),'date_version':fields.Date.today()-timedelta(days=365)})
+        cls.typ=cls.env['hr.work.entry.type'].create({'name':'QA authenticated leave','code':'QA_AUTH_LEAVE','count_as':'absence',
             'requires_allocation':False,'leave_validation_type':'hr','time_off_selectable':True})
         cls.day=fields.Date.today()+timedelta(days=14)
         while cls.day.weekday()>=5:
