@@ -35,10 +35,10 @@ class AuditlogLogLineView(models.Model):
             alogl.write_date,
             alogl.field_id,
             alogl.log_id,
-            alogl.old_value,
-            alogl.new_value,
-            alogl.old_value_text,
-            alogl.new_value_text,
+            NULL::text AS old_value,
+            NULL::text AS new_value,
+            NULL::text AS old_value_text,
+            NULL::text AS new_value_text,
             alogl.field_name,
             alogl.field_description,
             alog.name,
@@ -48,8 +48,8 @@ class AuditlogLogLineView(models.Model):
             alog.res_id,
             alog.user_id,
             alog.method,
-            alog.http_session_id,
-            alog.http_request_id,
+            NULL::integer AS http_session_id,
+            NULL::integer AS http_request_id,
             alog.log_type
         """
 
@@ -61,4 +61,13 @@ class AuditlogLogLineView(models.Model):
 
     @property
     def _table_query(self):
-        return f"SELECT {self._select_query()} FROM {self._from_query()}"
+        # Historical field-value detail is intentionally unavailable in the candidate.
+        # Raw source rows are retained unchanged for an authorized historical audit.
+        return f"SELECT {self._select_query()} FROM {self._from_query()} WHERE FALSE"
+
+    def init(self):
+        # Odoo 20 validates a physical relation even for this deprecated query model.
+        # Never drop/replace an existing historical relation or underlying source table.
+        self.env.cr.execute("SELECT to_regclass('auditlog_log_line_view')")
+        if not self.env.cr.fetchone()[0]:
+            self.env.cr.execute("CREATE VIEW auditlog_log_line_view AS " + self._table_query)

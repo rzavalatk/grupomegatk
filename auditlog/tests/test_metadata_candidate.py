@@ -43,3 +43,19 @@ class TestMetadataCandidate(TransactionCase):
             rows.sudo().write({'method':'changed'})
         with self.assertRaises(AccessError):
             self.env['auditlog.autovacuum'].autovacuum(0)
+
+    def test_deprecated_detail_view_exists_without_exposing_history(self):
+        self.assertTrue(self.env.cr.dbname.startswith('grupomegatk-codex-odoo20-parallel-20261224-'))
+        self.env.cr.execute("SELECT to_regclass('auditlog_log_line_view')")
+        self.assertTrue(self.env.cr.fetchone()[0])
+        self.env.cr.execute("INSERT INTO auditlog_log (name,model_model,method) VALUES ('QA old detail','res.partner','write') RETURNING id")
+        historic=self.env.cr.fetchone()[0]
+        self.env.cr.execute("INSERT INTO auditlog_log_line (log_id,old_value,new_value) VALUES (%s,'QA sensitive old placeholder','QA sensitive new placeholder') RETURNING id",(historic,))
+        detail=self.env.cr.fetchone()[0]
+        self.env.cr.execute("SELECT count(*) FROM auditlog_log_line_view WHERE id=%s",(detail,))
+        self.assertEqual(self.env.cr.fetchone()[0],0)
+        self.env.cr.execute("SELECT old_value,new_value FROM auditlog_log_line WHERE id=%s",(detail,))
+        self.assertEqual(self.env.cr.fetchone(),('QA sensitive old placeholder','QA sensitive new placeholder'))
+        viewer=new_test_user(self.env,login='qa_deprecated_audit_viewer',groups='base.group_user,auditlog.group_auditlog_user')
+        with self.assertRaises(AccessError):
+            self.env['auditlog.log.line.view'].with_user(viewer).search([])

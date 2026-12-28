@@ -36,9 +36,30 @@ class TestNativePayrollBoundary(TransactionCase):
             missing=sorted(set(old_fields)-set(native_fields))
             critical={f:(native_fields[f].type,getattr(native_fields[f],'comodel_name',None),native_fields[f].required,native_fields[f].store) for f in shared if f.endswith('_id') or f in ('state','total','amount','quantity','rate','paid','code')}
             _logger.info('PAYROLL-MAP %s shared=%s missing=%s critical=%s',name,','.join(shared),','.join(missing),critical)
-        for name in ('hr.version','hr.payslip','hr.payroll.structure','hr.payroll.structure.type','hr.payslip.input.type','hr.salary.rule','hr.payslip.line','hr.loan','hr.salary.attachment'):
+        for name in ('hr.version','hr.payslip','hr.payroll.structure','hr.payroll.structure.type','hr.payslip.input.type','hr.salary.rule','hr.payslip.line','hr.payslip.worked_days','hr.loan','hr.salary.attachment'):
             if name in self.env.registry.models:
                 fields=self.env[name]._fields
-                required={f:(v.type,getattr(v,'comodel_name',None),v.store) for f,v in fields.items() if v.required or f in ('version_id','contract_id','struct_id','employee_id','company_id','state','wage','amount','total','input_type_id','worked_days_line_ids','input_line_ids','salary_rule_id','move_id','struct_type_id','date_version')}
+                required={f:(v.type,getattr(v,'comodel_name',None),v.store) for f,v in fields.items() if v.required or f in ('version_id','contract_id','struct_id','employee_id','company_id','state','wage','amount','total','input_type_id','worked_days_line_ids','input_line_ids','salary_rule_id','move_id','struct_type_id','date_version','number_of_days','number_of_hours','work_entry_type_id','code','payslip_id','struct_ids','structure_type_id','default_struct_id','default_work_entry_type_id')}
                 _logger.info('PAYROLL-NATIVE %s %s',name,required)
         # Interface discovery only. This is not parity, payroll calculation, posting, or a migrated-history test.
+
+    def test_native_draft_is_bound_to_version_and_company(self):
+        from datetime import date
+        self.assertTrue(self.env.cr.dbname.startswith('grupomegatk-codex-odoo20-parallel-20261224-'))
+        company=self.env.company
+        structure_type=self.env['hr.payroll.structure.type'].search([], limit=1)
+        self.assertTrue(structure_type,'Native payroll must provide a synthetic fixture structure type')
+        structure=self.env['hr.payroll.structure'].create({'name':'QA payroll migration structure','type_id':structure_type.id})
+        employee=self.env['hr.employee'].create({'name':'QA payroll fictitious employee','company_id':company.id,'contract_date_start':date(2026,1,1),'date_version':date(2026,1,1),'wage':1500})
+        version=employee.version_id
+        self.assertEqual(version.wage,1500)
+        self.assertEqual(version.company_id,company)
+        slip=self.env['hr.payslip'].create({'employee_id':employee.id,'version_id':version.id,'company_id':company.id,'struct_id':structure.id,'date_from':date(2026,2,1),'date_to':date(2026,2,28)})
+        self.assertEqual(slip.version_id,version)
+        self.assertEqual(slip.company_id,company)
+        self.assertEqual(slip.employee_id,employee)
+        self.assertEqual(slip.state,'draft')
+        self.assertFalse(slip.move_id,'Never post or pay a synthetic discovery payslip')
+        self.assertEqual(slip._fields['worked_days_line_ids'].comodel_name,'hr.payslip.worked_days')
+        self.assertEqual(self.env['hr.payslip.worked_days']._table,'hr_payslip_worked_days','The old dotted model and native model collide at the SQL table name')
+        _logger.warning('PAYROLL-GATE Old worked-days SQL table name collides with native worked_days; preserve source rows and map actual work-entry type/version/period before any upgrade')
