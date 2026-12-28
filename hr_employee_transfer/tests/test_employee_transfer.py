@@ -21,7 +21,7 @@ class TestEmployeeTransfer20(TransactionCase):
         cls.today = fields.Date.context_today(cls.env['employee.transfer'])
         cls.start = cls.today - timedelta(days=30)
         cls.employee = cls.env['hr.employee'].create({'name': 'QA transfer fictitious', 'company_id': cls.source.id,
-            'identification_id': 'QA-ID-TRANSFER', 'date_version': cls.start, 'contract_date_start': cls.start})
+            'identification_id': 'QA-ID-TRANSFER', 'sex': 'female', 'date_version': cls.start, 'contract_date_start': cls.start})
         cls.model = cls.env['employee.transfer'].with_user(cls.manager).with_context(allowed_company_ids=[cls.source.id, cls.destination.id])
 
     def _draft(self, employee=None, destination=None):
@@ -62,6 +62,7 @@ class TestEmployeeTransfer20(TransactionCase):
         self.assertEqual(self.employee.contract_date_start, self.start)
         self.assertEqual(self.employee.contract_date_end, self.today - timedelta(days=1))
         self.assertEqual(dest.employee_id.identification_id, 'QA-ID-TRANSFER')
+        self.assertEqual(dest.employee_id.sex, self.employee.sex)
         self.assertEqual(dest.source_company_id, self.source)
         with self.assertRaises(UserError), self.cr.savepoint():
             dest.action_receive_employee()

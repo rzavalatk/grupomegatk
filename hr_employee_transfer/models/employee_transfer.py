@@ -110,7 +110,7 @@ class EmployeeTransfer(models.Model):
         versions = self.env['hr.version'].with_company(self.source_company_id).search([('employee_id', '=', source.id), ('contract_date_start', '!=', False)])
         if any(v.contract_date_start >= self.transfer_date or (v.date_version >= self.transfer_date and (not v.contract_date_end or v.contract_date_end >= self.transfer_date)) for v in versions):
             raise UserError(_('Review same-day or future source contracts before receiving.'))
-        values = source.read(['name', 'private_email', 'gender', 'identification_id', 'passport_id'])[0]
+        values = source.read(['name', 'private_email', 'sex', 'identification_id', 'passport_id'])[0]
         values.pop('id')
         values.update(company_id=self.transfer_company_id.id, date_version=self.transfer_date)
         new_emp = self.env['hr.employee'].with_company(self.transfer_company_id).create(values)
