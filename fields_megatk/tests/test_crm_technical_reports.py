@@ -107,6 +107,17 @@ class TestCrmTechnicalReports20(TransactionCase):
         hidden = lead.with_user(other_manager).with_context(allowed_company_ids=[a.id])
         with self.assertRaises(AccessError):
             hidden.check_access('read')
+        own_partner = self.env['res.partner'].with_company(a).create({
+            'name': 'SYNTHETIC-CRM-CUSTOMER-A', 'company_id': a.id,
+            'email': 'crm-customer-a@example.invalid', 'lang': 'en_US',
+        })
+        own = self.env['crm.lead'].with_company(a).with_context(
+            tracking_disable=True, mail_create_nosubscribe=True,
+        ).create({'name': 'SYNTHETIC-CRM-REPORT-A', 'company_id': a.id,
+                  'partner_id': own_partner.id, 'user_id': other_manager.id,
+                  'serie': 'SYNTHETIC-CRM-SERIAL-A'})
+        own = own.with_user(other_manager).with_context(allowed_company_ids=[a.id])
+        own.check_access('read')
         # Internal template rendering only; never call imprimir_soporte or send mail.
         for name in ('ingreso_print_view', 'visita_print_view', 'entrega_equipo_print_view'):
             with self.subTest(report=name):
@@ -136,12 +147,32 @@ class TestCrmTechnicalReports20(TransactionCase):
                 self.assertIn('SYNTHETIC-CRM-CUSTOMER-B', html.fromstring(pdf_fallback).text_content())
                 # Verify a crafted report request cannot read another company's
                 # record even though this manager has catalog read permission.
-                with self.assertRaises(Exception) as blocked:
-                    hidden.env['ir.actions.report']._render_qweb_html(actions[name], hidden.ids)
-                error = blocked.exception
-                while error is not None and not isinstance(error, AccessError):
-                    error = error.__cause__ or error.__context__
-                self.assertIsInstance(error, AccessError, 'Reject by access rule, not unrelated error')
+                hidden_service = hidden.env['ir.actions.report']
+                with self.assertRaises(AccessError):
+                    hidden_service._render_qweb_html(actions[name], hidden.ids)
+                with self.assertRaises(AccessError):
+                    hidden_service._render_qweb_html(report.report_name, hidden.ids)
+                with self.assertRaises(AccessError):
+                    hidden_service._render_qweb_pdf(report.id, res_ids=hidden.id)
+                # Guard before launching the binary renderer, even if explicitly
+                # requested: forbidden records must not reach the PDF engine.
+                with self.assertRaises(AccessError):
+                    hidden_service.with_context(force_report_rendering=True)._render_qweb_pdf(
+                        actions[name], res_ids=hidden.ids,
+                    )
+                with self.assertRaises(AccessError):
+                    hidden_service._render_qweb_text(actions[name], hidden.ids)
+                with self.assertRaises(AccessError):
+                    hidden_service._render_qweb_html(actions[name], own.ids + hidden.ids)
+                own_output, own_kind = own.env['ir.actions.report']._render_qweb_html(
+                    actions[name], own.ids,
+                )
+                self.assertEqual(own_kind, 'html')
+                own_body = html.fromstring(own_output).text_content()
+                self.assertIn('SYNTHETIC-CRM-CUSTOMER-A', own_body)
+                self.assertNotIn('SYNTHETIC-CRM-CUSTOMER-B', own_body)
+                self.assertIn('SYNTHETIC-CRM-A-FOOTER', own_body)
+                self.assertNotIn('SYNTHETIC-CRM-B-FOOTER', own_body)
                 self.assertIn('SYNTHETIC-CRM-B-FOOTER', body)
                 self.assertNotIn('SYNTHETIC-CRM-A-FOOTER', body)
                 self.assertIn('support-b@example.invalid', body)
