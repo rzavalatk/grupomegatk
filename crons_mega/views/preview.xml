@@ -1,0 +1,12 @@
+<odoo>
+  <record id="preview_due_invoices" model="ir.actions.server">
+    <field name="name">Facturas por vencer (consulta)</field><field name="model_id" ref="account.model_account_move"/>
+    <field name="state">code</field><field name="code">action = model.action_megatk_due_preview('upcoming')</field>
+  </record>
+  <record id="preview_overdue_invoices" model="ir.actions.server">
+    <field name="name">Facturas vencidas (consulta)</field><field name="model_id" ref="account.model_account_move"/>
+    <field name="state">code</field><field name="code">action = model.action_megatk_due_preview('overdue')</field>
+  </record>
+  <menuitem id="preview_due_invoices_menu" name="Por vencer (consulta)" parent="account.menu_finance_receivables" action="preview_due_invoices" groups="account.group_account_manager,base.group_system" sequence="60"/>
+  <menuitem id="preview_overdue_invoices_menu" name="Vencidas (consulta)" parent="account.menu_finance_receivables" action="preview_overdue_invoices" groups="account.group_account_manager,base.group_system" sequence="61"/>
+</odoo>

@@ -1,3 +1,4 @@
+from odoo.exceptions import UserError
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api
@@ -53,8 +54,11 @@ class CierreConfig(models.Model):
 
     @api.model
     def _get_config(self, company):
+        self.check_access("read")
         company_id = self._normalize_company_id(company)
-        return self.search([('company_id', '=', company_id)], limit=1)
+        if company_id != self.env.company.id:
+            raise UserError("Seleccione la empresa correspondiente.")
+        return self.search([("company_id","=",company_id)],limit=1)
 
     @api.model
     def get_journal_ids(self, company=None):
@@ -106,39 +110,14 @@ class Settings(models.TransientModel):
         return self.env.company.id
 
     def get_values_journal_ids(self, company):
-        return self.env['account.cierre.config'].sudo().get_journal_ids(
-            self._company_id_from_input(company)
-        )
+        raise UserError("Accion anterior en pausa hasta validar las reglas y los destinatarios. Consulte los registros historicos o la vista previa.")
 
     def get_values_account_ids_cron_mega(self, company):
-        return self.env['account.cierre.config'].sudo().get_account_ids(
-            self._company_id_from_input(company)
-        )
+        raise UserError("Accion anterior en pausa hasta validar las reglas y los destinatarios. Consulte los registros historicos o la vista previa.")
 
     def get_values(self):
-        res = super(Settings, self).get_values()
-        config = self.env['account.cierre.config'].sudo().search([
-            ('company_id', '=', self.env.company.id)
-        ], limit=1)
-        res.update(
-            journal_ids=[(6, 0, config.journal_ids.ids)] if config else [],
-            account_ids_cron_mega=[(6, 0, config.account_ids_cron_mega.ids)] if config else [],
-            marca_ids=[(6, 0, config.marca_ids.ids)] if config else [],
-        )
-        return res
+        return super().get_values()
 
     def set_values(self):
-        super(Settings, self).set_values()
-        config_model = self.env['account.cierre.config'].sudo()
-        config = config_model.search([('company_id', '=', self.env.company.id)], limit=1)
-        values = {
-            'company_id': self.env.company.id,
-            'journal_ids': [(6, 0, self.journal_ids.ids)],
-            'account_ids_cron_mega': [(6, 0, self.account_ids_cron_mega.ids)],
-            'marca_ids': [(6, 0, self.marca_ids.ids)],
-        }
-        if config:
-            config.write(values)
-        else:
-            config_model.create(values)
+        return super().set_values()
 

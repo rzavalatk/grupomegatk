@@ -3,7 +3,7 @@
     <data  noupdate="1">
         <record id="product_report_send_email" model="ir.cron">
             <field name="name">product.report.send.email</field>
-            <field eval="True" name="active" />
+            <field name="active" eval="False"/>
             <field name="user_id" ref="base.user_root" />
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>

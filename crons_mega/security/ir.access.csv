@@ -1,0 +1,20 @@
+id,name,model_id:id,group_id:id,operation,domain
+account_cierre_access,account.cierre.access,model_account_cierre,base.group_system,r,
+account_cierre_access_account_manager,account.cierre.access.account.manager,model_account_cierre,account.group_account_manager,r,
+account_cierre_line_access,account.cierre.line.access,model_account_cierre_line,base.group_system,r,
+account_cierre_line_access_account_manager,account.cierre.line.access.account.manager,model_account_cierre_line,account.group_account_manager,r,
+account_cierre_cxc_access,account.cierre.cxc.access,model_account_cierre_cxc,base.group_system,r,
+account_cierre_cxc_line_access,account.cierre.cxc.line.access,model_account_cierre_cxc_line,base.group_system,r,
+product_report_access,product.report.access,model_product_report,base.group_system,r,
+product_report_line_access,product.report.line.access,model_product_report_line,base.group_system,r,
+orderpoint_review_rules_access,orderpoint.review.rules.access,model_orderpoint_review_rules,base.group_system,r,
+account_cierre_config_access,account.cierre.config.access,model_account_cierre_config,account.group_account_manager,r,
+model_account_cierre_current_company,Historical current company,model_account_cierre,,crud,"[('company_id','=',company_id)]"
+model_account_cierre_line_current_company,Historical current company,model_account_cierre_line,,crud,"[('cierre_id.company_id','=',company_id)]"
+model_account_cierre_cxc_current_company,Historical current company,model_account_cierre_cxc,,crud,"[('company_id','=',company_id)]"
+model_account_cierre_cxc_line_current_company,Historical current company,model_account_cierre_cxc_line,,crud,"[('cierre_cxc_id.company_id','=',company_id)]"
+model_product_report_current_company,Historical current company,model_product_report,,crud,"[('company_id','=',company_id)]"
+model_product_report_line_current_company,Historical current company,model_product_report_line,,crud,"[('report_id.company_id','=',company_id)]"
+model_orderpoint_review_rules_current_company,Historical current company,model_orderpoint_review_rules,,crud,"[('company_id','=',company_id)]"
+model_account_cierre_config_current_company,Historical current company,model_account_cierre_config,,crud,"[('company_id','=',company_id)]"
+account_cierre_mail_access,Disabled mail wizard,model_account_cierre_mail,base.group_system,cru,"[('create_uid','=',user.id)]"

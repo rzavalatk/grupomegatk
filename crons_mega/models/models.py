@@ -1,3 +1,4 @@
+from odoo.exceptions import UserError
 # -*- coding: utf-8 -*-
 
 from odoo import models, api, fields
@@ -9,18 +10,18 @@ import time
 
 class LineasFactura(models.Model):
     _inherit = "account.move.line"
-    
+
     product_report_id = fields.Many2one("product.report")
 
 class Marcas(models.Model):
     _inherit = "product.marca"
-    
+
     setting_id = fields.Many2one("product.template")
-    
+
 class ReporteSemanal(models.Model):
     _name = "product.report.line"
     _description = "description"
- 
+
     product_id = fields.Many2one("product.template","Producto")
     report_id = fields.Many2one("product.report")
     total_quantity = fields.Float("Cantidad Vendida")
@@ -32,28 +33,23 @@ class ReporteSemanal(models.Model):
     _name = "product.report"
     _order = "create_date desc"
     _description = "description"
-    
+
     def _name_(self):
-        self.name = self.company_id.name+' ('+ str(self.date_from) +' // '+str(self.date_to)+')'
-    
+        for rec in self:
+            rec.name = f"{rec.company_id.name or ''} ({rec.date_from or ''} / {rec.date_to or ''})"
+
     def _total(self):
-        total = 0
-        for item in self.line_invoices:
-             total += item.price_total
-        self.total = round(total, 2)
-    
+        for rec in self:
+            rec.total = sum(rec.line_invoices.filtered(lambda line: line.company_id == rec.company_id).mapped("price_total"))
+
     def _sub_total(self):
-        total = 0
-        for item in self.line_invoices:
-             total += item.price_subtotal
-        self.sub_total = round(total, 2)
-    
+        for rec in self:
+            rec.sub_total = sum(rec.line_invoices.filtered(lambda line: line.company_id == rec.company_id).mapped("price_subtotal"))
+
     def _tax_total(self):
-        total = 0
-        for item in self.line_invoices:
-             total += item.price_tax
-        self.tax_total = round(total, 2)
-    
+        for rec in self:
+            rec.tax_total = rec.total - rec.sub_total
+
     name = fields.Char(compute=_name_)
     date_from = fields.Date("De")
     date_to = fields.Date("A")
@@ -72,105 +68,27 @@ class ReporteSemanal(models.Model):
     total = fields.Monetary(compute=_total)
     sub_total = fields.Monetary(compute=_sub_total)
     tax_total = fields.Monetary(compute=_tax_total)
-    
+
     def back_to_draft(self):
-        self.write({
-            'state': 'draft'
-        })
-        
+        raise UserError("Accion anterior en pausa hasta validar las reglas y los destinatarios. Consulte los registros historicos o la vista previa.")
+
     def cancel_report(self):
-        self.write({
-            'line_invoices': [(6,0,[])],
-            'line_report': [(5,0,[])],
-            'state': 'cancel'
-        })
-        
+        raise UserError("Accion anterior en pausa hasta validar las reglas y los destinatarios. Consulte los registros historicos o la vista previa.")
+
     def rangeDate(self,dateInit,dateEnd):
         dates = [
         dateInit + datetime.timedelta(n) for n in range(int((dateEnd - dateInit).days))
         ]
         return dates
-    
+
     def init_report(self):
-        marcas = self.env['res.config.settings'].get_values()
-        marcas = marcas['marca_ids'][0][2]
-        range_date = self.rangeDate(self.date_from,self.date_to)
-        invoice_ids = self.env['account.move'].search(['&',
-            ('date_invoice','in',range_date),
-            ('state','=','paid')
-        ])
-        invoices_line_ids = []
-        for i in invoice_ids:
-            for j in i.invoice_line_ids:
-                invoices_line_ids.append(j.id)
-        line_invoice = self.env['account.move.line'].browse(invoices_line_ids)
-        lines = []
-        for line in line_invoice:
-            if line.product_id.marca_id.id in marcas:
-                lines.append(line.id)
-        self.write({
-            'line_invoices': [(6,0,lines)],
-            'state': 'init'
-        })
-        
+        raise UserError("Accion anterior en pausa hasta validar las reglas y los destinatarios. Consulte los registros historicos o la vista previa.")
+
     def proccess_line_report(self):
-        marcas = self.env['res.config.settings'].get_values()
-        marcas = marcas['marca_ids'][0][2]
-        product_ids = self.env['product.template'].search([('marca_id','in',marcas)])
-        for product in product_ids:
-            total_quantity = 0
-            total_sold = 0
-            for line in self.line_invoices: 
-                if line.product_id.id == product.id:
-                    total_quantity += line.quantity
-                    total_sold += line.price_total
-            if total_quantity != 0 and total_sold != 0:
-                self.write({
-                    'line_report': [(0,0,{
-                        'product_id': product.id,
-                        'total_quantity': total_quantity,
-                        'total_sold': total_sold
-                    })],
-                })
-        self.write({
-            'state': 'proccess'
-        })
+        raise UserError("Accion anterior en pausa hasta validar las reglas y los destinatarios. Consulte los registros historicos o la vista previa.")
 
     def send_email(self,email,cc):
-        template = self.env.ref(
-            'crons_mega.email_template_marca_productos')
-        email_values = {
-            'email_from': 'megatk.no_reply@megatk.com',
-            'email_to': email,
-            'email_cc': cc
-        }
-        template.send_mail(self.id, email_values=email_values, force_send=True)
-        self.write({
-            'state': 'done'
-        })
-        return True
-    
+        raise UserError("Accion anterior en pausa hasta validar las reglas y los destinatarios. Consulte los registros historicos o la vista previa.")
+
     def cron_eject(self):
-        admin = self.env['res.users'].sudo().browse(2)
-        user_tz = pytz.timezone(self.env.context.get('tz') or admin.tz)
-        _to = dt.now(user_tz)
-        if _to.weekday() == 5:
-            _from = _to + timedelta(days=-7)
-            company_ids = [8, 12]
-            ids = []
-            for i in company_ids:
-                id = self.create({
-                    'date_from': _from,
-                    'date_to': _to,
-                    'company_id': i
-                })
-                ids.append(id.id)
-            for i in ids:
-                principal_emails = "lmoran@megatk.com"
-                cc = "yalvarado@megatk.com"
-                cierre = self.sudo().browse(i)
-                cierre.init_report()
-                time.sleep(1)
-                cierre.proccess_line_report()
-                time.sleep(1)
-                cierre.send_email(principal_emails,cc)
+        raise UserError("Accion anterior en pausa hasta validar las reglas y los destinatarios. Consulte los registros historicos o la vista previa.")

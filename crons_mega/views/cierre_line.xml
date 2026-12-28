@@ -5,7 +5,7 @@
             <field name="name">account.cierre.line.view.tree</field>
             <field name="model">account.cierre.line</field>
             <field name="arch" type="xml">
-                <list string="">
+                <list create="0" edit="0" delete="0" string="">
                     <field name="currency_id" invisible="1" />
                     <field name="name" />
                     <field name="facturado" />
@@ -19,17 +19,10 @@
             <field name="name">account.cierre.line.view.form</field>
             <field name="model">account.cierre.line</field>
             <field name="arch" type="xml">
-                <form string="">
+                <form create="0" edit="0" delete="0" string="">
                     <sheet>
                         <div class="oe_button_box" name="button_box">
-                            <button name="toggle_credito" type="object" groups="hr.group_hr_user" class="oe_stat_button" icon="fa-archive">
-                                <field name="credito" widget="boolean_button" options='{"terminology": {
-                                    "string_true": "Credito",
-                                    "hover_true": "Credito",
-                                    "string_false": "No Credito",
-                                    "hover_false": "No Credito"
-                                }}'/>
-                            </button>
+
                         </div>
                         <group>
                             <group>

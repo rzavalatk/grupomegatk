@@ -4,13 +4,13 @@
             <field name="name">Notificación de recordatorio de Factura vencida</field>
             <field name="model_id" ref="account.model_account_move"/>
             <field name="subject">Recordatorio de Pago - Factura Vencida</field>
-            <field name="email_from">${user.email_formatted | safe}</field>
-            <field name="email_to">${user.email_formatted | safe}</field>
+            <field name="email_from">{{ user.email_formatted }}</field>
+            <field name="email_to">{{ user.email_formatted }}</field>
             <field name="body_html" type="html">
-                
+
                 <p>Estimado/a <t t-out="object.partner_id.name"/>,</p>
-                <p>Nos dirigimos a usted de parte de <t t-out="object.company_id.name"/> para recordarle amablemente que la factura número <t t-out="object.internal_number"/>, emitida el <t t-out="object.invoice_date"/> 
-                ha vencido el <t t-out="object.invoice_date_due"/> por un monto de <t t-out="object.amount_residual"/> Lps.</p>
+                <p>Nos dirigimos a usted de parte de <t t-out="object.company_id.name"/> para recordarle amablemente que la factura número <t t-out="object.name"/>, emitida el <t t-out="object.invoice_date"/>
+                ha vencido el <t t-out="object.invoice_date_due"/> por un monto de <t t-out="object.amount_residual"/> <t t-out="object.currency_id.name"/>.</p>
                 <p>Hasta la fecha, no hemos recibido el pago correspondiente, por lo que le agradeceríamos mucho que pudiera gestionar el pago a la brevedad posible.</p>
                 <p>Agradecemos de antemano su colaboración y quedamos a su disposición para cualquier consulta adicional, le agradecemos mucho por ser cliente nuestro. </p>
                 <p> En caso de haber realizado el pago anterior a este correo, favor hacer caso omiso del mismo.</p>

@@ -10,13 +10,12 @@
     'author': "David Zuniga - MegaTK",
     'website': "dzuniga@megatk.com",
     'category': 'Accounting',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     "license": "LGPL-3",
-    'depends': ['base', 'base_setup','account','fields_megatk'],
+    'depends': ['base', 'base_setup','account','fields_megatk','stock','hr'],
     'data': [
+        'security/ir.access.csv',
         'wizard/wizard.xml',
-        'security/security.xml',
-        'security/rules.xml',
         'data/due_invoice_action.xml',
         'data/date_due_invoice_action.xml',
         'data/email_template_invo_due.xml',
@@ -33,9 +32,10 @@
         'views/cierre_cxc.xml',
         'views/product_report.xml',
         'views/cierre_line.xml',
+        'views/preview.xml',
         'views/email_template.xml',
         'views/email_template_2.xml',
-        'views/stock_production_lot.xml',
-        'views/res_config.xml',
+        # native stock lot view retained without overriding company
+        # legacy settings not loaded; original config records retained
     ]
 }

@@ -4,19 +4,19 @@
     <!-- <data> -->
         <record id="account_invoice_expire_send_email" model="ir.cron">
             <field name="name">account.move.expire.send.email</field>
-            <field eval="True" name="active" />
+            <field name="active" eval="False"/>
             <field name="user_id" ref="base.user_root" />
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
             <field name="nextcall" eval="datetime.now(pytz.timezone('America/Guatemala')).strftime('%Y-%m-%d 18:59:59')" />
-            <field ref="crons_mega.model_account_move_expire" name="model_id" /> 
+            <field ref="crons_mega.model_account_move_expire" name="model_id" />
             <field name="state">code</field>
             <field name="code">model.cron_eject()</field>
         </record>
 
         <record id="orderpoint_review_rules_send_email" model="ir.cron">
             <field name="name">orderpoint.review.rules.send.email</field>
-            <field eval="True" name="active" />
+            <field name="active" eval="False"/>
             <field name="user_id" ref="base.user_root" />
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>

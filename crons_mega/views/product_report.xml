@@ -5,7 +5,7 @@
             <field name="name">product.report.view.tree</field>
             <field name="model">product.report</field>
             <field name="arch" type="xml">
-                <list string="Reportes">
+                <list create="0" edit="0" delete="0" string="Reportes">
                     <field name="name" />
                     <field name="date_from" />
                     <field name="date_to" />
@@ -19,14 +19,14 @@
             <field name="name">product.report.view.form</field>
             <field name="model">product.report</field>
             <field name="arch" type="xml">
-                <form>
+                <form create="0" edit="0" delete="0">
                     <header>
-                        <button string="Agrupar lineas" name="init_report" modifiers="{'invisible':[('state','!=','draft')]}" type="object" class="oe_highlight"/>
-                        <button string="Procesar" name="proccess_line_report" modifiers="{'invisible':[('state','!=','init')]}" type="object" class="oe_highlight"/>
-                        <button string="Enviar por Email" modifiers="{'invisible':[('state','!=','proccess')]}" name="%(crons_mega.account_cierre_mail_action)d" type="action" class="oe_highlight" context="{'active_id': id}" />
-                        <button string="Enviar por Email" modifiers="{'invisible':[('state','!=','done')]}" name="%(crons_mega.account_cierre_mail_action)d" type="action" context="{'active_id': id}" />
-                        <button string="Cancelar" name="cancel_report" modifiers="{'invisible':[('state','not in',('draft','init','proccess','done'))]}" type="object"/>
-                        <button string="Volver a Borrador" name="back_to_draft" modifiers="{'invisible':[('state','!=','cancel')]}" type="object"/>
+
+
+
+
+
+
                         <field name="state" widget="statusbar" statusbar_visible="draft,init,proccess,done"/>
                     </header>
                     <sheet>
@@ -46,7 +46,7 @@
                         <notebook>
                             <page string="Líneas de Factura">
                                 <field name="line_invoices" readonly="1">
-                                    <list>
+                                    <list create="0" edit="0" delete="0">
                                         <field name="name" />
                                         <field name="quantity" />
                                         <field name="price_unit" />
@@ -58,7 +58,7 @@
                             </page>
                             <page string="Líneas de Reporte">
                                 <field name="line_report" readonly="1">
-                                    <list>
+                                    <list create="0" edit="0" delete="0">
                                         <field name="product_id" />
                                         <field name="total_quantity" />
                                         <field name="currency_id" invisible="1" />

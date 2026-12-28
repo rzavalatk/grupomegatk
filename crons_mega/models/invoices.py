@@ -1,96 +1,36 @@
-# -*- coding: utf-8 -*-
-from odoo import models, fields, api
-from datetime import datetime, timedelta
-import pytz
+from datetime import timedelta
+from odoo import api, fields, models, _
+from odoo.exceptions import AccessError, UserError
 
-import logging
-import math
-
-
-_logger = logging.getLogger(__name__)
 
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
-    #ESTE METODO SE UTILIZA PARA MANDAR CORREO 5 DIAS ANTES DE VENCER UNA FACTURA
+    @api.model
+    def _megatk_due_domain(self, due_mode, day=None):
+        if not (self.env.user.has_group('account.group_account_manager') or self.env.user.has_group('base.group_system')):
+            raise AccessError(_('Solo contabilidad autorizada puede consultar los candidatos.'))
+        self.check_access('read')
+        day=fields.Date.to_date(day) if day else fields.Date.context_today(self)
+        domain=[('company_id','=',self.env.company.id),('state','=','posted'),('move_type','=','out_invoice'),
+                ('amount_residual','>',0),('payment_state','in',['not_paid','partial']),('invoice_date_due','!=',False)]
+        if 'x_supplier' in self._fields:
+            domain.append(('x_supplier','=',False))
+        if due_mode=='upcoming':
+            domain.append(('invoice_date_due','=',day+timedelta(days=5)))
+        elif due_mode=='overdue':
+            domain.append(('invoice_date_due','<',day))
+        else:
+            raise UserError(_('Modo de consulta invalido.'))
+        return domain
+
+    @api.model
+    def action_megatk_due_preview(self, due_mode='upcoming'):
+        domain=self._megatk_due_domain(due_mode)
+        return {'name':'Candidatos a recordatorio (sin envio)','type':'ir.actions.act_window','res_model':'account.move','view_mode':'list,form','target':'current','domain':domain,'context':{'default_move_type':'out_invoice','create':False,'edit':False}}
+
     def notify_due_invoices(self):
-        admin = self.env['res.users'].sudo().browse(2)
-        user_tz = pytz.timezone(self.env.context.get('tz') or admin.tz)
-        today = datetime.now(user_tz)
-        due_date = today + timedelta(days=5)
-        invoices = self.search([('invoice_date_due', '=', due_date), ('state', '=', 'posted')])
-        mail_template = self.env.ref(
-            'crons_mega.mail_template_notification_invoice_dues', raise_if_not_found=False)
-        if not mail_template:
-            _logger.error("notify_due_invoices: template 'mail_template_notification_invoice_dues' no encontrada.")
-            return
+        raise UserError(_('Envio automatico desactivado hasta validar politicas y destinatarios.'))
 
-        for invoice in invoices:
-            if not (invoice.invoice_user_id and invoice.move_type == 'out_invoice'):
-                continue
-            if not (invoice.partner_id.email and not invoice.x_supplier):
-                continue
-            if invoice.company_id.id == 8:
-                email_from = 'megatk.no_reply@megatk.com'
-            elif invoice.company_id.id == 9:
-                email_from = 'meditek.no_reply@megatk.com'
-            else:
-                continue
-            email_values = {
-                'email_from': email_from,
-                'email_to': invoice.partner_id.email,
-                'email_cc': invoice.invoice_user_id.login or '',
-            }
-            try:
-                mail_template.sudo().send_mail(invoice.id, email_values=email_values, force_send=True)
-            except Exception as e:
-                _logger.error(
-                    "notify_due_invoices: error enviando correo para factura %s (%s): %s",
-                    invoice.name, invoice.id, e)
-
-    #ESTE METODO SE UTILIZA PARA MANDAR CORREO CUANDO YA SE VENCIO LA FACTURA
     def notify_date_due_invoices(self):
-        admin = self.env['res.users'].sudo().browse(2)
-        user_tz = pytz.timezone(self.env.context.get('tz') or admin.tz)
-        today = datetime.now(user_tz)
-        invoices = self.search([
-            ('invoice_date_due', '<', today),
-            ('company_id', 'in', [8, 9]),
-            ('state', '=', 'posted'),
-            ('move_type', '=', 'out_invoice'),
-            ('payment_state', 'in', ['not_paid', 'partial']),
-        ])
-        mail_template = self.env.ref(
-            'crons_mega.mail_template_notification_invoice_date_dues', raise_if_not_found=False)
-        if not mail_template:
-            _logger.error("notify_date_due_invoices: template 'mail_template_notification_invoice_date_dues' no encontrada.")
-            return
-
-        for invoice in invoices:
-            if invoice.invoice_payment_term_id.id in [111, 126]:  # EXCLUYE TERMINOS DE PAGO DE 30 Y 60 DIAS
-                continue
-            if not (invoice.invoice_user_id and invoice.move_type == 'out_invoice'):
-                continue
-            if not (invoice.partner_id.email and not invoice.partner_id.x_supplier):
-                continue
-            if invoice.company_id.id == 8:
-                email_from = 'megatk.no_reply@megatk.com'
-            elif invoice.company_id.id == 9:
-                email_from = 'meditek.no_reply@megatk.com'
-            else:
-                continue
-            email_values = {
-                'email_from': email_from,
-                'email_to': invoice.partner_id.email,
-                'email_cc': invoice.invoice_user_id.login or '',
-            }
-            try:
-                mail_template.sudo().send_mail(invoice.id, email_values=email_values, force_send=True)
-            except Exception as e:
-                _logger.error(
-                    "notify_date_due_invoices: error enviando correo para factura %s (%s): %s",
-                    invoice.name, invoice.id, e)
-
-                    
-                    
-                    
+        raise UserError(_('Envio automatico desactivado hasta validar politicas y destinatarios.'))

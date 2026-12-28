@@ -5,7 +5,7 @@
             <field name="name">account.cierre.config.view.tree</field>
             <field name="model">account.cierre.config</field>
             <field name="arch" type="xml">
-                <list string="Configuracion Cierre Diario">
+                <list create="0" edit="0" delete="0" string="Configuracion Cierre Diario">
                     <field name="company_id"/>
                     <field name="journal_ids" widget="many2many_tags"/>
                     <field name="account_ids_cron_mega" widget="many2many_tags"/>
@@ -18,7 +18,7 @@
             <field name="name">account.cierre.config.view.form</field>
             <field name="model">account.cierre.config</field>
             <field name="arch" type="xml">
-                <form string="Configuracion Cierre Diario">
+                <form create="0" edit="0" delete="0" string="Configuracion Cierre Diario">
                     <sheet>
                         <group>
                             <field name="company_id"/>

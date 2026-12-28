@@ -4,7 +4,7 @@
     <data  noupdate="1">
         <record id="cierre_diario_send_email" model="ir.cron">
             <field name="name">cierre.diario.send.email</field>
-            <field eval="True" name="active" />
+            <field name="active" eval="False"/>
             <field name="user_id" ref="base.user_root" />
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
@@ -18,7 +18,7 @@
     <data  noupdate="1">
         <record id="cierre_diario_cxc_send_email" model="ir.cron">
             <field name="name">cierre.diario.cxc.send.email</field>
-            <field eval="True" name="active" />
+            <field name="active" eval="False"/>
             <field name="user_id" ref="base.user_admin" />
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>

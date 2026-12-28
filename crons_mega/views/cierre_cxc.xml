@@ -5,7 +5,7 @@
             <field name="name">account.cierre.cxc.line.view.form</field>
             <field name="model">account.cierre.cxc.line</field>
             <field name="arch" type="xml">
-                <form>
+                <form create="0" edit="0" delete="0">
                     <sheet>
                         <group>
                             <group>
@@ -27,7 +27,7 @@
             <field name="name">account.cierre.cxc.view.tree</field>
             <field name="model">account.cierre.cxc</field>
             <field name="arch" type="xml">
-                <list string="">
+                <list create="0" edit="0" delete="0" string="">
                     <field name="date" />
                     <field name="name" />
                     <field name="company_id" />
@@ -40,14 +40,14 @@
             <field name="name">account.cierre.cxc.view.form</field>
             <field name="model">account.cierre.cxc</field>
             <field name="arch" type="xml">
-                <form>
+                <form create="0" edit="0" delete="0">
                     <header>
-                        <button string="Iniciar" modifiers="{'readonly':[('state','!=','draft')]}" name="init_cierre_cxc" type="object" class="oe_highlight"/>
-                        <button string="Obtener Movimientos" modifiers="{'readonly':[('state','!=','init')]}" name="add_move" type="object" class="oe_highlight"/>
-                        <button string="Procesar" modifiers="{'readonly':[('state','!=','add_move')]}" name="proccess_cierre" type="object" class="oe_highlight"/>
-                        <button string="Enviar por Email" modifiers="{'readonly':[('state','!=','proccess')]}" name="%(crons_mega.account_cierre_mail_action)d" type="action" class="oe_highlight" context="{'active_id': id}" />
-                        <button string="Volver a Borrador" modifiers="{'readonly':[('state','!=','cancel')]}" name="come_back_draft" type="object" />
-                        <button string="Cancelar" modifiers="{'readonly':[('state','in',['draft','done'])]}" name="cancel" type="object" />
+
+
+
+
+
+
                         <field name="state" widget="statusbar" />
                     </header>
                     <sheet>
@@ -56,17 +56,17 @@
                         </h1>
                         <group>
                             <group>
-                                <field name="date" modifiers="{'readonly':[('state','!=','draft')]}" />
+                                <field name="date" />
                             </group>
                             <group>
-                                <field name="company_id" modifiers="{'readonly':[('state','!=','draft')]}" />
+                                <field name="company_id" />
                                 <field name="currency_id" invisible="1" />
                             </group>
                         </group>
                         <notebook>
                             <page string="Lineas CXC">
                                 <field name="cierre_cxc_line_ids" readonly="1">
-                                    <list>
+                                    <list create="0" edit="0" delete="0">
                                         <field name="name" />
                                         <field name="currency_id" invisible="1" />
                                         <field name="debe" sum="Total"/>
@@ -76,7 +76,7 @@
                             </page>
                             <page string="Lineas de apuntes contables">
                                 <field name="moves_ids" readonly="1">
-                                    <list>
+                                    <list create="0" edit="0" delete="0">
                                         <field name="date" />
                                         <field name="name" />
                                         <field name="ref" />
