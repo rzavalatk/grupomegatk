@@ -4,6 +4,7 @@
         <!-- Scheduled action to sent mail about the document expiry.-->
         <record id="ir_cron_scheduler_employee_data_reminder" model="ir.cron">
             <field name="name">Expiración de documentos</field>
+            <field name="active" eval="False"/>
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
             <field name="model_id" ref="model_hr_employee_document"/>

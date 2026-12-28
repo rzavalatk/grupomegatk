@@ -28,7 +28,7 @@ class HrEmployee(models.Model):
         """
         for rec in self:
             rec.document_count = self.env[
-                'hr.employee.document'].sudo().search_count(
+                'hr.employee.document'].search_count(
                 [('employee_ref_id', '=', rec.id)])
 
     # ===== ACCIONES DE BOTONES =====

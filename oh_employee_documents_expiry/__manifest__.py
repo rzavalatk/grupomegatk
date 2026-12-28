@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Open HRMS - Vencimiento de Documentos de Empleados',
-    'version': '18.0.1.0.0',
+    'version': '20.0.1.0.0',
     'category': 'Human Resources',
     'summary': """Gestiona Documentos de Empleados con Notificaciones de Vencimiento.""",
     'description': """Módulo OH: Gestiona Documentos Relacionados con Empleados con 
@@ -15,9 +15,9 @@
     'company': 'MegaTK',
     'maintainer': 'MegaTK',
     'website': "https://www.megatk.com",
-    'depends': ['hr'],
+    'depends': ['hr', 'mail'],
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'data/ir_cron_data.xml',
         'views/document_type_views.xml',
         'views/hr_document_views.xml',

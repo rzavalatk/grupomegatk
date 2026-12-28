@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id/id,operation,domain
+access_hr_employee_document_user,employee document own,model_hr_employee_document,base.group_user,r,"[('employee_ref_id.user_id', '=', user.id), ('employee_ref_id.company_id', 'in', company_ids)]"
+access_hr_employee_document_hr_manager,employee document manager,model_hr_employee_document,hr.group_hr_manager,crud,"[('employee_ref_id.company_id', '=', company_id)]"
+access_hr_employee_document_hr_user,employee document officer,model_hr_employee_document,hr.group_hr_user,crw,"[('employee_ref_id.company_id', '=', company_id)]"
+access_hr_document_user,document template user,model_hr_document,base.group_user,r,
+access_hr_document_hr_manager,document template manager,model_hr_document,hr.group_hr_manager,crud,
+access_hr_document_hr_user,document template officer,model_hr_document,hr.group_hr_user,crw,
+access_document_type_hr_manager,document type manager,model_document_type,hr.group_hr_manager,crud,
+access_document_type_hr_user,document type officer,model_document_type,hr.group_hr_user,r,

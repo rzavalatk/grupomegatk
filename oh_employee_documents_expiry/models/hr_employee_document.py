@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-from datetime import date, timedelta
+from datetime import timedelta
+from markupsafe import Markup
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 
 class HrEmployeeDocument(models.Model):
@@ -40,7 +41,7 @@ class HrEmployeeDocument(models.Model):
                                           string="Adjunto",
                                           help='Puede adjuntar la copia de su'
                                                ' documento', copy=False)
-    issue_date = fields.Date(string='Fecha de Emisión', default=fields.datetime.now(),
+    issue_date = fields.Date(string='Fecha de Emisión', default=fields.Date.context_today,
                              help="Fecha de emisión", copy=False)
     document_type_id = fields.Many2one('document.type',
                                        string="Tipo de Documento",
@@ -59,51 +60,39 @@ class HrEmployeeDocument(models.Model):
     ], string='Tipo de Notificación',
         help="Seleccione el tipo de notificación de vencimiento de documentos.")
 
+    def _is_expiry_notification_day(self, today=None):
+        self.ensure_one()
+        today = today or fields.Date.context_today(self)
+        expiry = self.expiry_date
+        if not expiry:
+            return False
+        before = timedelta(days=max(self.before_days, 0))
+        if self.notification_type == 'single':
+            return today == expiry
+        if self.notification_type == 'multi':
+            return today in (expiry - before, expiry)
+        if self.notification_type == 'everyday':
+            return expiry - before <= today <= expiry
+        if self.notification_type == 'everyday_after':
+            return expiry <= today <= expiry + before
+        return today == expiry - timedelta(days=7)
+
     def mail_reminder(self):
-        """Sending document expiry notification to employees."""
-        for record in self.search([('expiry_date', '!=', False)]):
-            exp_date = fields.Date.from_string(record.expiry_date)
-            days_before = timedelta(days=record.before_days or 0)
-            is_expiry_today = fields.Date.today() == exp_date
-            is_notification_day = any([record.notification_type == 'single'
-                                       and is_expiry_today,
-                                       record.notification_type == 'multi'
-                                       and (fields.Date.today() == fields.Date.
-                                            from_string(
-                                           record.expiry_date) - days_before
-                                            or is_expiry_today),
-                                       record.notification_type == 'everyday'
-                                       and fields.Date.today() >= fields.Date.
-                                      from_string(
-                                           record.expiry_date) - days_before,
-                                       record.notification_type ==
-                                       'everyday_after'
-                                       and fields.Date.today() <=
-                                       fields.Date.from_string(
-                                           record.expiry_date) + days_before,
-                                       not record.notification_type and
-                                       fields.Date.today() == fields.Date.
-                                      from_string(
-                                           record.expiry_date) - timedelta(
-                                           days=7), ])
-            if is_notification_day:
-                employee_name = record.employee_ref_id.name
-                document_name = record.name
-                expiry_date_str = str(record.expiry_date)
-                mail_content = (
-                    f"Hello {employee_name},<br>Your Document {document_name} "
-                    f"is going to expire on {expiry_date_str}. "
-                    "Please renew it before the expiry date."
-                )
-                subject = _('Document-%s Expired On %s') % (
-                    document_name, expiry_date_str)
-                main_content = {
-                    'subject': subject,
-                    'author_id': self.env.user.partner_id.id,
-                    'body_html': mail_content,
-                    'email_to': record.employee_ref_id.work_email,
-                }
-                self.env['mail.mail'].create(main_content).send()
+        # The authorized synthetic lab must never create or send actual email.
+        if self.env.cr.dbname.startswith('grupomegatk-codex-odoo20-parallel-20261224-'):
+            return False
+        if not self.env.su and not self.env.user.has_group('hr.group_hr_manager'):
+            raise AccessError(_('Only HR managers may run document reminders.'))
+        for record in self.search([('expiry_date', '!=', False), ('employee_ref_id.active', '=', True)]):
+            employee = record.employee_ref_id
+            if not employee.work_email or not record._is_expiry_notification_day():
+                continue
+            # Do not disclose document numbers in email subject or body.
+            body = Markup('Hello %s,<br>A document in your HR file expires on %s. Please review it with HR.') % (employee.name, str(record.expiry_date))
+            self.env['mail.mail'].create({'subject': _('HR document expiry reminder'),
+                'author_id': self.env.user.partner_id.id, 'body_html': body,
+                'email_to': employee.work_email}).send()
+        return True
 
     # ===== MÉTODOS DE VALIDACIÓN =====
     
@@ -121,5 +110,5 @@ class HrEmployeeDocument(models.Model):
         for rec in self:
             if rec.expiry_date:
                 exp_date = fields.Date.from_string(rec.expiry_date)
-                if exp_date < date.today():
+                if exp_date < fields.Date.context_today(rec):
                     raise UserError(_('Su Documento Ya Está Vencido.'))
