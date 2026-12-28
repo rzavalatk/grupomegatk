@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Open HRMS - Alias de Solicitud de Ausencias',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     'category': 'Human Resources',
     'summary': """Generación automática de solicitudes de ausencias desde correos entrantes.""",
     'description': """Este módulo simplifica la creación de solicitudes de ausencias al 
