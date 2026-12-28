@@ -19,7 +19,8 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
-from odoo import fields, models
+from odoo import api, fields, models, _
+from odoo.exceptions import AccessError
 
 
 class ConnectionApi(models.Model):
@@ -45,3 +46,14 @@ class ConnectionApi(models.Model):
     is_delete = fields.Boolean(string='DELETE',
                                help="Select this to enable DELETE method "
                                     "while sending requests.")
+
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        raise AccessError(_('Legacy integration configuration is read-only.'))
+
+    def write(self, vals):
+        raise AccessError(_('Legacy integration configuration is read-only.'))
+
+    def unlink(self):
+        raise AccessError(_('Legacy integration configuration is read-only.'))

@@ -19,26 +19,28 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
-import uuid
-from odoo import fields, models
+from odoo import api, fields, models, _
+from odoo.exceptions import AccessError
 
 
 class ResUsers(models.Model):
-    """This class is used to inherit users and add api key generation"""
     _inherit = 'res.users'
 
-    api_key = fields.Char(string="API Key", readonly=True,
-                          help="Api key for connecting with the "
-                               "Database.The key will be "
-                               "generated when authenticating "
-                               "rest api.")
+    # Preserve the old column for controlled rotation/migration; do not expose
+    # it on a view or use it as authentication. Never generate new legacy keys.
+    api_key = fields.Char(string='Legacy API key (disabled)', readonly=True, copy=False,
+                          groups='base.group_no_one', prefetch=False)
 
     def generate_api(self, username):
-        """This function is used to generate api-key for each user"""
-        users = self.env['res.users'].sudo().search([('login', '=', username)])
-        if not users.api_key:
-            users.api_key = str(uuid.uuid4())
-            key = users.api_key
-        else:
-            key = users.api_key
-        return key
+        raise AccessError(_('Legacy API key generation is disabled.'))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if any('api_key' in vals for vals in vals_list):
+            raise AccessError(_('Legacy API keys are no longer writable.'))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if 'api_key' in vals:
+            raise AccessError(_('Legacy API keys are no longer writable.'))
+        return super().write(vals)

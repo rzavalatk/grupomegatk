@@ -21,7 +21,7 @@
 #############################################################################
 {
     "name": "Odoo rest API",
-    "version": "18.0.1.0.1",
+    "version": "20.0.1.0.0",
     "category": "Tools",
     "summary": """This app helps to interact with odoo, backend with help of 
      rest api requests""",
@@ -33,7 +33,7 @@
     'website': "https://www.cybrosys.com",
     "depends": ['base', 'web'],
     "data": [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'views/res_users_views.xml',
         'views/connection_api_views.xml'
     ],

@@ -5,8 +5,8 @@
         <field name="name">connection.api.view.form</field>
         <field name="model">connection.api</field>
         <field name="arch" type="xml">
-            <form>
-                <sheet>
+            <form create="0" edit="0" delete="0">
+                <sheet><div class="alert alert-warning">Historical configuration only. Legacy routes disabled; verify native integration scope before enabling any replacement.</div>
                     <group>
                         <group string="Resource">
                             <field name="model_id" string="Model"/>
@@ -27,7 +27,7 @@
         <field name="name">connection.api.view.list</field>
         <field name="model">connection.api</field>
         <field name="arch" type="xml">
-            <list>
+            <list create="0" edit="0" delete="0">
                 <field name="model_id" string="Model"/>
                 <field name="is_get"/>
                 <field name="is_post"/>
@@ -49,7 +49,7 @@
         </field>
     </record>
     <!-- Menu items for the REST API.  -->
-    <menuitem id="rest_api_root"
+    <menuitem id="rest_api_root" groups="base.group_system"
               name="Rest API"
               sequence="10"
               web_icon="rest_api_odoo,static/description/icon.png"/>

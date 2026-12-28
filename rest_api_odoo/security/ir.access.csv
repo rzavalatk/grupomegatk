@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id:id,operation,domain
+access_connection_api_user,Historical integration settings,model_connection_api,base.group_system,r,
