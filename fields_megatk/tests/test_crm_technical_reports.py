@@ -86,6 +86,27 @@ class TestCrmTechnicalReports20(TransactionCase):
         no_accessory.check_access('read')
         self.assertFalse(no_accessory.accesorio_ids)
         self.assertNotIn(another.id, lead.accesorio_ids.ids)
+        # Verify the bound report action and its native HTML/test-PDF route.
+        # Real PDF rendering is not forced here: Odoo's test workers may not
+        # be able to service the renderer's asset requests. No send/print hook.
+        actions = {
+            'ingreso_print_view': 'fields_megatk.crm_orden_ingreso',
+            'visita_print_view': 'fields_megatk.crm_visita_tecnica',
+            'entrega_equipo_print_view': 'fields_megatk.crm_entrega_equipo',
+        }
+        leads = lead.ids + no_accessory.ids
+        related = [('res_model', '=', 'crm.lead'), ('res_id', 'in', leads)]
+        messages = [('model', '=', 'crm.lead'), ('res_id', 'in', leads)]
+        attachment_count = self.env['ir.attachment'].search_count(related)
+        message_count = self.env['mail.message'].search_count(messages)
+        other_manager = new_test_user(
+            self.env, login='qa_crm_technical_report_company_a',
+            groups='sales_team.group_sale_manager',
+            company_id=a.id, company_ids=[Command.set(a.ids)],
+        )
+        hidden = lead.with_user(other_manager).with_context(allowed_company_ids=[a.id])
+        with self.assertRaises(AccessError):
+            hidden.check_access('read')
         # Internal template rendering only; never call imprimir_soporte or send mail.
         for name in ('ingreso_print_view', 'visita_print_view', 'entrega_equipo_print_view'):
             with self.subTest(report=name):
@@ -94,6 +115,33 @@ class TestCrmTechnicalReports20(TransactionCase):
                 }).decode()
                 document = html.fromstring(output)
                 body = document.text_content()
+                report = self.env.ref(actions[name])
+                self.assertEqual(report.model, 'crm.lead')
+                self.assertEqual(report.binding_model_id.model, 'crm.lead')
+                self.assertEqual(report.report_type, 'qweb-pdf')
+                self.assertEqual(report.report_name, 'fields_megatk.' + name)
+                self.assertEqual(report.paperformat_id,
+                                 self.env.ref('formatos_papel_mega.report_paperformat_8_0f21f71b'))
+                report_service = lead.env['ir.actions.report'].with_context(
+                    force_report_rendering=False, report_pdf_no_attachment=True,
+                )
+                actual, kind = report_service._render_qweb_html(actions[name], lead.ids)
+                self.assertEqual(kind, 'html')
+                actual_body = html.fromstring(actual).text_content()
+                self.assertIn('SYNTHETIC-CRM-CUSTOMER-B', actual_body)
+                self.assertIn('SYNTHETIC-CRM-B-FOOTER', actual_body)
+                self.assertNotIn('SYNTHETIC-CRM-A-FOOTER', actual_body)
+                pdf_fallback, pdf_kind = report_service._render_qweb_pdf(actions[name], lead.ids)
+                self.assertEqual(pdf_kind, 'html', 'Odoo test fallback does not prove binary PDF')
+                self.assertIn('SYNTHETIC-CRM-CUSTOMER-B', html.fromstring(pdf_fallback).text_content())
+                # Verify a crafted report request cannot read another company's
+                # record even though this manager has catalog read permission.
+                with self.assertRaises(Exception) as blocked:
+                    hidden.env['ir.actions.report']._render_qweb_html(actions[name], hidden.ids)
+                error = blocked.exception
+                while error is not None and not isinstance(error, AccessError):
+                    error = error.__cause__ or error.__context__
+                self.assertIsInstance(error, AccessError, 'Reject by access rule, not unrelated error')
                 self.assertIn('SYNTHETIC-CRM-B-FOOTER', body)
                 self.assertNotIn('SYNTHETIC-CRM-A-FOOTER', body)
                 self.assertIn('support-b@example.invalid', body)
@@ -127,3 +175,6 @@ class TestCrmTechnicalReports20(TransactionCase):
                 self.assertIn('(Ninguno)', body)
                 self.assertNotIn('SYNTHETIC-CRM-ACCESSORY', body)
                 self.assertNotIn('SYNTHETIC-UNLINKED-ACCESSORY', body)
+
+        self.assertEqual(self.env['ir.attachment'].search_count(related), attachment_count)
+        self.assertEqual(self.env['mail.message'].search_count(messages), message_count)
