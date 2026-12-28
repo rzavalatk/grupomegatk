@@ -161,8 +161,13 @@ class TestMasterDataCompanyIsolation(TransactionCase):
 
     def _order_user(self, company, group):
         # A synthetic operational user, not an administrator or unrestricted test user.
+        # Sales representatives require the existing read-only MEGATK
+        # price-list role; no production groups or ACLs are changed.
+        groups = 'base.group_user,stock.group_stock_user,' + group
+        if group == 'sales_team.group_sale_salesman':
+            groups += ',precios_megatk.usuario_lista_precio_megatk'
         return new_test_user(self.env, login='qa_order_%s_%s' % (company.id, group.split('.')[-1]),
-            groups='base.group_user,stock.group_stock_user,' + group,
+            groups=groups,
             company_id=company.id, company_ids=[Command.set(company.ids)])
 
     def test_sale_draft_rejects_foreign_customer_and_product_ids(self):
@@ -180,7 +185,12 @@ class TestMasterDataCompanyIsolation(TransactionCase):
             self.assertEqual(order.state, 'draft')
             self.assertEqual(order.partner_id, customer)
             self.assertEqual(order.order_line.product_id, product)
-            with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+            with self.assertRaises((AccessError, UserError, ValidationError), msg='Foreign sale customer create'), self.cr.savepoint():
+                orders.create({'company_id': company.id, 'partner_id': foreign_customer.id, 'user_id': user.id})
+            with self.assertRaises((AccessError, UserError, ValidationError), msg='Foreign sale line create'), self.cr.savepoint():
+                self.env['sale.order.line'].with_user(user).with_context(allowed_company_ids=company.ids).create({
+                    'order_id': order.id, 'product_id': foreign_product.id, 'product_uom_qty': 1, 'price_unit': 100})
+            with self.assertRaises((AccessError, UserError, ValidationError), msg='Foreign sale customer write'), self.cr.savepoint():
                 order.write({'partner_id': foreign_customer.id})
             with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
                 order.order_line.write({'product_id': foreign_product.id})
@@ -204,7 +214,13 @@ class TestMasterDataCompanyIsolation(TransactionCase):
             self.assertEqual(order.state, 'draft')
             self.assertEqual(order.partner_id, vendor)
             self.assertEqual(order.order_line.product_id, product)
-            with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+            with self.assertRaises((AccessError, UserError, ValidationError), msg='Foreign purchase vendor create'), self.cr.savepoint():
+                orders.create({'company_id': company.id, 'partner_id': foreign_vendor.id, 'currency_id': company.currency_id.id})
+            with self.assertRaises((AccessError, UserError, ValidationError), msg='Foreign purchase line create'), self.cr.savepoint():
+                self.env['purchase.order.line'].with_user(user).with_context(allowed_company_ids=company.ids).create({
+                    'order_id': order.id, 'product_id': foreign_product.id, 'name': 'QA foreign product',
+                    'product_qty': 1, 'uom_id': product.uom_id.id, 'price_unit': 50, 'date_planned': fields.Datetime.now()})
+            with self.assertRaises((AccessError, UserError, ValidationError), msg='Foreign purchase vendor write'), self.cr.savepoint():
                 order.write({'partner_id': foreign_vendor.id})
             with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
                 order.order_line.write({'product_id': foreign_product.id})
