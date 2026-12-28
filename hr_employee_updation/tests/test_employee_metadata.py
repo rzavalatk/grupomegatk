@@ -54,3 +54,18 @@ class TestSyntheticEmployeeMetadata(TransactionCase):
         self.assertFalse(cron.active)
         self.employee.write({'id_expiry_date': fields.Date.today(), 'work_email': 'synthetic@example.invalid'})
         self.assertFalse(self.env['hr.employee'].expiry_mail_reminder())
+
+
+    def test_family_birth_date_retained_without_exposing_chatter(self):
+        family = self.env['hr.employee.family']
+        date = fields.Date.to_date('2001-02-03')
+        own = family.create({'employee_id': self.employee.id, 'relation_id': self.relation.id,
+            'member_name': 'Synthetic family date', 'birth_date': date})
+        other = family.create({'employee_id': self.other.id, 'relation_id': self.relation.id,
+            'member_name': 'Synthetic restricted family date', 'birth_date': date})
+        self.assertEqual(own.with_user(self.staff).birth_date, date)
+        self.assertNotIn('message_ids', family._fields)
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            other.with_user(self.staff).read(['birth_date'])
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            own.with_user(self.staff).write({'birth_date': fields.Date.today()})

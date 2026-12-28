@@ -23,5 +23,5 @@ class HrEmployeeFamily(models.Model):
     member_name = fields.Char(string='Nombre', help='Nombre del familiar')
     member_contact = fields.Char(string='Número de Contacto',
                                  help='Número de contacto del familiar')
-    birth_date = fields.Date(string="Fecha de Nacimiento", tracking=True,
+    birth_date = fields.Date(string="Fecha de Nacimiento",
                              help='Fecha de nacimiento del familiar')

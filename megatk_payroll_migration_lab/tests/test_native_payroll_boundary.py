@@ -63,3 +63,39 @@ class TestNativePayrollBoundary(TransactionCase):
         self.assertEqual(slip._fields['worked_days_line_ids'].comodel_name,'hr.payslip.worked_days')
         self.assertEqual(self.env['hr.payslip.worked_days']._table,'hr_payslip_worked_days','The old dotted model and native model collide at the SQL table name')
         _logger.warning('PAYROLL-GATE Old worked-days SQL table name collides with native worked_days; preserve source rows and map actual work-entry type/version/period before any upgrade')
+
+
+    def test_native_fixed_salary_calculation_remains_unposted(self):
+        from datetime import date
+        self.assertTrue(self.env.cr.dbname.startswith('grupomegatk-codex-odoo20-parallel-20261224-'))
+        company = self.env.company
+        structure_type = self.env['hr.payroll.structure.type'].search([], limit=1)
+        self.assertTrue(structure_type)
+        structure = self.env['hr.payroll.structure'].create({
+            'name': 'QA payroll fixed calculation', 'type_id': structure_type.id,
+        })
+        employee = self.env['hr.employee'].create({
+            'name': 'QA calculation fictitious employee', 'company_id': company.id,
+            'date_version': date(2026,1,1), 'contract_date_start': date(2026,1,1), 'wage':1500,
+        })
+        rule = self.env['hr.salary.rule'].create({
+            'name':'QA fixed gross', 'code':'QAFIXEDGROSS', 'sequence':10,
+            'struct_ids': [(6, 0, structure.ids)],
+            'condition_select':'none', 'amount_select':'fix', 'amount_fix':1500,
+        })
+        slip = self.env['hr.payslip'].create({
+            'employee_id':employee.id,'version_id':employee.version_id.id,
+            'company_id':company.id,'struct_id':structure.id,
+            'date_from':date(2026,2,1),'date_to':date(2026,2,28),
+        })
+        slip.compute_sheet()
+        line = slip.line_ids.filtered(lambda l: l.salary_rule_id == rule)
+        self.assertEqual(len(line), 1)
+        self.assertAlmostEqual(line.total, 1500, places=2)
+        self.assertEqual(line.employee_id, employee)
+        self.assertEqual(line.version_id, employee.version_id)
+        self.assertEqual(slip.company_id, company)
+        self.assertFalse(slip.move_id, 'Native calculation must remain unposted')
+        self.assertNotIn(slip.state, ('done', 'paid'))
+        self.assertFalse(slip.input_line_ids.filtered(lambda l: l.loan_line_id),
+                         'Historical employee debt must not be deducted automatically')

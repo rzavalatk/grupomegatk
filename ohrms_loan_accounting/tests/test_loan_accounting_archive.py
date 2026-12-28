@@ -9,7 +9,8 @@ class TestLoanAccountingArchive(AccountTestInvoicingCommon):
     def test_historical_account_link_immutable_native_moves_untouched(self):
         self.assertTrue(self.env.cr.dbname.startswith('grupomegatk-codex-odoo20-parallel-20261224-'))
         company=self.env.company
-        employee=self.env['hr.employee'].create({'name':'QA historic payroll accounting','company_id':company.id})
+        # Create only synthetic fixture data as HR/admin; accounting rights remain unchanged.
+        employee=self.env['hr.employee'].sudo().create({'name':'QA historic payroll accounting','company_id':company.id})
         self.env.cr.execute("INSERT INTO hr_loan (name,employee_id,company_id,currency_id,payment_date,loan_amount,total_amount,total_paid_amount,balance_amount,state) VALUES ('QA ledger link',%s,%s,%s,current_date,1500,1500,500,1000,'approve') RETURNING id",(employee.id,company.id,company.currency_id.id))
         loan=self.env.cr.fetchone()[0]
         debit=self.company_data['default_account_expense'];credit=self.company_data['default_account_revenue'];journal=self.company_data['default_journal_misc']

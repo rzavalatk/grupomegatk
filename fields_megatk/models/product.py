@@ -26,8 +26,8 @@ class Product(models.Model):
 
     x_tipo = fields.Selection([('producto','Producto'),('suministro','Suministro')],string = 'Tipo')
     x_ingresotk = fields.Selection([('energia','Ingreso Energía'),('grafica','Ingreso Linea Gráfica'),('identificacion','Ingreso Linea Identificación')
-    	,('movil','Ingreso Linea Móvil'),('pos','Ingreso Linea POS'),('seguridad','Ingreso Linea Seguridad'),('soporte','Ingreso Soporte'),('varios','Ingreso Varios')],string = 'Ingreso/Linea')
-    x_ingresome = fields.Selection([('odontologia','Ingreso Odontología'),('manejoenvio','Ingreso Manejo y Envió'),('varios','Ingreso Varios')],string='Ingreso/Linea')
+        ,('movil','Ingreso Linea Móvil'),('pos','Ingreso Linea POS'),('seguridad','Ingreso Linea Seguridad'),('soporte','Ingreso Soporte'),('varios','Ingreso Varios')],string = 'Ingreso/Linea MEGATK')
+    x_ingresome = fields.Selection([('odontologia','Ingreso Odontología'),('manejoenvio','Ingreso Manejo y Envió'),('varios','Ingreso Varios')],string='Ingreso/Linea Mediteksa')
     x_arancel = fields.Char(string='Arancel',store=True)
     x_costo_real = fields.Float(string='Costo Nacionalizado',store=True)
     x_ponderacion = fields.Float(string='Ponderación',store=True)
@@ -36,7 +36,7 @@ class Product(models.Model):
     x_comisiones_m=fields.Integer(string='Comision M',store=True)
     x_ingresonic = fields.Selection([('energia','Ingreso Energía'),('grafica','Ingreso Linea Gráfica'),('identificacion','Ingreso Linea Identificación')
         ,('movil','Ingreso Linea Móvil'),('pos','Ingreso Linea POS'),('seguridad','Ingreso Linea Seguridad'),('soporte','Ingreso Soporte')
-        ,('odontologia','Ingreso Odontología'),('manejoenvio','Ingreso Manejo y Envió'),('varios','Ingreso Varios')],string='Ingreso/Linea')
+        ,('odontologia','Ingreso Odontología'),('manejoenvio','Ingreso Manejo y Envió'),('varios','Ingreso Varios')],string='Ingreso/Linea Nicaragua')
     x_ganancia = fields.Float(string='Ganancia', compute='_compute_amount_vt', store=True)
     
     @api.onchange('marca_id')

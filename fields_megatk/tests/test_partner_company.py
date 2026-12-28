@@ -24,3 +24,24 @@ class TestPartnerCompany(TransactionCase):
             third.vat = first.vat
         with self.assertRaises(ValidationError), self.cr.savepoint():
             Partner.create([{'name': 'Lote uno', 'vat': 'RTN-LOTE'}, {'name': 'Lote dos', 'vat': 'RTN-LOTE'}])
+
+
+    def test_income_line_labels_and_storage_remain_distinct(self):
+        if not self.env.cr.dbname.startswith('grupomegatk-codex-odoo20-parallel-20261224-'):
+            self.skipTest('Requires isolated Odoo 20 synthetic laboratory')
+        names = ('x_ingresotk', 'x_ingresome', 'x_ingresonic')
+        for model in ('product.template', 'product.product'):
+            meta = self.env[model].with_context(lang='en_US').fields_get(list(names), ['string', 'selection'])
+            self.assertEqual(len(set(meta[n]['string'] for n in names)), 3)
+            self.assertIn('energia', dict(meta['x_ingresotk']['selection']))
+            self.assertIn('odontologia', dict(meta['x_ingresome']['selection']))
+            self.assertIn('energia', dict(meta['x_ingresonic']['selection']))
+            self.assertIn('odontologia', dict(meta['x_ingresonic']['selection']))
+        product = self.env['product.template'].create({
+            'name': 'QA isolated income line labels',
+            'company_id': self.env.company.id,
+            'x_ingresotk': 'pos', 'x_ingresome': 'odontologia', 'x_ingresonic': 'seguridad',
+        })
+        self.assertEqual((product.x_ingresotk, product.x_ingresome, product.x_ingresonic),
+                         ('pos', 'odontologia', 'seguridad'))
+        self.assertEqual(product.product_variant_id.x_ingresome, 'odontologia')
