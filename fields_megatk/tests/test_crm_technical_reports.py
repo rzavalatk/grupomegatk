@@ -1,6 +1,7 @@
 from lxml import html
 
 from odoo import Command
+from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, tagged
 from odoo.tests.common import new_test_user
 
@@ -50,10 +51,26 @@ class TestCrmTechnicalReports20(TransactionCase):
             'proposito': 'SYNTHETIC-CRM-PURPOSE', 'tipo_visita': 'garantia',
             'observacion_visita': '<p><strong>SYNTHETIC-CRM-OBSERVATION</strong></p>',
         })
+        lead.invalidate_recordset(['accesorio_ids'])
+        self.assertIn(accessory, lead.accesorio_ids, 'Synthetic link must be persisted before access checks')
+        manager_accessory = accessory.with_user(manager)
+        manager_accessory.check_access('read')
+        self.assertEqual(manager_accessory.name, 'SYNTHETIC-CRM-ACCESSORY')
+        for operation in ('write', 'create', 'unlink'):
+            with self.assertRaises(AccessError):
+                manager_accessory.check_access(operation)
+        salesman = new_test_user(
+            self.env, login='qa_crm_technical_report_other',
+            groups='sales_team.group_sale_salesman',
+            company_id=b.id, company_ids=[Command.set(b.ids)],
+        )
+        with self.assertRaises(AccessError):
+            accessory.with_user(salesman).check_access('read')
         lead = lead.with_user(manager).with_context(allowed_company_ids=[b.id, a.id])
         self.assertEqual(lead.env.user.company_id, a)
         self.assertEqual(lead.env.company, b)
         lead.check_access('read')
+        self.assertIn(accessory.id, lead.accesorio_ids.ids, 'Manager must see linked technical accessory')
         # Internal template rendering only; never call imprimir_soporte or send mail.
         for name in ('ingreso_print_view', 'visita_print_view', 'entrega_equipo_print_view'):
             with self.subTest(report=name):

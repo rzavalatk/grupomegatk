@@ -3,3 +3,4 @@ acces_fields_megatk.model_account_invoice,account.move,account.model_account_mov
 access_product_marca_user,product.marca.user,sistema_de_tickets.model_product_marca,base.group_user,r,
 access_zona_cliente_user,zona.cliente.user,model_zona_cliente,base.group_user,r,
 access_zona_cliente_manager,zona.cliente.manager,model_zona_cliente,fields_megatk.group_zona_cliente_manager,crud,
+access_crm_lead_accesorios_manager_read,crm.lead.accesorios.manager.read,model_crm_lead_accesorios,sales_team.group_sale_manager,r,
