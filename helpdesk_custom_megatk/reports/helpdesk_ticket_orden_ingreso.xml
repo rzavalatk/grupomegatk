@@ -75,7 +75,7 @@
                             </tr>
                             <tr>
                                 <td colspan="2" class="text-center" style="word-wrap: break-word; vertical-align:middle; border: 1px solid black; font-family:'Arial'; font-size:14pt; ">
-                                    <span t-esc="o.x_studio_l or '(Ninguno)'"/>
+                                    <span>Accesorios pendientes de validar</span>
                                 </td>
                             </tr>
                         </table>
