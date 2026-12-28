@@ -1,3 +1,4 @@
+from base64 import b64decode
 from datetime import timedelta
 from odoo import Command, fields
 from odoo.exceptions import AccessError
@@ -60,4 +61,8 @@ class TestEmployeeDocument20(TransactionCase):
         with self.assertRaises(AccessError):
             attachment.with_user(self.user).with_context(allowed_company_ids=self.company.ids).read(['raw'])
         allowed = attachment.with_user(self.hr).with_context(allowed_company_ids=self.company.ids).read(['raw'])
-        self.assertEqual(allowed[0]['raw'], b'QA-only')
+        raw = allowed[0]['raw']
+        # Odoo 20 read() serializes BinaryValue with metadata and base64 content.
+        self.assertEqual(b64decode(raw['content']), b'QA-only')
+        self.assertEqual(raw['size'], len(b'QA-only'))
+        self.assertEqual(raw['filename'], attachment.name)
