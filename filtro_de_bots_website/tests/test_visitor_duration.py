@@ -13,7 +13,7 @@ class TestVisitorDuration20(TransactionCase):
             raise AssertionError('Requires isolated synthetic laboratory')
         cls.Visitor = cls.env['website.visitor']
         cls.Config = cls.env['ir.config_parameter']
-        cls.Config.set_param('website.visitors.live.duration', '3')
+        cls.Config.set_int('website.visitors.live.duration', 3)
         cls.now = fields.Datetime.now()
 
     def _visitor(self, seconds):
@@ -40,7 +40,7 @@ class TestVisitorDuration20(TransactionCase):
 
     def test_no_deletion_or_polling_and_invalid_threshold(self):
         v = self._visitor(1)
-        self.Config.set_param('website.visitors.live.duration', 'invalid')
+        self.Config.set_str('website.visitors.live.duration', 'invalid')
         self.assertFalse(v.set_duration)
         self.Visitor.calculate_duration()
         self.Visitor._cron_remove_bots()

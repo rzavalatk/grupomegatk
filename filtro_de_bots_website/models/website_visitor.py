@@ -18,11 +18,8 @@ class WebsiteVisitor(models.Model):
 
     @api.model
     def _duration_threshold(self):
-        raw = self.env['ir.config_parameter'].sudo().get_param('website.visitors.live.duration', '3')
-        try:
-            return max(0, int(raw))
-        except (TypeError, ValueError):
-            return 3
+        return max(0, self.env['ir.config_parameter'].sudo().get_int(
+            'website.visitors.live.duration', 3))
 
     @api.depends('create_date', 'last_connection_datetime')
     def _compute_duration(self):
@@ -47,6 +44,7 @@ class WebsiteVisitor(models.Model):
             wanted = accepted == {True}
         else:
             return NotImplemented
+        self.flush_model(['create_date', 'last_connection_datetime'])
         query = self._search([])
         positive = SQL(
             'COALESCE(EXTRACT(EPOCH FROM (%s - %s)), 0) > %s',
