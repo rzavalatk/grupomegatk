@@ -66,10 +66,9 @@
         <field name="model">hr.employee.document</field>
         <field name="arch" type="xml">
             <search string="Documentos de Empleados">
-                <group expand="0" string="Agrupar Por">
-                    <filter name="Employee" string="Empleado" domain="[]"
-                            context="{'group_by':'employee_ref_id'}"/>
-                </group>
+                <field name="employee_ref_id"/>
+                <filter name="Employee" string="Empleado" domain="[]"
+                        context="{'group_by':'employee_ref_id'}"/>
             </search>
         </field>
     </record>
