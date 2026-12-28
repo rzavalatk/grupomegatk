@@ -1,3 +1,5 @@
+from lxml import html
+
 from odoo import Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
@@ -154,6 +156,8 @@ class TestTechnicalHelpdesk20(TransactionCase):
             rendered = own.env["ir.actions.report"]._render_template(xmlid, {
                 "docs": own, "doc_ids": own.ids, "doc_model": "helpdesk.ticket",
             }).decode()
+            # Assert rendered visible text without dumping embedded images on failure.
+            rendered = html.fromstring(rendered).text_content()
             self.assertIn("SYNTHETIC-B-FOOTER-UNIQUE", rendered)
             self.assertNotIn("SYNTHETIC-A-FOOTER-UNIQUE", rendered)
             self.assertIn("SYNTHETIC-PHONE", rendered)

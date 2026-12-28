@@ -11,12 +11,12 @@
           <div style="float: right; margin-top: -170px;">
               <h3>
                 Ticket #
-                <span t-esc="((o.display_name or '').split('(#')[-1].split(')')[0]) if '(#' in (o.display_name or '') else o.id"/>
+                <span t-out="((o.display_name or '').split('(#')[-1].split(')')[0]) if '(#' in (o.display_name or '') else o.id"/>
               </h3>
           </div>
       </div>
       <div class="article o_report_layout_standard">
-          <t t-raw="0"/>
+          <t t-out="0"/>
       </div>
       <div class="footer" style='font-size:10pt !important;'>
         <div style="border-top: 1px solid rgb(13, 143, 210);">
@@ -31,7 +31,7 @@
               <t t-if="o.company_id.phone">Telefono: <span t-field="o.company_id.phone"/></t>
               <t t-if="o.company_id.email">Correo: <span t-field="o.company_id.email"/></t>
               <t t-if="o.company_id.website">Web: <span t-field="o.company_id.website"/></t>
-              <t t-if="o.company_id.vat"><t t-esc="o.company_id.country_id.vat_label or 'RTN'"/>: <span t-field="o.company_id.vat"/></t>
+              <t t-if="o.company_id.vat"><t t-out="o.company_id.country_id.vat_label or 'RTN'"/>: <span t-field="o.company_id.vat"/></t>
             </li>
           </ul>
           <div style="text-align: right;" class="text-muted">
