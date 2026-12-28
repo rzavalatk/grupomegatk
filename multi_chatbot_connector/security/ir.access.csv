@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,operation,domain
+legacy_chain_company_scope,Historic bot chain current company,model_chain_bots,,r,"[('company_id','=',company_id)]"
+access_chain_bots_public,Historic bot chain system only,model_chain_bots,base.group_system,r,
+legacy_help_company_scope,Historic online help current company,model_online_helpdesk,,r,"[('company_id','=',company_id)]"
+access_online_helpdesk_manager,Historic online help system only,model_online_helpdesk,base.group_system,r,
+access_online_help_category_manager,Historic category system only,model_online_help_category,base.group_system,r,

@@ -20,7 +20,7 @@
 ###############################################################################
 {
     "name" : "Multi Chatbot Connector",
-    "version" : "18.0.0.1",
+    "version" : "20.0.1.0.0",
     "author" : "Geminate Consultancy Services",
     "website" : "http://www.geminatecs.com",
     "category" : "Website",
@@ -29,24 +29,11 @@
     'description': """Geminate comes with a feature of connecting multi chatbots under the same roof and instantly auto activates them based on pre-configured settings based on sequence of chatbots for website live chat.""",
     'summary': 'Geminate comes with a feature of connecting multi chatbots under the same roof and instantly auto activates them based on pre-configured settings based on sequence of chatbots for website live chat.',
     'data': [
-                'security/ir.model.access.csv',
-                'security/security.xml',
-                'data/ir_cron.xml',
-                'views/template.xml',
-                
-            ],
+        'security/ir.access.csv',
+        'data/ir_cron.xml',
+        'views/template.xml',
+    ],
     'images':['static/description/multi_chatbot_connector.png'],
-    'assets': {
-        'web.assets_frontend': [
-            'multi_chatbot_connector/static/src/css/style.css',
-            'multi_chatbot_connector/static/src/css/jquery-confirm.min.css',
-            'multi_chatbot_connector/static/src/js/im_livechat.js',
-            'multi_chatbot_connector/static/src/js/jquery-confirm.min.js',
-        ],
-        'web.assets_backend': [
-            'multi_chatbot_connector/static/src/js/composer.js',
-        ],
-    },
     'installable': True,
     'auto_install': False,
     'price': 299.00,

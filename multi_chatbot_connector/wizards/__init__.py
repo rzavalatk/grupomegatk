@@ -18,5 +18,5 @@
 #   along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 ###############################################################################
-from . import helpdesk_report_wz
 from . import operators_user
+from . import helpdesk_report_wz

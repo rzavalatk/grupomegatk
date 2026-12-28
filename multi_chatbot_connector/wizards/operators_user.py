@@ -1,3 +1,4 @@
+from odoo.exceptions import AccessError
 # -*- coding: utf-8 -*-
 ###############################################################################
 #
@@ -28,35 +29,26 @@ def _lang_get(self):
 class OperatorsUser(models.TransientModel):
     _name = 'operators.user'
     _description = "description"
-    
+
     name = fields.Char("Name")
     user_ids = fields.One2many('operators.user.line','operators_id', string="Users")
-    
+
     #@api.multi
     def action_add_user(self):
-        user_check = self.env['operators.user.line'].sudo().search([('check_box','=',True),('id','in',self.user_ids.ids)])
-        channel_id = self.env['im_livechat.channel'].sudo().browse(self._context.get('active_id'))
-        if user_check:
-            userlist = []
-            for user in user_check:
-                userlist.append(user.user_id.id)
-            channel_id.user_ids = userlist
-        else:
-            raise ValidationError(_('Please Select Channel Category!'))
-        
+        raise AccessError("Legacy chatbot workflow is disabled in the Odoo 20 candidate.")
+
 class OperatorsUserLine(models.TransientModel):
     _name = 'operators.user.line'
     _description = "description"
-    
+
     check_box = fields.Boolean("Select")
     user_id = fields.Many2one('res.users','User')
     operators_id = fields.Many2one('operators.user','Operators')
     login = fields.Char('Login')
     language =  fields.Selection(_lang_get, string='Language')
-    
+
     #@api.onchange('user_id')
     def _onchange_user_id(self):
-        self.login = self.user_id.login
-        self.language = self.user_id.lang
-    
-    
+        raise AccessError("Legacy chatbot workflow is disabled in the Odoo 20 candidate.")
+
+

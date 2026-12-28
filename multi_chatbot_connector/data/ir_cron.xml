@@ -5,7 +5,7 @@
 		<field name="user_id" ref="base.user_root"/>
 		<field name="interval_number">1</field>
 		<field name="interval_type">days</field>
-		<field eval="True" name="active"/>
+		<field eval="False" name="active"/>
 		<field name="model_id" ref="multi_chatbot_connector.model_online_helpdesk"/>
 		<field name="code">model.online_helpdesk_process()</field>
 		<field name="priority">1001</field>

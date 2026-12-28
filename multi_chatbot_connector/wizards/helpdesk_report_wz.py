@@ -1,3 +1,4 @@
+from odoo.exceptions import AccessError
 # -*- coding: utf-8 -*-
 ###############################################################################
 #
@@ -29,7 +30,7 @@ import time
 class ReportMonthChannelTemplate(models.AbstractModel):
     _name = 'report.multi_chatbot_connector.report_month_channel_template'
     _description = "description"
-    
+
     #@api.multi
     def months_between(self, start, end):
         months = []
@@ -39,35 +40,15 @@ class ReportMonthChannelTemplate(models.AbstractModel):
                 months.append((str(cursor.year)+'-'+str(cursor.month)+'-01', str(cursor.year)+'-'+ str(cursor.month)+'-'+str(monthrange(cursor.year, cursor.month)[1])))
             cursor += timedelta(weeks=1)
         return OrderedDict((m, True) for m in months).keys()
-    
+
     #@api.model
     def _get_report_values(self, docids, data=None):
-        Report = self.env['ir.actions.report']._get_report_from_name('multi_chatbot_connector.report_month_channel_template')
-        channels = self.env['im_livechat.channel'].sudo().browse(data['form'][0].get('channel_ids', []))
-        fromdate = False; todate = False
-        year = data['form'][0].get('year', False)
-        if data['form'][0].get('by_periods') == 'y' and year:
-            fromdate = str(year)+'-01-01'
-            todate = str(year)+'-12-31'
-            data['form'][0].update({'from_date':fromdate,'to_date':todate})
-        else:
-            fromdate = data['form'][0].get('from_date', False)
-            todate = data['form'][0].get('to_date', False)
-        monthlist = self.months_between(fromdate, todate) if fromdate and todate else []
-        UserScore = []
-        docargs = {
-            'doc_ids': data['form'][0]['channel_ids'],
-            'doc_model': Report.model,
-            'docs': channels,
-            'form':data['form'][0],
-            'monthlist':monthlist,
-        }
-        return docargs
+        raise AccessError("Legacy chatbot workflow is disabled in the Odoo 20 candidate.")
 
 class ReportManagerChannelTemplate(models.AbstractModel):
     _name = 'report.multi_chatbot_connector.report_manager_channel_template'
     _description = "description"
-    
+
     #@api.multi
     def months_between(self, start, end):
         months = []
@@ -80,34 +61,12 @@ class ReportManagerChannelTemplate(models.AbstractModel):
 
     #@api.model
     def _get_report_values(self, docids, data=None):
-        Report = self.env['ir.actions.report']._get_report_from_name('multi_chatbot_connector.report_manager_channel_template')
-        channels = self.env['im_livechat.channel'].sudo().browse(data['form'][0].get('channel_ids', []))
-        fromdate = False; todate = False
-        year = data['form'][0].get('year', False)
-        if data['form'][0].get('by_periods') == 'y' and year:
-            fromdate = str(year)+'-01-01'
-            todate = str(year)+'-12-31'
-            data['form'][0].update({'from_date':fromdate,'to_date':todate})
-        else:
-            fromdate = data['form'][0].get('from_date', False)
-            todate = data['form'][0].get('to_date', False)
-
-
-        monthlist = self.months_between(fromdate, todate) if fromdate and todate else []
-        UserScore = []
-        docargs = {
-            'doc_ids': data['form'][0]['channel_ids'],
-            'doc_model': Report.model,
-            'docs': channels,
-            'form':data['form'][0],
-            'monthlist':monthlist,
-        }
-        return docargs
+        raise AccessError("Legacy chatbot workflow is disabled in the Odoo 20 candidate.")
 
 class OnlineHelpdeskWz(models.TransientModel):
     _name = 'online.helpdesk.wz'
     _description = "description"
-    
+
     is_channel = fields.Boolean('Channel(s)')
     status = fields.Selection([('new','New'),('working','In Progress'),('finish','Finish')], default='finish')
     from_date = fields.Date('From Date', default=lambda *a: fields.Datetime.to_string(fields.Datetime.now()))
@@ -118,31 +77,15 @@ class OnlineHelpdeskWz(models.TransientModel):
     channel_ids = fields.Many2many('im_livechat.channel', 'wz_im_livechat_channel_rels', 'helpdesk_id', 'channel_id', string='Channel(s)')
     user_ids = fields.Many2many('res.users', 'res_users_rels', 'helpdesk_id', 'user_id', string='User(s)')
     typee = fields.Selection([('is_self','Self'),('is_manager','Manager')], 'Evaluation', default='is_manager')
-    
+
     @api.onchange('channel_ids')
     def on_channel_ids(self):
-        user_list = []
-        for channel  in self.channel_ids:
-            user_list += channel.user_ids.ids
-        self.user_ids = list(set(user_list))
-    
+        raise AccessError("Legacy chatbot workflow is disabled in the Odoo 20 candidate.")
+
     #@api.multi
     def print_report(self):
-        helpdesk = self.env['online.helpdesk'].sudo().search([('status','=',self.status)])
-        if self.channel_ids:
-            return self.channel_ids.env.ref('multi_chatbot_connector.report_channel').with_context({'discard_logo_check': True}).report_action(self.channel_ids)
-    
+        raise AccessError("Legacy chatbot workflow is disabled in the Odoo 20 candidate.")
+
     #@api.multi
     def print_self_report(self):
-        self.ensure_one()
-        data = self.read()
-        datas = {
-            'ids': self.channel_ids.ids,
-            'model': 'im_livechat.channel',
-            'form': data,
-            'docs': self.channel_ids.ids,
-        }
-        if self.typee == 'is_self':
-            return self.channel_ids.env.ref('multi_chatbot_connector.report_month_channel').report_action(self.channel_ids,data=datas)
-        else:
-            return self.channel_ids.env.ref('multi_chatbot_connector.report_manager_channel').report_action(self.channel_ids,data=datas)
+        raise AccessError("Legacy chatbot workflow is disabled in the Odoo 20 candidate.")
