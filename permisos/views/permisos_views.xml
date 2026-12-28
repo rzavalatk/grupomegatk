@@ -1,148 +1,41 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-  <data>
-    <!-- Form View -->
-    <record model="ir.ui.view" id="hr_employe_permisos_form_view">
-      <field name="name">hr.employee.permisos.form.view</field>
-      <field name="model">hr.employee.permisos</field>
-      <field name="arch" type="xml">
-       <form string="Transaction Type">
-            <header> 
-              <button name="solicitar" type="object" string="Solicitar" invisible="state != 'draft'" 
-                class="oe_highlight"/>
-              <button name="aprobar" type="object" string="Aprobar" 
-                invisible="state != 'pendiente'" class="oe_highlight" groups="permisos.permiso_admin, permisos.permiso_jefe"/>
-              <button name="rechazar" type="object" string="Denegar" 
-                invisible="state != 'pendiente'" groups="permisos.permiso_admin, permisos.permiso_jefe"/>
-              <button name="back_draft" type="object" string="Volver a borrador" 
-                invisible="state != 'denegado'" class="oe_highlight"/>
-              <button name="back_draft" type="object" string="Cancelar y volver a borrador" 
-                groups="planilla_y_metas.admin_functions" />
-              <button name="cancelar" type="object" string="Cancelar" 
-              invisible="state != 'aprobado'" confirm='¿Está seguro de cancelar el permiso? esta acción retorna los días solicitados' groups="permisos.permiso_admin, permisos.permiso_jefe"/>
-
-              <field name="state" widget="statusbar" nolabel="1"/> 
-            </header>
-            <sheet>
-              <div class="oe_button_box" name="button_box">
-                <button 
-                  class="oe_stat_button">
-                  <field name="dias" widget="statinfo"/>
-                </button>
-                <button 
-                  class="oe_stat_button">
-                  <field name="horas" widget="statinfo"/>
-                </button>
-                <button 
-                  class="oe_stat_button">
-                  <field name="minutos" widget="statinfo"/>
-                </button>
-
-              </div>
-              <h1><field name="name" readonly= '1'/></h1>
-              <group string='Solicitar Permiso' >
-                <group >
-                  <field name="fecha_inicio_txt" invisible= '1'/>
-                  <field name="fecha_fin_txt" invisible= '1'/>
-                  <field name="fecha_inicio" readonly="state != 'draft'"/>
-                  <field name="fecha_fin" readonly="state != 'draft'"/>
-                  <!--<field name="doc_type" />-->
-                </group>
-                <group >
-                  <field name="por_empresa" invisible= '1'/>
-                  <!--<field name="doc_type" /> -->
-                  <field name="employe_id" options="{'no_create': True}" readonly="state != 'draft'"/>
-                  <field name="department_id" invisible="1"/>
-                  <field name="cubierto_employe_id" options="{'no_create': True}" readonly="state != 'draft'" domain="[('department_id','=', department_id),('id', '!=', employe_id)]"/>
-                </group>
-               
-              </group>
-              <group col="3">
-                <group string='Cargar A'>
-                  <field name="cargo" widget="radio" nolabel="1" readonly="state != 'draft'"/>
-                  <!--<field name="doc_type" />-->
-                </group>
-                <group string='Reporto ausencia'>
-                  <!--<field name="doc_type" /> -->
-                  <field name="reporto" widget="radio" nolabel="1" readonly="state != 'draft'"/>
-                </group>
-                <group string='Motivo'>
-                  <field name="justificacion" placeholder='Justificación de Ausencia' readonly="state != 'draft'" nolabel="1"/>
-                  <field name="hora_prueba" widget="time"/>
-
-                  
-                </group>
-              </group>
-            </sheet>
-            <div class="oe_chatter">
-              <field name="message_follower_ids" widget="mail_followers" />
-              <field name="message_ids" widget="mail_thread"/>
-              <field name="activity_ids" widget="mail_activity"/>
-            </div>
-          </form>
-      </field>
-    </record>
-
-    <!-- Tree View -->
-    <record model="ir.ui.view" id="hr_employee_permisos_tree_view">
-      <field name="name">hr.employee.permisos.tree.view</field>
-      <field name="model">hr.employee.permisos</field>
-      <field name="arch" type="xml">
-        <list>
-          <field name="name" string="Permiso"/>
-          <field name="employe_id"/>
-          <field name="fecha_inicio"/>
-          <field name="fecha_fin"/>
-          <field name="dias" sum="Total"/>
-          <field name="horas" sum="Total"/>
-          <field name="minutos" sum="Total"/>
-          <field name="cargo"/>
-          <field name="state"/> 
-        </list>
-      </field>
-    </record>
-
-    <record model="ir.actions.act_window" id="action_emplyee_permiso_general">
-      <field name="name">Permisos</field>
-      <field name="type">ir.actions.act_window</field>
-      <field name="res_model">hr.employee.permisos</field>
-      <field name="view_mode">tree,form</field>
-    </record>
-
-    
-
-    
-     <!-- Search View -->
-    <record id="permisos_search_view" model="ir.ui.view">
-      <field name="name">hr.employee.permisos.search.view</field>
-      <field name="model">hr.employee.permisos</field>
-      <field name="arch" type="xml">
-        <search string="Permisos Search View">
-          <field name="name" string="Permiso" />
-          <field name="employe_id"/>
-          <filter string="Pendiente" name='esato_perm_v' domain="[('state','=','pendiente')]"/>
-          <filter string="Aprobado" name='esato_perm_v' domain="[('state','=','aprobado')]"/>
-          <filter string="Borrador" name='esato_perm_b' domain="[('state','=','draft')]"/>
-          <filter string="Denegado" name='esato_perm_d' domain="[('state','=','denegado')]"/>
-          <filter string="Cancelado" name='esato_perm_p' domain="[('state','=','cancelado')]"/>
-          <filter string="Estado" name='group_perm_sta' context="{'group_by':'state'}"/>
-          <filter string="Empleados" name='group_perm_empl' context="{'group_by':'employe_id'}"/>
-        </search>
-      </field>
-    </record>
-
-    <record id="vacionesporley" model="ir.cron">
-      <field name="name">Vacaciones aplicadas</field>
-      <field name="active" eval="True" />
-      <field name="user_id" ref="base.user_root" />
-      <field name="interval_number">1</field>
-      <field name="interval_type">days</field>
-      <field name="model_id" ref="model_hr_employee_permisos" />
-      <field name="state">code</field>
-      <field name="code">model.vacaciones_por_ley()</field>
-      </record>
-    <menuitem name="Permisos" id="hr_employe_permisos" sequence = "5" parent="hr.menu_hr_root" groups="permisos.permiso_admin"/>
-    <menuitem name="Permisos" id="hr_employe_permisos" sequence = "5" parent="hr.menu_hr_root"/>
-    <menuitem name="Permisos generales" id="hr_employe_permisos_general" sequence = "1" parent="hr_employe_permisos" action = "action_emplyee_permiso_general"/>
-  </data> 
+  <record id="hr_permiso_view_inh" model="ir.ui.view">
+    <field name="name">hr.employee.permisos.view</field><field name="model">hr.employee</field><field name="inherit_id" ref="hr.view_employee_form"/>
+    <field name="arch" type="xml"><xpath expr="//page[@name='personal_information']" position="inside"><group string="Saldo histórico de vacaciones (sin conciliar)" groups="hr.group_hr_user"><field name="permisos_dias"/><field name="permisos_horas"/><field name="permisos_minutos"/><field name="fecha_ingreso"/></group></xpath></field>
+  </record>
+  <record id="hr_employe_permisos_form_view" model="ir.ui.view">
+    <field name="name">hr.employee.permisos.form.view</field><field name="model">hr.employee.permisos</field>
+    <field name="arch" type="xml">
+      <form string="Permisos históricos" create="0" edit="0" delete="0">
+        <header><field name="state" widget="statusbar" readonly="1"/></header>
+        <sheet><div class="alert alert-warning" role="alert">Historial de consulta. Para nuevas solicitudes use Ausencias. Los saldos, documentos y tipos anteriores requieren conciliación.</div>
+          <group><field name="name"/><field name="company_id"/><field name="employe_id"/><field name="fecha_inicio"/><field name="fecha_fin"/>
+            <field name="cargo"/><field name="reporto"/><field name="justificacion"/><field name="dias"/><field name="horas"/><field name="minutos"/></group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="hr_employee_permisos_tree_view" model="ir.ui.view">
+    <field name="name">hr.employee.permisos.tree.view</field><field name="model">hr.employee.permisos</field>
+    <field name="arch" type="xml"><list create="0" edit="0" delete="0"><field name="name"/><field name="company_id"/><field name="employe_id"/><field name="fecha_inicio"/><field name="fecha_fin"/><field name="dias"/><field name="horas"/><field name="minutos"/><field name="state"/></list></field>
+  </record>
+  <record id="permisos_search_view" model="ir.ui.view">
+    <field name="name">hr.employee.permisos.search.view</field><field name="model">hr.employee.permisos</field>
+    <field name="arch" type="xml"><search><field name="name"/><field name="employe_id"/><field name="state"/></search></field>
+  </record>
+  <record id="action_emplyee_permiso_general" model="ir.actions.act_window">
+    <field name="name">Historial de permisos</field><field name="res_model">hr.employee.permisos</field><field name="view_mode">list,form</field><field name="search_view_id" ref="permisos_search_view"/>
+  </record>
+  <record id="action_emplyee_permiso_personal" model="ir.actions.act_window">
+    <field name="name">Historial personal</field><field name="res_model">hr.employee.permisos</field><field name="view_mode">list,form</field><field name="domain">[('employe_id','=',active_id)]</field>
+  </record>
+  <record id="hr_employee_action_permisos" model="ir.actions.act_window">
+    <field name="name">Historial de permisos</field><field name="res_model">hr.employee.permisos</field><field name="view_mode">list,form</field><field name="binding_model_id" eval="False"/>
+  </record>
+  <record id="vacionesporley" model="ir.cron">
+    <field name="name">Vacaciones aplicadas (suspendido para conciliación)</field><field name="active" eval="False"/><field name="user_id" ref="base.user_root"/><field name="interval_number">1</field><field name="interval_type">days</field><field name="model_id" ref="model_hr_employee_permisos"/><field name="state">code</field><field name="code">model.vacaciones_por_ley()</field>
+  </record>
+  <menuitem id="hr_employe_permisos" name="Permisos históricos" parent="hr.menu_hr_root" groups="permisos.permiso_admin,permisos.permiso_jefe,permisos.permiso_user" sequence="5"/>
+  <menuitem id="hr_employe_permisos_general" name="Historial clasificado" parent="hr_employe_permisos" action="action_emplyee_permiso_general" sequence="1"/>
 </odoo>

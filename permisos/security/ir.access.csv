@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,operation,domain
+permission_history_company,Historical permissions classified current company,model_hr_employee_permisos,,r,"[('company_id','=',company_id)]"
+access_permiso_admin,Permission history admin,model_hr_employee_permisos,permiso_admin,r,
+access_permiso_jefe,Permission history supervisor,model_hr_employee_permisos,permiso_jefe,r,"['|',('employe_id.user_id','=',user.id),('employe_id.parent_id.user_id','=',user.id)]"
+access_permiso_user,Own permission history,model_hr_employee_permisos,permiso_user,r,"[('employe_id.user_id','=',user.id)]"
+access_permiso_user_wizard,Legacy wizard guard,model_hr_employee_permisos_wizard,permiso_admin,cru,
