@@ -13,7 +13,7 @@ class TestLeaveAlias20(TransactionCase):
         if not cls.env.cr.dbname.startswith('grupomegatk-codex-odoo20-parallel-20261224-'):
             raise AssertionError('Requires isolated synthetic laboratory')
         cls.company=cls.env.company
-        cls.user=new_test_user(cls.env,login='qa_leave_mail_user',groups='base.group_user',
+        cls.user=new_test_user(cls.env,login='qa_leave_mail_user',groups='hr_holidays.group_hr_holidays_employee',
             company_id=cls.company.id,company_ids=[Command.set(cls.company.ids)])
         cls.employee=cls.env['hr.employee'].create({'name':'QA leave mail employee','company_id':cls.company.id,'user_id':cls.user.id,'contract_date_start':fields.Date.today()-timedelta(days=365),'date_version':fields.Date.today()-timedelta(days=365),'work_email':'qa.employee@example.invalid'})
         cls.peer=cls.env['hr.employee'].create({'name':'QA leave mail peer','company_id':cls.company.id,'contract_date_start':fields.Date.today()-timedelta(days=365),'date_version':fields.Date.today()-timedelta(days=365)})
