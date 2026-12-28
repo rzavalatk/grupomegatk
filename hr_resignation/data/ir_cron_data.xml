@@ -8,6 +8,7 @@
             <field name="state">code</field>
             <field name="code">model.update_employee_status()</field>
             <field name="user_id" ref="base.user_root"/>
+            <field name="active" eval="False"/>
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
         </record>

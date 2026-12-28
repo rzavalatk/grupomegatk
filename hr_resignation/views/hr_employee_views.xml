@@ -19,7 +19,7 @@
         <field name="model">hr.employee</field>
         <field name="inherit_id" ref="hr.view_employee_filter"/>
         <field name="arch" type="xml">
-            <field name="job_id" position="after">
+            <field name="name" position="after">
                 <!-- Filtro para empleados que renunciaron -->
                 <filter string="Empleados Renunciados" name="resigned"
                         domain="['&amp;',('resigned', '=', True),('active', '=', False)]"/>

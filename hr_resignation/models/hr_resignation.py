@@ -1,269 +1,154 @@
-# -*- coding: utf-8 -*-
 from datetime import timedelta
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
-
-# Formato de fecha estándar
-date_format = "%Y-%m-%d"
-
-# Tipos de renuncia disponibles
-RESIGNATION_TYPE = [('resigned', 'Renuncia Normal'),
-                    ('fired', 'Despedido por la empresa')]
+from odoo.exceptions import AccessError, ValidationError
 
 
 class HrResignation(models.Model):
-    """Modelo para Renuncias de Recursos Humanos.
-    
-    Este modelo se utiliza para rastrear las renuncias de empleados,
-    gestionando el proceso completo desde la solicitud inicial hasta
-    la aprobación y finalización de contratos.
-    """
     _name = 'hr.resignation'
     _description = 'Renuncia de RRHH'
     _inherit = 'mail.thread'
     _rec_name = 'employee_id'
 
-    # ===== CAMPOS DEL MODELO =====
-    
-    name = fields.Char(
-        string='Referencia', copy=False,
-        readonly=True, index=True,
-        default=lambda self: _('Nuevo'))
-    employee_id = fields.Many2one(
-        'hr.employee', string="Empleado",
-        default=lambda self: self.env.user.employee_id.id,
-        help='Nombre del empleado para quien se crea la solicitud')
-    department_id = fields.Many2one(
-        'hr.department', string="Departamento",
-        related='employee_id.department_id',
-        help='Departamento del empleado')
-    resign_confirm_date = fields.Date(
-        string="Fecha de Confirmación",
-        help='Fecha en que la solicitud es confirmada por el empleado.',
-        track_visibility="always")
-    approved_revealing_date = fields.Date(
-        string="Último Día Aprobado del Empleado",
-        help='Fecha en que la solicitud es confirmada por el gerente.',
-        track_visibility="always")
-    joined_date = fields.Date(
-        string="Fecha de Ingreso",
-        help='Fecha de ingreso del empleado, es decir, fecha de inicio del primer contrato')
-    expected_revealing_date = fields.Date(
-        string="Último Día del Empleado",
-        required=True,
-        help='Fecha solicitada por el empleado en la que dejará la empresa.')
-    reason = fields.Text(
-        string="Motivo", required=True,
-        help='Especifique el motivo de dejar la empresa')
-    notice_period = fields.Char(
-        string="Período de Preaviso",
-        help="Período de preaviso del empleado en días.")
-    state = fields.Selection(
-        [('draft', 'Borrador'), 
-         ('confirm', 'Confirmado'), 
-         ('approved', 'Aprobado'),
-         ('cancel', 'Rechazado')],
-        string='Estado', default='draft', track_visibility="always")
-    resignation_type = fields.Selection(
-        selection=RESIGNATION_TYPE,
-        help="Seleccione el tipo de renuncia: "
-             "renuncia normal o despido por la empresa")
-    change_employee = fields.Boolean(
-        string="Cambiar Empleado",
-        compute="_compute_change_employee",
-        help="Verifica si el usuario tiene permiso para cambiar el empleado")
-    employee_contract = fields.Char(String="Contrato")
+    name = fields.Char(string='Referencia', copy=False, readonly=True, index=True, default=lambda self: _('Nuevo'))
+    employee_id = fields.Many2one('hr.employee', string='Empleado', required=True,
+        default=lambda self: self.env.user.employee_id.id)
+    department_id = fields.Many2one('hr.department', string='Departamento', related='employee_id.department_id')
+    resign_confirm_date = fields.Date(string='Fecha de Confirmación', tracking=True, readonly=True)
+    approved_revealing_date = fields.Date(string='Último Día Aprobado del Empleado', tracking=True, readonly=True)
+    joined_date = fields.Date(string='Fecha de Ingreso', readonly=True)
+    expected_revealing_date = fields.Date(string='Último Día del Empleado', required=True)
+    reason = fields.Text(string='Motivo', required=True)
+    notice_period = fields.Char(string='Período de Preaviso', readonly=True)
+    state = fields.Selection([('draft','Borrador'),('confirm','Confirmado'),
+        ('approved','Aprobado'),('cancel','Rechazado')], default='draft', tracking=True, readonly=True, copy=False)
+    resignation_type = fields.Selection([('resigned','Renuncia Normal'),('fired','Despido por la empresa')],
+        default='resigned', required=True)
+    change_employee = fields.Boolean(compute='_compute_change_employee')
+    employee_contract = fields.Char(string='Contrato', readonly=True)
 
-    @api.depends('employee_id')
+    @api.depends_context('uid')
     def _compute_change_employee(self):
-        """Verifica si el usuario tiene permiso para cambiar el empleado"""
-        res_user = self.env['res.users'].browse(self._uid)
-        self.change_employee = res_user.has_group('hr.group_hr_user')
+        self.change_employee = self.env.user.has_group('hr.group_hr_user')
 
-    @api.constrains('employee_id')
-    def _check_employee_id(self):
-        """Valida que el usuario tenga permiso para crear renuncia del empleado.
-        
-        Raises:
-            ValidationError: Si intenta crear solicitud para otro empleado
-        """
-        for resignation in self:
-            if not self.env.user.has_group('hr.group_hr_user'):
-                if (resignation.employee_id.user_id.id and
-                        resignation.employee_id.user_id.id != self.env.uid):
-                    raise ValidationError(
-                        _('No puede crear una solicitud para otros empleados'))
+    def _employee_scope(self, employee_id):
+        employee = self.env['hr.employee'].browse(employee_id)
+        if not employee:
+            raise ValidationError(_('Seleccione empleado.'))
+        if not self.env.user.has_group('hr.group_hr_user'):
+            # Only the authenticated user's employee record may be inspected.
+            if employee != self.env.user.employee_id:
+                raise AccessError(_('Solo puede presentar su propia solicitud.'))
+            employee = employee.sudo()
+        else:
+            employee.check_access('read')
+        if employee.company_id != self.env.company or not employee.active:
+            raise AccessError(_('Seleccione un empleado activo de la empresa actual.'))
+        return employee
 
-    @api.constrains('joined_date')
-    def _check_joined_date(self):
-        """Verifica si existe una solicitud de renuncia activa para el empleado.
-        
-        Raises:
-            ValidationError: Si ya existe una renuncia confirmada/aprobada
-        """
-        for resignation in self:
-            resignation_request = self.env['hr.resignation'].search(
-                [('employee_id', '=', resignation.employee_id.id),
-                 ('state', 'in', ['confirm', 'approved'])])
-            if resignation_request:
-                raise ValidationError(
-                    _('Existe una solicitud de renuncia en estado confirmado o'
-                      ' aprobado para este empleado'))
+    def _contract_snapshot(self, employee):
+        # Use the selected employee's native contract history; no contract
+        # access is granted to ordinary users. Only these three metadata values
+        # are copied into the authorized own request.
+        versions = employee.env['hr.version'].search([
+            ('employee_id','=',employee.id),('company_id','=',self.env.company.id),
+            ('contract_date_start','!=',False)], order='date_version desc,id desc')
+        today = fields.Date.context_today(self)
+        running = versions.filtered(lambda v: v.date_version <= today and
+            v.contract_date_start <= today and (not v.contract_date_end or v.contract_date_end >= today))[:1]
+        return {'joined_date': min(versions.mapped('contract_date_start'),default=False),
+                'notice_period': str(running.notice_days) if running else False,
+                'employee_contract': running.display_name if running else False}
 
-    @api.onchange('employee_id')
-    def _onchange_employee_id(self):
-        """Método ejecutado cuando cambia el empleado seleccionado."""
-        self.joined_date = self.employee_id.joining_date
-        if self.employee_id:
-            resignation_request = self.env['hr.resignation'].search(
-                [('employee_id', '=', self.employee_id.id),
-                 ('state', 'in', ['confirm', 'approved'])])
-            if resignation_request:
-                raise ValidationError(
-                    _('Existe una solicitud de renuncia en estado confirmado o'
-                      ' aprobado para este empleado'))
-            employee_contract = self.env['hr.contract'].search(
-                [('employee_id', '=', self.employee_id.id)])
-            for contracts in employee_contract:
-                if contracts.state == 'open':
-                    self.employee_contract = contracts.name
-                    self.notice_period = contracts.notice_days
+    @api.model_create_multi
+    def create(self, vals_list):
+        prepared=[]
+        for vals in vals_list:
+            if vals.get('state','draft') != 'draft' or vals.get('resign_confirm_date') or vals.get('approved_revealing_date'):
+                raise AccessError(_('La solicitud debe iniciar como borrador.'))
+            employee=self._employee_scope(vals.get('employee_id',self.env.user.employee_id.id))
+            if not self.env.user.has_group('hr.group_hr_user') and vals.get('resignation_type','resigned') != 'resigned':
+                raise AccessError(_('El empleado solo puede solicitar su renuncia.'))
+            vals=dict(vals,employee_id=employee.id)
+            vals.update(self._contract_snapshot(employee))
+            vals['name']=self.env['ir.sequence'].next_by_code('hr.resignation') or _('Nuevo')
+            prepared.append(vals)
+        return super().create(prepared)
 
-    @api.model
-    def create(self, vals):
-        """Crea un nuevo registro asignando una secuencia única."""
-        if vals.get('name', _('Nuevo')) == _('Nuevo'):
-            vals['name'] = self.env['ir.sequence'].next_by_code(
-                'hr.resignation') or _('Nuevo')
-        return super(HrResignation, self).create(vals)
+    def write(self, vals):
+        self.check_access('write')
+        protected={'state','employee_id','name','joined_date','notice_period','employee_contract',
+            'resign_confirm_date','approved_revealing_date'}
+        if set(vals) & protected:
+            raise AccessError(_('Use el flujo de la solicitud para modificar estos campos.'))
+        editable={'expected_revealing_date','reason','resignation_type'}
+        if set(vals) & editable and any(r.state != 'draft' for r in self):
+            raise ValidationError(_('Solo puede editar solicitudes en borrador.'))
+        if 'resignation_type' in vals and not self.env.user.has_group('hr.group_hr_user') and vals['resignation_type'] != 'resigned':
+            raise AccessError(_('El empleado solo puede solicitar su renuncia.'))
+        return super().write(vals)
+
+    def _lock(self, manager=False):
+        self.ensure_one()
+        self.check_access('write')
+        if manager and not self.env.user.has_group('hr.group_hr_manager'):
+            raise AccessError(_('Solo el gerente de RRHH puede aprobar o rechazar.'))
+        employee=self._employee_scope(self.employee_id.id)
+        self.env.cr.execute('SELECT id FROM hr_resignation WHERE id=%s FOR UPDATE',(self.id,))
+        self.env.cr.execute('SELECT id FROM hr_employee WHERE id=%s FOR UPDATE',(employee.id,))
+        self.invalidate_recordset()
+        return employee
 
     def action_confirm_resignation(self):
-        """Confirma la solicitud de renuncia.
-        
-        Valida que las fechas sean correctas y cambia el estado a 'confirm'.
-        Ejecutado por el botón 'Confirmar'.
-        
-        Raises:
-            ValidationError: Si las fechas son inválidas
-        """
-        for resignation in self:
-            if resignation.joined_date:
-                if (resignation.joined_date >=
-                        resignation.expected_revealing_date):
-                    raise ValidationError(
-                        _('La fecha de salida del Empleado debe '
-                          'ser posterior a la fecha de ingreso'))
-            else:
-                raise ValidationError(
-                    _('Por favor establezca una Fecha de Ingreso para el empleado'))
-            resignation.state = 'confirm'
-            resignation.resign_confirm_date = str(fields.Datetime.now())
+        employee=self._lock()
+        if self.state != 'draft':
+            raise ValidationError(_('Solo puede confirmar un borrador.'))
+        snapshot=self._contract_snapshot(employee)
+        if not snapshot['joined_date'] or self.expected_revealing_date <= snapshot['joined_date']:
+            raise ValidationError(_('Revise la fecha de ingreso y salida.'))
+        duplicate=self.search_count([('employee_id','=',employee.id),('id','!=',self.id),
+            ('state','in',['confirm','approved'])])
+        if duplicate:
+            raise ValidationError(_('Existe otra solicitud confirmada o aprobada.'))
+        snapshot.update(state='confirm',resign_confirm_date=fields.Date.context_today(self))
+        super(HrResignation,self).write(snapshot)
+        return True
 
     def action_cancel_resignation(self):
-        """Cancela la solicitud de renuncia.
-        
-        Ejecutado por el botón 'Cancelar'.
-        """
-        for resignation in self:
-            resignation.state = 'cancel'
+        self._lock()
+        if self.state != 'draft':
+            raise ValidationError(_('Solo puede cancelar un borrador.'))
+        super(HrResignation,self).write({'state':'cancel'})
+        return True
 
     def action_reject_resignation(self):
-        """Rechaza la solicitud de renuncia.
-        
-        Ejecutado por el botón 'Rechazar' (solo para gerentes de RRHH).
-        """
-        for resignation in self:
-            resignation.state = 'cancel'
+        self._lock(manager=True)
+        if self.state != 'confirm':
+            raise ValidationError(_('Solo puede rechazar solicitudes confirmadas.'))
+        super(HrResignation,self).write({'state':'cancel'})
+        return True
 
     def action_reset_to_draft(self):
-        """Restablece la renuncia a estado borrador.
-        
-        Reactiva al empleado y limpia los flags de renuncia/despido.
-        Ejecutado por el botón 'Establecer como Borrador'.
-        """
-        for resignation in self:
-            resignation.state = 'draft'
-            resignation.employee_id.active = True
-            resignation.employee_id.resigned = False
-            resignation.employee_id.fired = False
+        self._lock(manager=True)
+        if self.state != 'cancel':
+            raise ValidationError(_('Solo puede reabrir una solicitud rechazada.'))
+        super(HrResignation,self).write({'state':'draft','resign_confirm_date':False,'approved_revealing_date':False})
+        return True
 
     def action_approve_resignation(self):
-        """Aprueba la solicitud de renuncia.
-        
-        Realiza las siguientes acciones:
-        1. Valida que existan contratos para el empleado
-        2. Calcula la fecha de salida según el período de preaviso
-        3. Cancela los contratos activos
-        4. Desactiva al empleado si la fecha de salida es hoy o anterior
-        5. Actualiza el motivo de salida (renunciado/despedido)
-        6. Cierra contratos en ejecución
-        7. Desactiva el usuario vinculado
-        
-        Ejecutado por el botón 'Aprobar' (solo para gerentes de RRHH).
-        
-        Raises:
-            ValidationError: Si no hay contratos o las fechas son inválidas
-        """
-        for resignation in self:
-            if (resignation.expected_revealing_date and
-                    resignation.resign_confirm_date):
-                # Busca contratos del empleado
-                employee_contract = self.env['hr.contract'].search(
-                    [('employee_id', '=', self.employee_id.id)])
-                if not employee_contract:
-                    raise ValidationError(
-                        _("No se encontraron Contratos para este empleado"))
-                
-                for contract in employee_contract:
-                    if contract.state == 'open':
-                        resignation.employee_contract = contract.name
-                        resignation.state = 'approved'
-                        # Calcula fecha de salida sumando días de preaviso
-                        resignation.approved_revealing_date = (
-                                resignation.resign_confirm_date + timedelta(
-                            days=contract.notice_days))
-                    else:
-                        resignation.approved_revealing_date = (
-                            resignation.expected_revealing_date)
-                    # Cancela el contrato si está abierto
-                    contract.state = 'cancel' if contract.state == "open" else \
-                        contract.state
-                
-                # Cambia el estado del empleado si la fecha de salida es hoy o pasada
-                if (resignation.expected_revealing_date <= fields.Date.today()
-                        and resignation.employee_id.active):
-                    resignation.employee_id.active = False
-                    
-                    # Actualiza campos en la tabla de empleados relacionados con la renuncia
-                    resignation.employee_id.resign_date = (
-                        resignation.expected_revealing_date)
-                    
-                    # Establece el motivo de salida según el tipo de renuncia
-                    if resignation.resignation_type == 'resigned':
-                        resignation.employee_id.resigned = True
-                        departure_reason_id = self.env[
-                            'hr.departure.reason'].search(
-                            [('name', '=', 'Resigned')])
-                    else:
-                        resignation.employee_id.fired = True
-                        departure_reason_id = self.env[
-                            'hr.departure.reason'].search(
-                            [('name', '=', 'Fired')])
-                    
-                    # Cierra los contratos en ejecución
-                    running_contract_ids = self.env['hr.contract'].search([
-                        ('employee_id', '=', resignation.employee_id.id),
-                        ('company_id', '=', resignation.employee_id.company_id.id),
-                        ('state', '=', 'open'),
-                    ]).filtered(lambda c: c.date_start <= fields.Date.today() and (
-                                not c.date_end or c.date_end >= fields.Date.today()))
-                    running_contract_ids.state = 'close'
-                    resignation.employee_id.departure_reason_id = departure_reason_id
-                    resignation.employee_id.departure_date = resignation.approved_revealing_date
-                    
-                    # Elimina y desactiva el usuario del empleado
-                    if resignation.employee_id.user_id:
-                        resignation.employee_id.user_id.active = False
-                        resignation.employee_id.user_id = None
-            else:
-                raise ValidationError(_('Por favor ingrese Fechas Válidas.'))
+        employee=self._lock(manager=True)
+        if self.state != 'confirm' or not self.resign_confirm_date:
+            raise ValidationError(_('Confirme primero la solicitud.'))
+        snapshot=self._contract_snapshot(employee)
+        if not snapshot['employee_contract'] or not snapshot['joined_date']:
+            raise ValidationError(_('Revise el contrato vigente antes de aprobar.'))
+        notice=int(snapshot['notice_period'] or 0)
+        date=max(self.expected_revealing_date,self.resign_confirm_date+timedelta(days=max(0,notice)))
+        # Approval is the HR request decision, not a termination operation.
+        # Actual departure and user access require separate native HR review.
+        snapshot.update(state='approved',approved_revealing_date=date)
+        super(HrResignation,self).write(snapshot)
+        return True
+
+    def update_employee_status(self):
+        # Legacy automation must never terminate employees or global accounts.
+        return False

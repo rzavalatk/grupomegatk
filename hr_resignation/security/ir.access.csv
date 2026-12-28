@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,operation,domain
+hr_resignation_current_company,Resignation current company,model_hr_resignation,,crud,"[('employee_id.company_id','=',company_id)]"
+access_hr_resignation_user,Own resignation request,model_hr_resignation,base.group_user,cru,"[('employee_id.user_id','=',user.id)]"
+access_hr_resignation_officer,HR officer resignation,model_hr_resignation,hr.group_hr_user,cru,
+access_hr_resignation_manager,HR manager resignation,model_hr_resignation,hr.group_hr_manager,cru,

@@ -13,11 +13,11 @@ class HrEmployee(models.Model):
     # ===== CAMPOS ADICIONALES =====
     
     resign_date = fields.Date(
-        string='Fecha de Renuncia', readonly=True,
+        string='Fecha de Renuncia', readonly=True, groups="hr.group_hr_user",
         help="Fecha en que el empleado renunció o fue despedido")
     resigned = fields.Boolean(
-        string="Renunció", default=False,
+        string="Renunció", default=False, groups="hr.group_hr_user",
         help="Marcar si el empleado renunció voluntariamente")
     fired = fields.Boolean(
-        string="Despedido", default=False,
+        string="Despedido", default=False, groups="hr.group_hr_user",
         help="Marcar si el empleado fue despedido por la empresa")

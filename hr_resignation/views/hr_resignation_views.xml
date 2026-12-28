@@ -9,12 +9,12 @@
             <list string="Renuncias de Empleados">
                 <field name="employee_id"/>
                 <field name="department_id"/>
-                <field name="employee_contract"/>
+                <field name="employee_contract" readonly="1"/>
                 <field name="joined_date" readonly="1"/>
                 <field name="expected_revealing_date"/>
                 <field name="approved_revealing_date"/>
                 <field name="resignation_type"/>
-                <field name="notice_period"/>
+                <field name="notice_period" readonly="1"/>
                 <field name="state"/>
             </list>
         </field>
@@ -39,24 +39,25 @@
                             invisible="state != 'draft'"/>
                     <!-- Botón para aprobar (solo RRHH) -->
                     <button string="Aprobar" type="object"
-                            groups="hr.group_hr_user"
+                            groups="hr.group_hr_manager"
                             name="action_approve_resignation"
                             invisible="state != 'confirm'"/>
                     <!-- Botón para rechazar (solo RRHH) -->
                     <button string="Rechazar" type="object"
-                            groups="hr.group_hr_user"
+                            groups="hr.group_hr_manager"
                             name="action_reject_resignation"
                             invisible="state != 'confirm'"/>
                     <!-- Botón para volver a borrador (solo gerentes) -->
                     <button string="Establecer como Borrador" type="object"
                             groups="hr.group_hr_manager"
                             name="action_reset_to_draft"
-                            invisible="state != 'approved'"/>
+                            invisible="state != 'cancel'"/>
                     <!-- Barra de estado -->
                     <field name="state" widget="statusbar"
-                           statusbar_visible="draft,confirm"/>
+                           statusbar_visible="draft,confirm,approved,cancel"/>
                 </header>
                 <sheet>
+                    <div class="alert alert-info" role="alert">La aprobación de la solicitud no ejecuta la baja. RRHH debe revisar y registrar la salida por separado.</div>
                     <!-- Título con referencia -->
                     <div class="oe_title">
                         <h1>
@@ -68,29 +69,29 @@
                         <group string="Detalles del Empleado">
                             <field name="change_employee" invisible="1"/>
                             <field name="employee_id"
-                                   readonly="change_employee == False or state == 'approved'"/>
+                                   readonly="id or change_employee == False"/>
                             <field name="department_id"/>
-                            <field name="employee_contract"/>
+                            <field name="employee_contract" readonly="1"/>
                         </group>
                         <!-- Sección de Fechas -->
                         <group string="Fechas">
-                            <field name="joined_date"/>
+                            <field name="joined_date" readonly="1"/>
                             <field name="resign_confirm_date"
                                    readonly="1"
                                    invisible="resign_confirm_date == False"/>
                             <field name="expected_revealing_date"
-                                   readonly="state == 'approved'"/>
+                                   readonly="state != 'draft'"/>
                             <field name="approved_revealing_date" readonly="1"
                                    groups="hr.group_hr_user"/>
-                            <field name="notice_period"/>
+                            <field name="notice_period" readonly="1"/>
                         </group>
                         <!-- Sección de Detalles de la Renuncia -->
                         <group string="Detalles de la Renuncia">
                             <field name="resignation_type" string="Tipo"
                                    groups="hr.group_hr_user"
-                                   readonly="state == 'approved'"/>
+                                   readonly="state != 'draft'"/>
                             <field name="reason"
-                                   readonly="state == 'approved'"/>
+                                   readonly="state != 'draft'"/>
                         </group>
                     </group>
                 </sheet>
