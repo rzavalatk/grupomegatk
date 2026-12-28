@@ -60,35 +60,35 @@
               <h3>N. <span t-field="o.id"/></h3>                           
           </div>
           <div style="float: right; margin-top: -30px;">
-              <h4>Fecha: <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y')"/></h4>                           
+              <h4>Fecha: <span t-out="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y')"/></h4>
           </div>
           <table style="table-layout: fixed; width:100%">
             <tr>
               <td colspan="3" style="border-bottom: 1px solid; border-left: 1px solid;border-top: 1px solid;vertical-aliword-wrap: break-word; gn:middle; font-family:'Arial'; font-size:14pt; ">
-                &amp;nbsp;Empresa: <span t-if="o.partner_id"><t t-esc="o.partner_id.name"/></span>
+                &amp;nbsp;Empresa: <span t-if="o.partner_id"><t t-out="o.partner_id.name"/></span>
               </td>
               <td style="border-bottom: 1px solid; border-top: 1px solid;border-right: 1px solid; vertical-align:word-wrap: break-word; middle; font-family:'Arial'; font-size:14pt;">
-                &amp;nbsp;Telefono: <span t-if="o.repor_tel"><t t-esc="o.repor_tel"/></span>
+                &amp;nbsp;Telefono: <span t-if="o.repor_tel"><t t-out="o.repor_tel"/></span>
               </td>
             </tr>
             <tr>
               <td colspan="4" style="border-bottom: 1px solid; border-top: 1px solid;border-right: 1px solid; border-left: 1px solid; vertical-aliword-wrap: break-word; gn:middle; font-family:'Arial'; font-size:14pt; ">
-                &amp;nbsp;Persona que reporto: <span t-if="o.reporto"><t t-esc="o.reporto"/></span>
+                &amp;nbsp;Persona que reporto: <span t-if="o.reporto"><t t-out="o.reporto"/></span>
               </td>
             </tr>
             <tr>
               <td colspan="4" style="border-bottom: 1px solid; border-top: 1px solid;border-right: 1px solid; border-left: 1px solid; vertical-aliword-wrap: break-word; gn:middle; font-family:'Arial'; font-size:14pt; ">
-                &amp;nbsp;Dirección: <span t-if="o.repor_direction"><t t-esc="o.repor_direction"/></span>
+                &amp;nbsp;Dirección: <span t-if="o.repor_direction"><t t-out="o.repor_direction"/></span>
               </td>
             </tr>
             <tr>
               <td colspan="4" style="border-bottom: 1px solid; border-top: 1px solid;border-right: 1px solid; border-left: 1px solid; vertical-aliword-wrap: break-word; gn:middle; font-family:'Arial'; font-size:14pt; height:50px;">
-                &amp;nbsp;Proposito de la visita: <span t-if="o.proposito"><t t-esc="o.proposito"/></span>
+                &amp;nbsp;Proposito de la visita: <span t-if="o.proposito"><t t-out="o.proposito"/></span>
               </td>
             </tr>
             <tr>
               <td colspan="4" style="border-bottom: 1px solid; border-top: 1px solid;border-right: 1px solid; border-left: 1px solid; vertical-aliword-wrap: break-word; gn:middle; font-family:'Arial'; font-size:14pt; ">
-                &amp;nbsp;Correo electrónico: <span t-if="o.repor_email"><t t-esc="o.repor_email"/></span>
+                &amp;nbsp;Correo electrónico: <span t-if="o.repor_email"><t t-out="o.repor_email"/></span>
               </td>
             </tr>
           </table>
@@ -137,7 +137,7 @@
           <table style="table-layout: fixed; width:100%">
             <tr>
               <td colspan="3" style="border-bottom: 1px solid; border-left: 1px solid;border-top: 1px solid; border-right: 1px solid; vertical-aliword-wrap: break-word; gn:middle; font-family:'Arial'; font-size:14pt; height:70px;">
-                &amp;nbsp;<b>Visita realizada por:</b> <span t-if="o.user_id"><t t-esc="o.user_id.name"/></span>
+                &amp;nbsp;<b>Visita realizada por:</b> <span t-if="o.user_id"><t t-out="o.user_id.name"/></span>
               </td>
             </tr>
             <tr>
@@ -150,7 +150,7 @@
           <table style="table-layout: fixed; width:100%">
             <tr>
               <td colspan="3" style="border-bottom: 1px solid; border-left: 1px solid;border-top: 1px solid; border-right: 1px solid; vertical-aliword-wrap: break-word; gn:middle; font-family:'Arial'; font-size:14pt; height:200px;">
-                &amp;nbsp; <b>Obsevaciones:</b> <span t-if="o.observacion_visita"><t t-raw="o.observacion_visita"/></span>
+                &amp;nbsp; <b>Obsevaciones:</b> <span t-if="o.observacion_visita"><span t-field="o.observacion_visita"/></span>
               </td>
             </tr>
           </table>
