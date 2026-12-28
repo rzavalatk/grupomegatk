@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'HRMS - Anuncios Oficiales',
-    'version': '18.0.1.0.0',
+    'version': '20.0.1.0.0',
     'category': 'Recursos Humanos',
     'summary': """Gestiona Anuncios Oficiales de RRHH""",
     'description': 'Este módulo ayuda a gestionar anuncios oficiales de recursos humanos '
@@ -13,8 +13,7 @@
     'website': " https://megatk.com",
     'depends': ['hr', 'mail'],
     'data': [
-        'security/hr_announcement_security.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'data/ir_cron_data.xml',
         'data/ir_sequence_data.xml',
         'views/hr_announcement_views.xml',

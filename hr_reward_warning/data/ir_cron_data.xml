@@ -2,6 +2,7 @@
 <odoo>
     <!--  Scheduled cron job for managing HR announcement's expiry dates.-->
     <record id="ir_cron_hr_announcement_expiry_date" model="ir.cron">
+        <field name="active" eval="False"/>
         <field name="name">Fecha de vencimiento del anuncio de RR.HH.</field>
         <field name="interval_number">1</field>
         <field name="interval_type">days</field>

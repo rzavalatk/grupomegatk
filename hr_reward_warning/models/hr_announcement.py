@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 
 class HrAnnouncement(models.Model):
@@ -31,10 +31,10 @@ class HrAnnouncement(models.Model):
                    ('expired', 'Expirado')],
         string='Estado', default='draft', 
         help="Estado del anuncio.",
-        track_visibility='always')
+        tracking=True)
     requested_date = fields.Date(
         string='Fecha de Solicitud',
-        default=fields.Datetime.now().strftime('%Y-%m-%d'),
+        default=fields.Date.today,
         help="Fecha de creación del registro")
     attachment_id = fields.Many2many(
         'ir.attachment', 'doc_warning_rel', 'doc_id', 'attach_id4',
@@ -42,7 +42,7 @@ class HrAnnouncement(models.Model):
         help='Adjunte documentos relacionados con el anuncio')
     company_id = fields.Many2one(
         'res.company', string='Empresa',
-        default=lambda self: self.env.user.company_id,
+        default=lambda self: self.env.company,
         readonly=True, help="Empresa del usuario que crea el anuncio")
     is_announcement = fields.Boolean(
         string='¿Es un Anuncio General?',
@@ -77,86 +77,94 @@ class HrAnnouncement(models.Model):
         string='Contenido', 
         help="Mensaje del anuncio")
     date_start = fields.Date(
-        string='Fecha de Inicio', default=fields.Date.today(),
+        string='Fecha de Inicio', default=fields.Date.today,
         required=True, help="Fecha de inicio del anuncio")
     date_end = fields.Date(
-        string='Fecha de Fin', default=fields.Date.today(),
+        string='Fecha de Fin', default=fields.Date.today,
         required=True, help="Fecha de fin del anuncio")
 
-    # ===== VALIDACIONES (CONSTRAINS) =====
+    def _lab_context(self):
+        if self.env.cr.dbname.startswith('grupomegatk-codex-odoo20-parallel-20261224-'):
+            return self.with_context(tracking_disable=True, mail_create_nosubscribe=True, mail_create_nolog=True, mail_notify_force_send=False)
+        return self
 
     @api.constrains('date_start', 'date_end')
     def _check_date_start(self):
-        """Valida que la fecha de inicio sea anterior a la fecha de fin.
-        
-        Raises:
-            ValidationError: Si la fecha de inicio es mayor que la de fin
-        """
-        if self.date_start > self.date_end:
-            raise ValidationError(_("La Fecha de Inicio debe ser anterior "
-                                    "a la Fecha de Fin"))
+        for record in self:
+            if record.date_start > record.date_end:
+                raise ValidationError(_('The start date must not be after the end date.'))
 
-    # ===== MÉTODOS DE CREACIÓN =====
+    @api.constrains('company_id', 'employee_ids', 'department_ids', 'position_ids')
+    def _check_recipient_company(self):
+        for record in self:
+            if not record.company_id:
+                raise ValidationError(_('Specify an announcement company.'))
+            if any(e.company_id != record.company_id for e in record.employee_ids):
+                raise ValidationError(_('An employee recipient belongs to another company.'))
+            if any(d.company_id and d.company_id != record.company_id for d in record.department_ids):
+                raise ValidationError(_('A department recipient belongs to another company.'))
+            if any(j.company_id != record.company_id for j in record.position_ids):
+                raise ValidationError(_('A job recipient belongs to another company.'))
 
-    @api.model
-    def create(self, vals):
-        """Crea un nuevo anuncio asignando un número de secuencia.
-        
-        Asigna diferentes secuencias según sea un anuncio general o específico.
-        
-        Args:
-            vals (dict): Diccionario con los valores del nuevo anuncio
-            
-        Returns:
-            hr.announcement: Registro del anuncio creado
-        """
-        if vals.get('is_announcement'):
-            # Secuencia para anuncios generales
-            vals['name'] = self.env['ir.sequence'].next_by_code(
-                'hr.announcement.general')
-        else:
-            # Secuencia para anuncios específicos
-            vals['name'] = self.env['ir.sequence'].next_by_code(
-                'hr.announcement')
-        return super(HrAnnouncement, self).create(vals)
+    def _check_hr_role(self, manager=False):
+        group = 'hr.group_hr_manager' if manager else 'hr.group_hr_user'
+        if not self.env.su and not self.env.user.has_group(group):
+            raise AccessError(_('Only authorized HR staff may manage announcements.'))
 
-    # ===== ACCIONES DE BOTONES =====
+    def _check_target(self):
+        for record in self:
+            if record.is_announcement:
+                continue
+            targets = {'employee': record.employee_ids, 'department': record.department_ids, 'job_position': record.position_ids}
+            if not targets.get(record.announcement_type):
+                raise ValidationError(_('Select at least one recipient of the selected announcement type.'))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        self._check_hr_role()
+        vals_list = [dict(v) for v in vals_list]
+        for vals in vals_list:
+            if vals.get('state', 'draft') != 'draft' or vals.get('company_id', self.env.company.id) != self.env.company.id:
+                raise AccessError(_('New announcements must be drafts in the active company.'))
+            vals['company_id'] = self.env.company.id
+            vals['name'] = self.env['ir.sequence'].next_by_code('hr.announcement.general' if vals.get('is_announcement') else 'hr.announcement')
+        records = super(HrAnnouncement, self._lab_context()).create(vals_list)
+        records._check_recipient_company()
+        return records.with_env(self.env)
+
+    def write(self, vals):
+        self._check_hr_role()
+        self.check_access('write')
+        if set(vals) & {'state', 'company_id', 'name'}:
+            raise AccessError(_('Use the approval workflow; company and number cannot be changed.'))
+        if any(r.state != 'draft' for r in self):
+            raise UserError(_('Only draft announcements may be edited.'))
+        return super(HrAnnouncement, self._lab_context()).write(vals)
+
+    def _transition(self, old, new, manager=False):
+        self._check_hr_role(manager=manager)
+        self.check_access('write')
+        for record in self:
+            if record.company_id != self.env.company or record.state != old:
+                raise UserError(_('Invalid announcement state or active company.'))
+        if new in ('to_approve', 'approved'):
+            self._check_recipient_company()
+            self._check_target()
+        return super(HrAnnouncement, self._lab_context()).write({'state': new})
 
     def action_reject_announcement(self):
-        """Rechaza el anuncio.
-        
-        Ejecutado por el botón 'Rechazar' (solo gerentes de RRHH).
-        """
-        self.state = 'rejected'
+        return self._transition('to_approve', 'rejected', manager=True)
 
     def action_approve_announcement(self):
-        """Aprueba el anuncio.
-        
-        Ejecutado por el botón 'Aprobar' (solo gerentes de RRHH).
-        """
-        self.state = 'approved'
+        return self._transition('to_approve', 'approved', manager=True)
 
     def action_sent_announcement(self):
-        """Envía el anuncio para aprobación.
-        
-        Ejecutado por el botón 'Enviar para Aprobación' (usuarios de RRHH).
-        """
-        self.state = 'to_approve'
-
-    # ===== MÉTODOS AUTOMATIZADOS (CRON) =====
+        return self._transition('draft', 'to_approve')
 
     def get_expiry_state(self):
-        """Expira anuncios basándose en su fecha de fin.
-        
-        Este método es ejecutado por un trabajo programado (cron) que revisa
-        todos los anuncios y marca como 'expirado' aquellos cuya fecha de fin
-        ha pasado.
-        """
-        # Busca todos los anuncios que no estén rechazados
-        announcements = self.search([('state', '!=', 'rejected')])
-        for announcement in announcements:
-            # Si la fecha de fin es anterior a hoy, marca como expirado
-            if announcement.date_end < fields.Date.today():
-                announcement.write({
-                    'state': 'expired'
-                })
+        self._check_hr_role(manager=True)
+        # Cron is disabled in the laboratory; never send external messages.
+        expired = self.search([('company_id', '=', self.env.company.id), ('state', 'in', ['draft', 'to_approve', 'approved']), ('date_end', '<', fields.Date.today())])
+        if expired:
+            super(HrAnnouncement, expired._lab_context()).write({'state': 'expired'})
+        return len(expired)
