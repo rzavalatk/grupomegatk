@@ -179,6 +179,11 @@ class TestMasterDataCompanyIsolation(TransactionCase):
             foreign_customer = self.customers[other.id]
             foreign_product = self.products[other.id].product_variant_id
             orders = self.env['sale.order'].with_user(user).with_context(allowed_company_ids=company.ids)
+            self.assertFalse(orders.env.su)
+            self.assertTrue(orders.env.user._is_internal())
+            self.assertTrue(orders.env.company.sudo().megatk_strict_masterdata)
+            self.assertEqual(foreign_customer.company_id, other)
+            self.assertFalse(orders.env['res.partner'].search([('id', '=', foreign_customer.id)]))
             order = orders.create({'company_id': company.id, 'partner_id': customer.id,
                 'user_id': user.id, 'order_line': [Command.create({'product_id': product.id,
                     'product_uom_qty': 1, 'price_unit': 100})]})
@@ -206,6 +211,11 @@ class TestMasterDataCompanyIsolation(TransactionCase):
             foreign_vendor = self.vendors[other.id]
             foreign_product = self.products[other.id].product_variant_id
             orders = self.env['purchase.order'].with_user(user).with_context(allowed_company_ids=company.ids)
+            self.assertFalse(orders.env.su)
+            self.assertTrue(orders.env.user._is_internal())
+            self.assertTrue(orders.env.company.sudo().megatk_strict_masterdata)
+            self.assertEqual(foreign_vendor.company_id, other)
+            self.assertFalse(orders.env['res.partner'].search([('id', '=', foreign_vendor.id)]))
             order = orders.create({'company_id': company.id, 'partner_id': vendor.id,
                 'currency_id': company.currency_id.id,
                 'order_line': [Command.create({'product_id': product.id,
