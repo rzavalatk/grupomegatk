@@ -1,4 +1,5 @@
-from odoo import Command
+from datetime import timedelta
+from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
 from odoo.tests.common import new_test_user
@@ -18,14 +19,28 @@ class TestHRDashboard20(TransactionCase):
             groups='base.group_user',company_id=a.id,company_ids=[Command.set(a.ids)])
         Emp=self.env['hr.employee'].with_user(manager).with_context(allowed_company_ids=[a.id,b.id])
         baseline=Emp.megatk_hr_dashboard_summary()
-        self.env['hr.employee'].with_company(a).create({'name':'Synthetic A','company_id':a.id})
-        self.env['hr.employee'].with_company(b).create({'name':'Synthetic B','company_id':b.id})
+        day=fields.Date.today()+timedelta(days=14)
+        while day.weekday()>=5:
+            day+=timedelta(days=1)
+        start=day-timedelta(days=365)
+        a_emp=self.env['hr.employee'].with_company(a).create({'name':'Synthetic A','company_id':a.id,'contract_date_start':start,'date_version':start})
+        b_emp=self.env['hr.employee'].with_company(b).create({'name':'Synthetic B','company_id':b.id,'contract_date_start':start,'date_version':start})
+        typ=self.env['hr.work.entry.type'].create({'name':'Synthetic HR dashboard leave','code':'QA_HR_DASH','count_as':'absence',
+            'requires_allocation':False,'leave_validation_type':'hr','time_off_selectable':True})
+        for employee in (a_emp,b_emp):
+            leave=self.env['hr.leave'].with_company(employee.company_id).with_context(tracking_disable=True,mail_create_nosubscribe=True).create({
+                'employee_id':employee.id,'work_entry_type_id':typ.id,'request_date_from':day,'request_date_to':day,'name':'Synthetic dashboard leave'})
+            self.assertEqual(leave.state,'confirm')
         result=Emp.megatk_hr_dashboard_summary()
         self.assertEqual(result['employee_count'],baseline['employee_count']+1)
         self.assertEqual(result['company'],a.display_name)
+        self.assertEqual(result['pending_leave_count'],baseline['pending_leave_count']+1)
+        self.assertEqual(result['approved_leave_today_count'],baseline['approved_leave_today_count'])
         other=Emp.with_context(allowed_company_ids=[b.id,a.id]).megatk_hr_dashboard_summary()
         self.assertEqual(other['company'],b.display_name)
         self.assertEqual(other['employee_count'],1)
+        self.assertEqual(other['pending_leave_count'],1)
+        self.assertEqual(other['approved_leave_today_count'],0)
         with self.assertRaises(AccessError):
             Emp.with_user(worker).with_context(allowed_company_ids=a.ids).megatk_hr_dashboard_summary()
         with self.assertRaises(UserError):

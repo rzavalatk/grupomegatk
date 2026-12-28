@@ -18,6 +18,7 @@
         'views/hrms_dashboard_menus.xml',
     ],
     'assets': {
+        'web.assets_unit_tests': ['hrms_dashboard/static/tests/summary.test.js'],
         'web.assets_backend': [
             'hrms_dashboard/static/src/js/dashboard.js',
             'hrms_dashboard/static/src/xml/dashboard.xml',
