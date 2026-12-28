@@ -11,7 +11,7 @@
     'author': "lumitec GmbH",
     'website': "https://www.lumitec.solutions",
     'category': 'Website',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     'license': 'OPL-1',
     'images': ['static/description/thumbnail.png'],
     'depends': [
@@ -24,11 +24,6 @@
         'data/cron.xml',
         'views/website_visitor_views.xml'
     ],
-    "assets": {
-        "web.assets_frontend": [
-            "/lt_bot_filter/static/src/js/scroll_event.js",
-        ],
-    },
     'installable': True,
     'application': False,
     'auto_install': False,

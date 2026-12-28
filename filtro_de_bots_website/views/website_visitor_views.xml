@@ -6,8 +6,8 @@
         <field name="model">website.visitor</field>
         <field name="inherit_id" ref="website.website_visitor_view_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='product_ids']" position="after">
-                <field name="duration" invisible="1"/>
+            <xpath expr="//field[@name='last_connection_datetime']" position="after">
+                <field name="duration" readonly="1"/>
             </xpath>
         </field>
     </record>
@@ -20,7 +20,7 @@
             <xpath expr="//filter[@name='filter_last_7_days']"
                    position="after">
                 <separator/>
-                <filter string="No Bots" name="filter_no_bots"
+                <filter string="Actividad superior al umbral" name="filter_no_bots"
                         domain="[('set_duration', '=', True)]"/>
             </xpath>
         </field>

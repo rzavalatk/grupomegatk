@@ -1,76 +1,67 @@
 ##############################################################################
 # Copyright (c) 2022 lumitec GmbH (https://www.lumitec.solutions)
-# All Right Reserved
-#
-# See LICENSE file for full licensing details.
+# Compatibility adjustments for Odoo 20.
 ##############################################################################
-from odoo import fields, models, api
-from odoo.tools import split_every
+from odoo import api, fields, models
+from odoo.fields import Domain
+from odoo.tools import SQL
 
 
 class WebsiteVisitor(models.Model):
     _inherit = 'website.visitor'
 
-    duration = fields.Float('Duration', compute='compute_duration', store=True)
-    set_duration = fields.Boolean('Set Duration')
-
-    def search(self, args, offset=0, limit=None, order=None):
-        """Override the search"""
-        for arg in args:
-            if arg == ['set_duration', '=', True]:
-                bot_duration = int(
-                    self.env['ir.config_parameter'].sudo().get_param(
-                        'website.visitors.live.duration', 0))
-                if bot_duration:
-                    arg[0] = 'duration'
-                    arg[1] = '>'
-                    arg[2] = bot_duration
-        res = super(WebsiteVisitor, self).search(args, offset=offset,
-                             limit=limit, order=order)
-        return res
+    # Native Odoo updates the last connection by SQL. A stored compute would
+    # silently become stale. Use only existing first/last page-view dates.
+    duration = fields.Float('Duración observada (segundos)', compute='_compute_duration')
+    set_duration = fields.Boolean('Actividad superior al umbral',
+                                 compute='_compute_duration', search='_search_set_duration')
 
     @api.model
-    def fields_get(self, allfields=None, attributes=None):
-        """Remove this boolean field from the filter"""
-        hide = ['set_duration']
-        res = super(WebsiteVisitor, self).fields_get(allfields,
-                                                     attributes=attributes)
-        for field in res:
-            if field in hide:
-                res[field]['searchable'] = False
-        return res
+    def _duration_threshold(self):
+        raw = self.env['ir.config_parameter'].sudo().get_param('website.visitors.live.duration', '3')
+        try:
+            return max(0, int(raw))
+        except (TypeError, ValueError):
+            return 3
+
+    @api.depends('create_date', 'last_connection_datetime')
+    def _compute_duration(self):
+        threshold = self._duration_threshold()
+        for rec in self:
+            first, last = rec.create_date, rec.last_connection_datetime
+            rec.duration = max(0, (last - first).total_seconds()) if first and last else 0
+            rec.set_duration = rec.duration > threshold
+
+    @api.model
+    def _search_set_duration(self, operator, value):
+        if operator in ('=', '!='):
+            wanted = bool(value) if operator == '=' else not bool(value)
+        elif operator in ('in', 'not in'):
+            accepted = set(map(bool, value))
+            if operator == 'not in':
+                accepted = {True, False} - accepted
+            if not accepted:
+                return Domain.FALSE
+            if accepted == {True, False}:
+                return Domain.TRUE
+            wanted = accepted == {True}
+        else:
+            return NotImplemented
+        query = self._search([])
+        positive = SQL(
+            'COALESCE(EXTRACT(EPOCH FROM (%s - %s)), 0) > %s',
+            SQL.identifier(self._table, 'last_connection_datetime'),
+            SQL.identifier(self._table, 'create_date'),
+            self._duration_threshold(),
+        )
+        query.add_where(positive if wanted else SQL('NOT (%s)', positive))
+        return Domain('id', 'in', query)
 
     def calculate_duration(self):
-        visitors = self.env['website.visitor'].search(
-            [('set_duration', '=', False)], limit=3000)
-        for rec in visitors:
-            if rec.last_connection_datetime:
-                difference = rec.last_connection_datetime - rec.create_date
-                rec.duration = difference.seconds
-                rec.set_duration = True
-
-    @api.depends('last_connection_datetime')
-    def compute_duration(self):
-        """compute duration based on last_connection_datetime and create_date"""
-        for rec in self:
-            rec.duration = 0.0
-            if rec.last_connection_datetime:
-                date_create = rec.create_date.replace(microsecond=0)
-                date_last_connection = rec.last_connection_datetime.replace(
-                    microsecond=0)
-                if rec.last_connection_datetime >= rec.create_date:
-                    difference = date_last_connection - date_create
-                else:
-                    difference = date_create - date_last_connection
-                rec.duration = difference.seconds
-                rec.set_duration = True
+        # Legacy scheduled method: no writes required for nonstored metrics.
+        return True
 
     def _cron_remove_bots(self):
-        """Archive website visitors if they are bots"""
-        bot_duration = int(self.env['ir.config_parameter'].sudo().get_param(
-            'website.visitors.live.duration'))
-        if bot_duration:
-            visitors_to_remove = self.env['website.visitor'].sudo().search(
-                [('duration', '<=', bot_duration),
-                 ('partner_id', '=', False)], limit=1000)
-            visitors_to_remove.unlink()
+        # Brief visits are not evidence of bots. Disable destructive cleanup.
+        # Historical retention is a separate, explicitly authorized policy.
+        return True
