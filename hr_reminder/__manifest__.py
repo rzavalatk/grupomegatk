@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Open HRMS - Recordatorios Todo',
-    'version': '18.0.1.0.0',
+    'version': '20.0.1.0.0',
     'category': 'Human Resources',
     'summary': 'Recordatorios de RRHH para OHRMS',
     'description': """Este módulo es una herramienta poderosa y fácil de usar que puede 
@@ -14,8 +14,7 @@
     'live_test_url': "https://youtu.be/tOG92cMa4Rg",
     'depends': ['hr'],
     'data': [
-        'security/hr_reminder_security.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'views/hr_reminder_views.xml',
     ],
     'assets': {

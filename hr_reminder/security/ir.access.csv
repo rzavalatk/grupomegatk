@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id/id,operation,domain
+access_hr_reminder_hr_user,hr.reminder.officer,model_hr_reminder,hr.group_hr_user,crud,"[('company_id', '=', company_id)]"
+access_hr_reminder_administrator,hr.reminder.administrator,model_hr_reminder,hr.group_hr_manager,crud,"[('company_id', '=', company_id)]"

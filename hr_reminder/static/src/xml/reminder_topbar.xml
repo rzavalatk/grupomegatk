@@ -19,7 +19,7 @@
                                 class='reminders_list form-control'>
                             <t t-foreach='state.all_remainders' t-as='val'
                                t-key="val.id">
-                                <option class="dropdown-options">
+                                <option class="dropdown-options" t-att-value="val.id">
                                     <t t-esc="val.name"/>
                                 </option>
                             </t>

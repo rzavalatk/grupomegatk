@@ -22,7 +22,7 @@ class ReminderMenu extends Component {
         this.action = useService("action");  // Servicio para ejecutar acciones
         this.select = useRef('reminder_menu');  // Referencia al elemento select
         this.reminder = [];  // Array para almacenar datos del recordatorio activo
-        this.rpc = this.env.services.rpc  // Servicio RPC para llamadas al backend
+        // Use the supported rpc helper.  // Servicio RPC para llamadas al backend
         
         // Estado reactivo del componente
         this.state = useState({
@@ -58,11 +58,12 @@ class ReminderMenu extends Component {
         
         var self = this;
         // Obtiene el valor seleccionado del dropdown
-        console.log((this.select.el.querySelector("#reminder_select")).value)
+
         var value = (this.select.el.querySelector("#reminder_select")).value;
         
         // Obtiene los detalles del recordatorio seleccionado
-        await rpc('/hr_reminder/reminder_active', {'reminder_name':value}).then(function(current){
+        await rpc('/hr_reminder/reminder_active', {'reminder_id':value}).then(function(current){
+            if (!current || !current.length) { return; }
             self.reminder = current  // Guarda los datos del recordatorio
             
             for (var i=0; i<1; i++){  // Loop para procesar el recordatorio
@@ -79,24 +80,24 @@ class ReminderMenu extends Component {
                 // Caso 1: Recordatorio de "Hoy" - muestra registros del día actual
                 if (self.reminder[i+2] === 'today') {
                     const domain = [
-                                [self.reminder[i+1], '>=', `${self.reminder[i+7]} 00:00:00`],
-                                [self.reminder[i+1], '<=', `${self.reminder[i+7]} 23:59:59`]
+                                [self.reminder[i+1], '>=', `${self.reminder[i+7]}${self.reminder[i+8] === "date" ? "" : " 00:00:00"}`],
+                                [self.reminder[i+1], '<=', `${self.reminder[i+7]}${self.reminder[i+8] === "date" ? "" : " 23:59:59"}`]
                             ];
                     return self.action.doAction({ ...Action, domain });
                 }
                 // Caso 2: Recordatorio por "Fecha Establecida" - muestra registros en el rango
                 else if (self.reminder[i+2] == 'set_date'){
                     const domain = [
-                            [self.reminder[i+1], '>=', `${self.reminder[i+10]} 00:00:00`],
-                            [self.reminder[i+1], '<=', `${self.reminder[i+3]} 23:59:59`]
+                            [self.reminder[i+1], '>=', `${self.reminder[i+10]}${self.reminder[i+8] === "date" ? "" : " 00:00:00"}`],
+                            [self.reminder[i+1], '<=', `${self.reminder[i+3]}${self.reminder[i+8] === "date" ? "" : " 23:59:59"}`]
                         ];
                     return self.action.doAction({ ...Action, domain });
                 }
                 // Caso 3: Recordatorio por "Período" - muestra registros entre date_from y date_to
                 else if (self.reminder[i+2] == 'set_period'){
                     const domain = [
-                            [self.reminder[i+1], '>=', `${self.reminder[i+4]} 00:00:00`],
-                            [self.reminder[i+1], '<=', `${self.reminder[i+5]} 23:59:59`]
+                            [self.reminder[i+1], '>=', `${self.reminder[i+4]}${self.reminder[i+8] === "date" ? "" : " 00:00:00"}`],
+                            [self.reminder[i+1], '<=', `${self.reminder[i+5]}${self.reminder[i+8] === "date" ? "" : " 23:59:59"}`]
                         ];
                     return self.action.doAction({ ...Action, domain });
                 }
