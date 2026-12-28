@@ -6,7 +6,7 @@
     "author": "MegaTK",
     "category": "Services/Helpdesk",
     "license": "LGPL-3",
-    "version": "18.0",
+    "version": "20.0.1.0.0",
     "depends": ["helpdesk", "formatos_papel_mega", "fields_megatk"],
     "data": [
         "views/helpdesk_team_views.xml",
