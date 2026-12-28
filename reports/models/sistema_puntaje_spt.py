@@ -6,7 +6,7 @@ from datetime import datetime
 import logging
 import base64
 import io
-from odoo.tools.misc import xlsxwriter
+import xlsxwriter
 
 _logger = logging.getLogger(__name__)
 

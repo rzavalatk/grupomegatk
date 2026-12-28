@@ -7,7 +7,7 @@ import time
 from collections import defaultdict
 import base64
 import io
-from odoo.tools.misc import xlsxwriter
+import xlsxwriter
 
 import logging
 
