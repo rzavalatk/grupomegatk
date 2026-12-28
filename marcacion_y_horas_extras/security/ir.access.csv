@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,operation,domain
+markings_current_company,Markings current company,model_hr_employee_markings,,crud,"[('employee.company_id','=',company_id)]"
+hr_employee_markings_access_user,HR officer markings,model_hr_employee_markings,hr.group_hr_user,r,
+hr_employee_markings_access_manager,HR manager markings,model_hr_employee_markings,hr.group_hr_manager,crud,
+hr_employee_markings_access,Admin markings,model_hr_employee_markings,base.group_system,crud,
+markings_review_owner,Own review,model_camaro_cuatrero,,crud,"[('create_uid','=',user.id),('company_id','=',company_id)]"
+markings_review_officer,HR officer review,model_camaro_cuatrero,hr.group_hr_user,cru,
+markings_review_admin,Admin review,model_camaro_cuatrero,base.group_system,cru,

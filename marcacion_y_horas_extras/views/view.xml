@@ -6,8 +6,8 @@
             <field name="model">hr.employee.markings</field>
             <field name="arch" type="xml">
                 <list>
-                    <field name="employee"/>
-                    <field name="date"/>
+                    <field name="employee" required="1"/>
+                    <field name="date" required="1"/>
                     <field name="hour"/>
                 </list>
             </field>
@@ -21,11 +21,11 @@
                     <sheet>
                         <group>
                             <group>
-                                <field name="employee"/>
-                                <field name="date"/>
+                                <field name="employee" required="1"/>
+                                <field name="date" required="1"/>
                             </group>
                             <group>
-                                <field name="hour" />
+                                <field name="hour" required="1"/>
                             </group>
                         </group>
                     </sheet>
@@ -52,7 +52,7 @@
         </record>
 
         <menuitem name="Marcaciones" id="hr_employee_markings_menu" 
-        sequence = "2" parent="hr.menu_hr_employee_payroll" groups="permisos.permiso_admin"
+        sequence = "2" parent="hr.menu_hr_root" groups="hr.group_hr_user,base.group_system"
         action = "marcacion_y_horas_extras.hr_employee_markings_action_view" />
 
         <!--<menuitem name="Empleados" id="hr_employee_menu_custom" 
