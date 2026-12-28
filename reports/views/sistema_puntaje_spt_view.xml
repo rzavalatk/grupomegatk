@@ -21,13 +21,14 @@
                     </div>
                     <group >
                         <group>
-                            <field name="company_id" />
-                            <field name="fecha_inicio"/>
-                            <field name="fecha_final"/>
+                            <field name="company_id" readonly="1"/>
+                            <field name="fecha_inicio" readonly="state != 'borrador'"/>
+                            <field name="fecha_final" readonly="state != 'borrador'"/>
+                            <field name="stage_id" readonly="state != 'borrador'"/>
                         </group>
                         <group >
                             
-                            <field name="users_ids"/> 
+                            <field name="users_ids" readonly="state != 'borrador'"/>
                         </group>
                     </group>
                     

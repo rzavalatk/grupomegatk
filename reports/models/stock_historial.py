@@ -1,6 +1,7 @@
 from itertools import groupby
 
-from odoo import models, fields, api
+from odoo import models, fields, api, Command, _
+from odoo.exceptions import AccessError, ValidationError
 from datetime import datetime, date
 import time
 from collections import defaultdict
@@ -17,22 +18,6 @@ class StockReportHistory(models.Model):
     _name = 'stock.report.history'
     _description = 'Stock Report History'
 
-    def _get_product_type(self, product):
-        product_type = getattr(product, 'detailed_type', False) or getattr(product, 'type', False)
-        if not product_type and product.product_tmpl_id:
-            product_type = (
-                getattr(product.product_tmpl_id, 'detailed_type', False)
-                or getattr(product.product_tmpl_id, 'type', False)
-            )
-        return product_type
-
-    def _get_move_line_qty(self, move_line):
-        for field_name in ('qty_done', 'quantity', 'quantity_done', 'product_uom_qty'):
-            if field_name in move_line._fields:
-                qty = move_line[field_name]
-                return qty or 0.0
-        return 0.0
-    
     @api.onchange('date_from','date_to','company_id')
     def _onchange_date_from(self):
         self.name = "No vendido del " +str(self.date_from) + " al " + str(self.date_to)
@@ -40,7 +25,7 @@ class StockReportHistory(models.Model):
     name = fields.Char(string="Nombre de reporte", required=True)
     date_from = fields.Datetime(string="Fecha inicio", required=True)
     date_to = fields.Datetime(string="Fecha final", required=True)
-    company_id = fields.Many2one('res.company', string='Compañia', default=lambda self: self.env.company.id, required=True, readonly=True, states={'borrador': [('readonly', False)]},)
+    company_id = fields.Many2one('res.company', string='Compañia', default=lambda self: self.env.company.id, required=True, readonly=True)
 
     state = fields.Selection([
         ('borrador', 'Borrador'),
@@ -58,236 +43,128 @@ class StockReportHistory(models.Model):
     report_differences = fields.One2many(
         'stock.report.difference', 'report_id', string="Report Differences", readonly=True)
     
-    product_list = []
-    product_list_1 = []
+    location_ids = fields.Many2many('stock.location', string='Ubicaciones del reporte',
+                                    domain="[('company_id', '=', company_id), ('usage', '=', 'internal')]")
 
-    def generate_reports(self):
-        # Genera los reportes de inventario para ambas fechas y calcula diferencias
-        try:
-            products_from = self._generate_report_lines(self.date_from, 'report_lines_from')
-        except Exception:
-            _logger.exception('Error al generar report_lines_from')
-            # Marcar como rechazado para evitar continuar en una transacción posiblemente abortada
-            try:
-                self.write({'state': 'rechazado'})
-            except Exception:
-                _logger.exception('No se pudo marcar el reporte como rechazado tras fallo en report_lines_from')
-            return
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('company_id', self.env.company.id) != self.env.company.id:
+                raise AccessError(_('El reporte debe pertenecer a la empresa actual.'))
+        return super().create(vals_list)
 
-        try:
-            products_to = self._generate_report_lines(self.date_to, 'report_lines_to')
-        except Exception:
-            _logger.exception('Error al generar report_lines_to')
-            try:
-                self.write({'state': 'rechazado'})
-            except Exception:
-                _logger.exception('No se pudo marcar el reporte como rechazado tras fallo en report_lines_to')
-            return
+    def write(self, vals):
+        if 'company_id' in vals and any(r.company_id.id != vals['company_id'] for r in self):
+            raise AccessError(_('No se puede reasignar la empresa del reporte.'))
+        return super().write(vals)
 
-        _logger.warning(f"Productos/ubicaciones en reporte desde {self.date_from}: {len(products_from)}")
-        _logger.warning(f"Productos/ubicaciones en reporte hasta {self.date_to}: {len(products_to)}")
+    def _scope_locations(self):
+        self.ensure_one()
+        self.check_access('read')
+        if self.company_id != self.env.company:
+            raise AccessError(_('Seleccione la empresa del reporte.'))
+        locations = self.location_ids
+        if not locations:
+            # Preserve known legacy mapping only if every original record still
+            # resolves to the expected company's internal location.
+            legacy = {8: [155, 161], 9: [181, 169, 175]}.get(self.company_id.id, [])
+            locations = self.env['stock.location'].search([('id','in',legacy),
+                ('company_id','=',self.company_id.id), ('usage','=','internal')])
+            if len(locations) != len(legacy):
+                locations = self.env['stock.location']
+        if not locations or any(l.company_id != self.company_id or l.usage != 'internal' for l in locations):
+            raise ValidationError(_('Seleccione las ubicaciones internas de la empresa antes de generar.'))
+        locations.check_access('read')
+        return locations
 
-        try:
-            self._calculate_differences(products_from, products_to)
-        except Exception:
-            _logger.exception('Error al calcular diferencias de inventario')
-            try:
-                self.write({'state': 'rechazado'})
-            except Exception:
-                _logger.exception('No se pudo marcar el reporte como rechazado tras fallo en calcular diferencias')
-            return
+    def _snapshot(self, cutoff, locations):
+        self.ensure_one()
+        products = self.env['product.product'].with_company(self.company_id).search([
+            ('company_id','=',self.company_id.id), ('active','=',True),
+            ('is_storable','=',True), ('list_price','>',0)])
+        product_ids = products.ids
+        quantities = defaultdict(float)
+        quants = self.env['stock.quant'].search([
+            ('company_id','=',self.company_id.id),
+            ('location_id','in',locations.ids), ('product_id','in',product_ids)])
+        for quant in quants:
+            quantities[(quant.product_id.id,quant.location_id.id)] += quant.quantity
+        # Reconstruct historical quantities from current stock minus subsequent
+        # completed moves, all in the product's inventory unit.
+        moves = self.env['stock.move.line'].search([
+            ('company_id','=',self.company_id.id), ('state','=','done'),
+            ('date','>',cutoff), ('product_id','in',product_ids),
+            '|', ('location_id','in',locations.ids), ('location_dest_id','in',locations.ids)])
+        location_set = set(locations.ids)
+        for ml in moves:
+            if ml.location_id.id in location_set:
+                quantities[(ml.product_id.id,ml.location_id.id)] += ml.quantity_product_uom
+            if ml.location_dest_id.id in location_set:
+                quantities[(ml.product_id.id,ml.location_dest_id.id)] -= ml.quantity_product_uom
+        return quantities
 
-        self.write({'state': 'aprobado'})
-
-    def _generate_report_lines(self, date_report, field_name):
-        productos = self.env['product.product'].search([('company_id', '=', self.company_id.id), ('active', '=', True)])
-        _logger.warning(f"Generando reporte para la fecha: {date_report} con {len(productos)} productos activos en la compañía {self.company_id.name}")
-        inventario = []
-        product_location_set = set()
-        company_locations = {
-            8: [155, 161],
-            9: [181, 169, 175],
-        }
-        valid_locations = company_locations.get(self.company_id.id, [])
-        _logger.warning(f"Ubicaciones válidas para la compañía {self.company_id.name} (ID: {self.company_id.id}): {valid_locations}")
-
-        # Determina si es inventario actual o histórico
-        if date.today() == date_report.date():
-            for producto in productos:
-                if self._get_product_type(producto) not in ['service'] and producto.list_price > 0:
-                    for quant in producto.stock_quant_ids:
-                        if quant.location_id.id in valid_locations:
-                            inventario.append({
-                                "producto": producto.id,
-                                "Ubicacion": quant.location_id.id,
-                                "cantidad": quant.quantity
-                            })
-                            product_location_set.add((producto.id, quant.location_id.id))
-        else:
-            product_location_quantities = defaultdict(lambda: defaultdict(float))
-            move_lines = self.env['stock.move.line'].search([
-                ('date', '<=', date_report),
-                ('company_id', '=', self.company_id.id),
-            ])
-            _logger.warning(f"Procesando {len(move_lines)} líneas de movimiento para la fecha: {date_report}")
-            for ml in move_lines:
-                product = ml.product_id
-                if not product.active or self._get_product_type(product) in ['service'] or product.list_price <= 0:
-                    _logger.warning(f"Saltando producto ID {product.id}  - nombre: {product.name} - Activo: {product.active}, Tipo: {self._get_product_type(product)}, Precio: {product.list_price}")
-                    continue
-                qty_done = self._get_move_line_qty(ml)
-                # Origen
-                if ml.location_id.id in valid_locations and ml.location_id.usage == 'internal':
-                    product_location_quantities[product.id][ml.location_id.id] -= qty_done
-                    product_location_set.add((product.id, ml.location_id.id))
-                # Destino
-                if ml.location_dest_id.id in valid_locations and ml.location_dest_id.usage == 'internal':
-                    product_location_quantities[product.id][ml.location_dest_id.id] += qty_done
-                    product_location_set.add((product.id, ml.location_dest_id.id))
-            _logger.warning(f"Productos/ubicaciones con movimientos registrados para la fecha {date_report}: {len(product_location_quantities)}")
-            for product_id, locations in product_location_quantities.items():
-                for location_id, qty in locations.items():
-                    if qty >= 0 and location_id in valid_locations:
-                        inventario.append({
-                            "producto": product_id,
-                            "Ubicacion": location_id,
-                            "cantidad": qty
-                        })
-
-        # Escribir líneas del reporte
-        lines = []
-        messages = []
-        for item in inventario:
-            pid = item["producto"]
-            lid = item["Ubicacion"]
-            # Validate product and location exist before adding the line
+    def _snapshot_lines(self, quantities):
+        lines = [Command.clear()]
+        for (pid,lid),qty in sorted(quantities.items()):
             product = self.env['product.product'].browse(pid)
             location = self.env['stock.location'].browse(lid)
-            if not product or not product.exists():
-                msg = f"Skipped product_id={pid} (no existe) for date {date_report}"
-                _logger.warning(msg)
-                messages.append(msg)
-                continue
-            if not location or not location.exists():
-                msg = f"Skipped location_id={lid} (no existe) for date {date_report}"
-                _logger.warning(msg)
-                messages.append(msg)
-                continue
-            lines.append((0, 0, {
-                'product_id': pid,
-                'product_name_backup': product.name,  # Guardar nombre de producto como respaldo
-                'location_id': lid,
-                'location_name_backup': location.name,  # Guardar nombre de ubicación como respaldo
-                'quantity': item["cantidad"],
-            }))
-        _logger.warning(f"Escribiendo {len(lines)} líneas en el campo {field_name} para la fecha: {date_report}")
-        try:
-            self.write({field_name: lines})
-        except Exception:
-            _logger.exception(f"Fallo al escribir líneas en {field_name} para fecha {date_report}")
-            # Record failure and return empty set to avoid stopping the whole process
-            messages.append(f"Error al escribir {len(lines)} líneas en campo {field_name} para fecha {date_report}")
-            # Append messages to generation_log on the record
-            try:
-                prev = self.generation_log or ''
-                new = prev + '\n'.join([f"[{datetime.now()}] {m}" for m in messages])
-                self.write({'generation_log': new})
-            except Exception:
-                _logger.exception('No se pudo actualizar generation_log tras fallo al escribir líneas')
-            return product_location_set
+            lines.append(Command.create({'product_id':pid, 'location_id':lid,
+                'product_name_backup':product.display_name,
+                'location_name_backup':location.complete_name, 'quantity':qty}))
+        return lines
 
-        # Append any skip messages to generation_log
-        if messages:
-            try:
-                prev = self.generation_log or ''
-                new = prev + '\n'.join([f"[{datetime.now()}] {m}" for m in messages])
-                self.write({'generation_log': new})
-            except Exception:
-                _logger.exception('No se pudo actualizar generation_log con mensajes de validación')
-
-        # Devuelve el set de (producto, ubicación) para usar en diferencias
-        return product_location_set
-
-    def _calculate_differences(self, products_from, products_to):
+    def generate_reports(self):
         self.ensure_one()
-        # Combina todos los productos/ubicaciones de ambas fechas
-        all_product_locations = products_from.union(products_to)
-        # Indexa líneas por producto y ubicación (manejo defensivo de referencias rotas)
-        lines_from = {}
-        for line in self.report_lines_from:
-            try:
-                pid = line.product_id.id if line.product_id and line.product_id.exists() else False
-            except Exception:
-                pid = False
-            try:
-                lid = line.location_id.id if line.location_id and line.location_id.exists() else False
-            except Exception:
-                lid = False
-            if pid and lid:
-                lines_from[(pid, lid)] = line
-
-        lines_to = {}
-        for line in self.report_lines_to:
-            try:
-                pid = line.product_id.id if line.product_id and line.product_id.exists() else False
-            except Exception:
-                pid = False
-            try:
-                lid = line.location_id.id if line.location_id and line.location_id.exists() else False
-            except Exception:
-                lid = False
-            if pid and lid:
-                lines_to[(pid, lid)] = line
-
-        differences = []
-
-        for product_id, location_id in all_product_locations:
-            qty_from = lines_from.get((product_id, location_id), False)
-            qty_to = lines_to.get((product_id, location_id), False)
-            cantidad_inicial = qty_from.quantity if qty_from else 0
-            cantidad_final = qty_to.quantity if qty_to else 0
-            diferencia = cantidad_final - cantidad_inicial
-
-            # Solo muestra productos donde no hubo movimiento o no tienen movieminto entre las fechas
-            if cantidad_inicial == cantidad_final and cantidad_inicial > 0 and cantidad_final > 0:
-                product = self.env['product.product'].browse(product_id)
-                movimiento = self.env['stock.move.line'].search_count([
-                    ('product_id', '=', product_id),
-                    ('date', '>=', self.date_from),
-                    ('date', '<=', self.date_to),
-                    ('company_id', '=', self.company_id.id),
-                    ('location_id', 'in', [loc.id for loc in product.stock_quant_ids.mapped('location_id')]),
-                    ('location_dest_id', 'in', [loc.id for loc in product.stock_quant_ids.mapped('location_id')]),
-                ])
-                
-                if movimiento == 0:
-                    location = self.env['stock.location'].browse(location_id)
-                    differences.append((0, 0, {
-                        'product_id': product_id,
-                        'product_name_backup': product.name,  # Guardar nombre de producto como respaldo
-                        'location_id': location_id,
-                        'location_name_backup': location.name,  # Guardar nombre de ubicación como respaldo
-                        'quantity_from': cantidad_inicial,
-                        'quantity_to': cantidad_final,
-                        'quantity_difference': diferencia,
-                        'barcode': product.barcode or '',
-                        'lst_price': product.lst_price * cantidad_final,
-                        'standard_price': product.standard_price * cantidad_final,
-                        'linea': product.x_ingresotk,
-                        'marca': product.marca_id.name if product.marca_id else '',
-                    }))
-        self.report_differences = differences
-    
-    
+        self.check_access('write')
+        if self.state != 'borrador':
+            raise ValidationError(_('Solo se puede generar un reporte en borrador.'))
+        if not self.date_from or not self.date_to or self.date_from > self.date_to or self.date_to > fields.Datetime.now():
+            raise ValidationError(_('Indique un intervalo válido sin fechas futuras.'))
+        locations = self._scope_locations()
+        initial, final = self._snapshot(self.date_from,locations), self._snapshot(self.date_to,locations)
+        keys = initial.keys() | final.keys()
+        # One completed movement touching the location is enough, even when a
+        # receipt and dispatch offset each other. Initial cut is inclusive.
+        moved = set()
+        for ml in self.env['stock.move.line'].search([
+            ('company_id','=',self.company_id.id), ('state','=','done'),
+            ('date','>',self.date_from), ('date','<=',self.date_to),
+            ('product_id','in',list({pid for pid,_ in keys})),
+            '|', ('location_id','in',locations.ids), ('location_dest_id','in',locations.ids)]):
+            if ml.quantity_product_uom:
+                moved.update([(ml.product_id.id,ml.location_id.id),
+                              (ml.product_id.id,ml.location_dest_id.id)])
+        differences = [Command.clear()]
+        for pid,lid in sorted(keys):
+            before, after = initial.get((pid,lid),0), final.get((pid,lid),0)
+            product = self.env['product.product'].with_company(self.company_id).browse(pid)
+            if (pid,lid) in moved or before <= 0 or after <= 0 or product.uom_id.compare(before,after):
+                continue
+            location = self.env['stock.location'].browse(lid)
+            differences.append(Command.create({'product_id':pid,'location_id':lid,
+                'product_name_backup':product.display_name,'location_name_backup':location.complete_name,
+                'quantity_from':before,'quantity_to':after,'quantity_difference':after-before,
+                'barcode':product.barcode or '', 'lst_price':product.lst_price * after,
+                'standard_price':product.standard_price * after, 'linea':product.x_ingresotk or '',
+                'marca':product.marca_id.name or ''}))
+        self.write({'report_lines_from':self._snapshot_lines(initial),
+                    'report_lines_to':self._snapshot_lines(final),
+                    'report_differences':differences,'state':'aprobado',
+                    'generation_log': _('Unidades de inventario; cortes UTC; solo movimientos completados. Valoración con precios actuales.')})
+        return True
 
     def exportar_excel(self):
+        self.ensure_one()
+        self.check_access('read')
+        if not self.env.su and not self.env.user.has_group('base.group_allow_export'):
+            raise AccessError(_('No tiene permiso para exportar.'))
         output = io.BytesIO()
-        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+        workbook = xlsxwriter.Workbook(output, {'in_memory': True, 'strings_to_formulas': False, 'strings_to_urls': False})
 
         # Crear hojas de Excel
         worksheet_sin_movimiento = workbook.add_worksheet('Productos sin movimientos')
-        worksheet_product_from = workbook.add_worksheet(f'Reporte a la fecha {self.date_from}')
-        worksheet_product_to = workbook.add_worksheet(f'Reporte a la fecha {self.date_to}')
+        worksheet_product_from = workbook.add_worksheet('Inventario inicial')
+        worksheet_product_to = workbook.add_worksheet('Inventario final')
         
         
         # Definir formatos
@@ -368,7 +245,7 @@ class StockReportHistory(models.Model):
             'name': f'reporte_movimiento_inventario_{self.date_from}_{self.date_to}.xlsx',
             'type': 'binary',
             'datas': base64.b64encode(output.getvalue()),
-            'store_fname': f'reporte_movimiento_inventario_{self.date_from}_{self.date_to}.xlsx',
+            'res_model': self._name, 'res_id': self.id, 'public': False,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         })
 
@@ -381,24 +258,7 @@ class StockReportHistory(models.Model):
 
     
     def generate_excel(self):
-        vals = []
-        for line in self.report_differences:
-            
-            vals.append({
-                'Producto': line.product_id,
-                'Cantidad Inicial': line.quantity_from,
-                'Cantidad Actual': line.quantity_to,
-                'Cantidad movida': line.quantity_difference,
-                'Compañia': self.company_id,
-                'Fecha hace 6 meses': self.date_from,
-                'Fecha actual': self.date_to,
-            })
-        return {
-            'data': vals,
-            'name': self.name
-            }
-
-
+        return self.exportar_excel()
 
 
 class StockReportLine(models.Model):
@@ -418,6 +278,15 @@ class StockReportLine(models.Model):
     product_name = fields.Char(string='Producto', compute='_compute_display_values', store=False)
     location_name = fields.Char(string='Ubicación', compute='_compute_display_values', store=False)
     #date_create = fields.Datetime(string="Create Date", required=True)
+
+    @api.constrains('report_id_from','report_id_to','product_id','location_id')
+    def _check_scope(self):
+        for line in self:
+            parents = line.report_id_from | line.report_id_to
+            if bool(line.report_id_from) == bool(line.report_id_to) or len(parents) != 1:
+                raise ValidationError(_('La línea requiere exactamente un reporte.'))
+            if parents.company_id != self.env.company or line.product_id.company_id != parents.company_id or line.location_id.company_id != parents.company_id:
+                raise AccessError(_('Producto y ubicación deben pertenecer a la empresa del reporte.'))
 
     @api.depends('product_id', 'product_name_backup', 'location_id', 'location_name_backup')
     def _compute_display_values(self):
@@ -455,6 +324,12 @@ class StockReportDifference(models.Model):
     marca = fields.Char(string="Marca")
     product_name = fields.Char(string='Producto', compute='_compute_display_values', store=False)
     location_name = fields.Char(string='Ubicación', compute='_compute_display_values', store=False)
+
+    @api.constrains('report_id','product_id','location_id')
+    def _check_scope(self):
+        for line in self:
+            if not line.report_id or line.report_id.company_id != self.env.company or line.product_id.company_id != line.report_id.company_id or line.location_id.company_id != line.report_id.company_id:
+                raise AccessError(_('Producto y ubicación deben pertenecer a la empresa del reporte.'))
 
     @api.depends('product_id', 'product_name_backup', 'location_id', 'location_name_backup')
     def _compute_display_values(self):

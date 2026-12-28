@@ -7,8 +7,12 @@
             <field name="sequence">6</field>
     	</record>
     	
+        <record id="privilege_reports" model="res.groups.privilege">
+            <field name="name">Reportes</field>
+            <field name="category_id" ref="module_category_reports"/>
+        </record>
         <record id="reportes_manager" model="res.groups">
-    		<field name="category_id" ref="module_category_reports"/>
+            <field name="privilege_id" ref="privilege_reports"/>
             <field name="name">Responsable modulo reportes</field>
         </record>
 

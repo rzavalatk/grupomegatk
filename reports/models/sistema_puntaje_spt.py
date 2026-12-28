@@ -1,4 +1,6 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, Command, _
+from odoo.exceptions import AccessError, ValidationError
+from collections import defaultdict
 from datetime import datetime
 
 import logging
@@ -18,7 +20,7 @@ class SistemaPuntajeSoporte(models.Model):
 
     name = fields.Char("Nombre", compute='_compute_name')
     company_id = fields.Many2one(
-        "res.company", "Compañia", default=lambda self: self.env.user.company_id.id)
+        "res.company", "Compañia", default=lambda self: self.env.company.id, required=True, readonly=True)
     users_ids = fields.Many2many("res.users", "puntaje_id", string="Usuarios")
     fecha_inicio = fields.Date('Fecha inicial')
     fecha_final = fields.Date('Fecha final')
@@ -35,226 +37,115 @@ class SistemaPuntajeSoporte(models.Model):
     tabla_detalle = fields.One2many(
         'sistema.detalles.puntaje', 'sistema_puntaje', string="Detalles", readonly=True)
     
-    tickets_ids = []
-    
+    stage_id = fields.Many2one('crm.stage', string='Etapa cerrada de soporte')
+    tickets_ids = fields.Many2many('crm.lead', 'reports_score_ticket_rel',
+                                  'report_id', 'ticket_id', readonly=True, copy=False)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('company_id',self.env.company.id) != self.env.company.id:
+                raise AccessError(_('El reporte debe pertenecer a la empresa actual.'))
+            if vals.get('state','borrador') != 'borrador':
+                raise ValidationError(_('Genere el reporte como borrador.'))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if 'company_id' in vals and any(r.company_id.id != vals['company_id'] for r in self):
+            raise AccessError(_('No se puede reasignar la empresa del reporte.'))
+        if vals.get('state') == 'hecho' or any(r.state == 'hecho' for r in self):
+            raise ValidationError(_('El reporte confirmado no debe modificarse directamente.'))
+        return super().write(vals)
+
+    def unlink(self):
+        if any(r.state == 'hecho' for r in self):
+            raise ValidationError(_('No se elimina un reporte confirmado.'))
+        return super().unlink()
+
+    def _score_rows(self):
+        self.ensure_one()
+        if self.company_id != self.env.company:
+            raise AccessError(_('Seleccione la empresa del reporte.'))
+        if not self.users_ids or not self.stage_id or not self.fecha_inicio or not self.fecha_final or self.fecha_inicio > self.fecha_final:
+            raise ValidationError(_('Seleccione técnicos, etapa de cierre e intervalo válido.'))
+        if any(self.company_id not in u.company_ids for u in self.users_ids):
+            raise AccessError(_('Los técnicos deben pertenecer a la empresa.'))
+        tickets = self.env['crm.lead'].search([
+            ('company_id','=',self.company_id.id), ('date_deadline','>=',self.fecha_inicio),
+            ('date_deadline','<=',self.fecha_final), ('puntuado','=',False),
+            ('user_id','in',self.users_ids.ids), ('stage_id','=',self.stage_id.id),
+            ('marca_spt','!=',False), ('servicio_spt','!=',False)], order='id')
+        rows, totals = [], defaultdict(lambda: [0.0,0.0,0.0])
+        slots = {'taller':0,'visita':1,'llamada':2}
+        values = ('puntaje_taller','puntaje_visita','puntaje_llamada')
+        names = ('taller_id','visita_id','llamada_id')
+        for user in self.users_ids:
+            totals[user.id]
+        for ticket in tickets:
+            techs = [ticket.user_id] + [u for u in (ticket.tecnico_asistente_1,
+                ticket.tecnico_asistente_2,ticket.tecnico_asistente_3) if u]
+            if len(set(u.id for u in techs)) != len(techs) or any(self.company_id not in u.company_ids for u in techs):
+                raise ValidationError(_('Revise los técnicos duplicados o de otra empresa en el ticket.'))
+            if ticket.tipo_servicio not in slots or ticket.servicio_spt.marca_id != ticket.marca_spt:
+                raise ValidationError(_('Revise la marca y el tipo de servicio del ticket.'))
+            weights = {1:(1,), 2:(0.5,0.5), 3:(0.4,0.3,0.3), 4:(0.25,0.25,0.25,0.25)}[len(techs)]
+            idx = slots[ticket.tipo_servicio]
+            points = ticket.servicio_spt[values[idx]]
+            for pos,(tech,weight) in enumerate(zip(techs,weights)):
+                entry = [0.0,0.0,0.0]
+                entry[idx] = points * weight
+                totals[tech.id][idx] += entry[idx]
+                rows.append(dict(zip(names,entry),tecnico_id=tech.id,
+                    rol='Tecnico' if pos == 0 else 'Asistente', marcas_id=ticket.marca_spt.name,
+                    servicio_id=ticket.servicio_spt.name,ticket_id=ticket.id))
+        summary = [dict(zip(names,v),tecnico_id=uid,total=sum(v)) for uid,v in sorted(totals.items())]
+        return tickets,rows,summary
 
     def generate_report(self):
+        self.ensure_one()
+        self.check_access('write')
+        if self.state != 'borrador':
+            raise ValidationError(_('Solo se puede calcular un borrador.'))
+        tickets, rows, summary = self._score_rows()
+        self.write({'tickets_ids':[Command.set(tickets.ids)],
+                    'tabla_detalle':[Command.clear()]+[Command.create(v) for v in rows],
+                    'tabla_puntaje':[Command.clear()]+[Command.create(v) for v in summary]})
+        return True
 
-        domain = [
-            ('date_deadline', '>=', self.fecha_inicio),
-            ('date_deadline', '<=', self.fecha_final),
-            ('puntuado', '=', False),
-            ('user_id', 'in', self.users_ids.ids),
-            ('stage_id', '=', 4)
-        ]
-            
-        tickets = self.env['crm.lead'].search(domain)
-
-        #_logger.warning("tamaño de products idsg: " + str(len(tickets)))
-
-        porcentaje_tecnico = 1
-        porcentaje_asis1 = 0
-        porcentaje_asis2 = 0
-        porcentaje_asis3 = 0
-        user_points_taller = {}
-        user_points_visita = {}
-        user_points_llamada = {}
-        user_points = {}
-        user_top_service = {}
-        user_top_marca = {}
-       
-        if not self.users_ids:
-            raise Warning(_('No hay usuarios para puntuar'))
-
-        if tickets:
-            lines_tickets = []
-            servicio_str = ""
-            
-            for ticket in tickets:
-                marca = ticket.marca_spt
-                servicio = ticket.servicio_spt
-                tipo = ticket.tipo_servicio  # 'taller', 'visita', 'llamada'
-                points_taller = 0
-                points_llamada = 0
-                points_visita = 0
-                
-                if marca:          
-                    if tipo == 'taller':
-                        points_taller = servicio.puntaje_taller
-                        points_visita = 0
-                        points_llamada = 0
-                    elif tipo == 'visita':
-                        points_taller = 0
-                        points_visita = servicio.puntaje_visita
-                        points_llamada = 0
-                    elif tipo == 'llamada':
-                        points_taller = 0
-                        points_visita = 0
-                        points_llamada = servicio.puntaje_llamada
-                    else:
-                        raise Warning(_('Error en el sistema de puntaje: tipo de servicio no definido'))
-
-                    #Calculo de porcentajesf
-                    if ticket.tecnico_asistente_3:
-                        porcentaje_tecnico = 0.25
-                        porcentaje_asis1 = 0.25
-                        porcentaje_asis2 = 0.25
-                        porcentaje_asis3 = 0.25
-                    elif ticket.tecnico_asistente_2:
-                        porcentaje_tecnico = 0.4
-                        porcentaje_asis1 = 0.3
-                        porcentaje_asis2 = 0.3
-                    elif ticket.tecnico_asistente_1:
-                        porcentaje_tecnico = 0.5
-                        porcentaje_asis1 = 0.5
-                    
-                    
-                    
-                    lines_tickets.append((0, 0,{
-                            'sistema_puntaje': self.id,
-                            'tecnico_id': ticket.user_id.id,
-                            'rol': 'Tecnico',
-                            'marcas_id': ticket.marca_spt.name,
-                            'servicio_id': ticket.servicio_spt.name,
-                            'taller_id': points_taller * porcentaje_tecnico,
-                            'visita_id': points_visita * porcentaje_tecnico,
-                            'llamada_id': points_llamada * porcentaje_tecnico,
-                            'ticket_id': ticket.id,
-                        }))
-                    
-                    self._add_points(user_points_taller, ticket.user_id, points_taller * porcentaje_tecnico)
-                    self._add_points(user_points_visita, ticket.user_id, points_visita * porcentaje_tecnico)
-                    self._add_points(user_points_llamada, ticket.user_id, points_llamada * porcentaje_tecnico)
-                    
-                    if ticket.tecnico_asistente_1:
-                        lines_tickets.append((0, 0,{
-                            'sistema_puntaje': self.id,
-                            'tecnico_id': ticket.tecnico_asistente_1.id,
-                            'rol': 'Asistente',
-                            'marcas_id': ticket.marca_spt.name,
-                            'servicio_id': ticket.servicio_spt.name,
-                            'taller_id': points_taller * porcentaje_asis1,
-                            'visita_id': points_visita * porcentaje_asis1,
-                            'llamada_id': points_llamada * porcentaje_asis1,
-                            'ticket_id': ticket.id,
-                        }))
-                        
-                        self._add_points(user_points_taller, ticket.tecnico_asistente_1, points_taller * porcentaje_asis1)
-                        self._add_points(user_points_visita, ticket.tecnico_asistente_1, points_visita * porcentaje_asis1)
-                        self._add_points(user_points_llamada, ticket.tecnico_asistente_1, points_llamada * porcentaje_asis1)
-                    
-                    if ticket.tecnico_asistente_2:
-                        lines_tickets.append((0, 0,{
-                            'sistema_puntaje': self.id,
-                            'tecnico_id': ticket.tecnico_asistente_2.id,
-                            'rol': 'Asistente',
-                            'marcas_id': str(ticket.marca_spt.name),
-                            'servicio_id': str(ticket.servicio_spt.name),
-                            'taller_id': points_taller * porcentaje_asis2,
-                            'visita_id': points_visita * porcentaje_asis2,
-                            'llamada_id': points_llamada * porcentaje_asis2,
-                            'ticket_id': ticket.id,
-                        }))
-                        
-                        self._add_points(user_points_taller, ticket.tecnico_asistente_2, points_taller * porcentaje_asis2)
-                        self._add_points(user_points_visita, ticket.tecnico_asistente_2, points_visita * porcentaje_asis2)
-                        self._add_points(user_points_llamada, ticket.tecnico_asistente_2, points_llamada * porcentaje_asis2)
-                        
-                    if ticket.tecnico_asistente_3:
-                        lines_tickets.append((0, 0,{
-                            'sistema_puntaje': self.id,
-                            'tecnico_id': ticket.tecnico_asistente_3.id,
-                            'rol': 'Asistente',
-                            'marcas_id': ticket.marca_spt.name,
-                            'servicio_id': ticket.servicio_spt.name,
-                            'taller_id': points_taller * porcentaje_asis3,
-                            'visita_id': points_visita * porcentaje_asis3,
-                            'llamada_id': points_llamada * porcentaje_asis3,
-                            'ticket_id': ticket.id,
-                        }))
-                        
-                        self._add_points(user_points_taller, ticket.tecnico_asistente_3, points_taller * porcentaje_asis3)
-                        self._add_points(user_points_visita, ticket.tecnico_asistente_3, points_visita * porcentaje_asis3)
-                        self._add_points(user_points_llamada, ticket.tecnico_asistente_3, points_llamada * porcentaje_asis3)
-                    
-                    #ticket.sudo().write({'puntuado': True})   
-                    self.tickets_ids.append(ticket.id)
-
-            lines = []
-            for user in self.users_ids:
-                
-                total_points = user_points.get(user, 0)
-                
-                top_marca = user_top_marca.get(user, {'marca': '', 'points': 0})['marca']
-                service_str = user_top_service.get(user, {'service': '', 'points': 0, 'service_str': ''})['service_str']
-                
-                # Agregar entrada a tabla_puntaje
-                lines.append((0, 0,{
-                    'sistema_puntaje': self.id,
-                    'tecnico_id': user.id,
-                    'taller_id': user_points_taller.get(user, 0),
-                    'visita_id': user_points_visita.get(user, 0),
-                    'llamada_id': user_points_llamada.get(user, 0),
-                    'total': user_points_taller.get(user, 0) + user_points_visita.get(user, 0) + user_points_llamada.get(user, 0)
-                    # Asegúrate de manejar los campos de taller, visita y llamada como sea necesario
-                }))
-            
-            self.tabla_puntaje = lines
-            self.tabla_detalle = lines_tickets
-
-    def _add_points(self, user_points, user, points):
-        if user:
-            if user in user_points:
-                user_points[user] += points
-            else:
-                user_points[user] = points
-
-    def _track_top_service(self, user_top_service, user_top_marca, user, service, marca, points, service_str):
-        if user:
-            if user not in user_top_service:
-                user_top_service[user] = {'service': service, 'points': points, 'service_str': service_str}
-                user_top_marca[user] = {'marca': marca, 'points': points}
-            else:
-                if user_top_service[user]['points'] < points:
-                    user_top_service[user] = {'service': service, 'points': points, 'service_str': service_str}
-                    user_top_marca[user] = {'marca': marca, 'points': points}
-        """
-        Realiza el seguimiento del servicio superior para un usuario determinado en función de los puntos obtenidos.
-
-        Args:
-            user_top_service (dict): Un diccionario para almacenar el servicio superior para cada usuario.
-            user (res.users): El usuario para el cual se está realizando el seguimiento del servicio superior.
-            service (str): El servicio para el cual se están rastreando los puntos.
-            points (int): Los puntos obtenidos por el usuario para el servicio.
-
-        Returns:
-            None
-        """
-    
     def action_confirm(self):
-        
+        self.ensure_one()
+        self.check_access('write')
+        if self.state != 'borrador' or not self.tickets_ids:
+            raise ValidationError(_('Genere un reporte con tickets antes de confirmar.'))
+        self.tickets_ids.check_access('write')
+        # Serialize overlapping score confirmations in the database. The
+        # source set is revalidated after the lock, without sudo.
+        self.env.cr.execute('SELECT id FROM crm_lead WHERE id IN %s ORDER BY id FOR UPDATE',
+                            (tuple(self.tickets_ids.ids),))
+        self.tickets_ids.invalidate_recordset(['puntuado'])
+        tickets, rows, summary = self._score_rows()
+        if set(tickets.ids) != set(self.tickets_ids.ids):
+            raise ValidationError(_('Los tickets cambiaron. Genere y revise el reporte nuevamente.'))
+        def key(v):
+            return (v['ticket_id'],v['tecnico_id'],v['rol'],v['marcas_id'],v['servicio_id'],
+                    v['taller_id'],v['visita_id'],v['llamada_id'])
+        old = [(d.ticket_id.id,d.tecnico_id.id,d.rol,d.marcas_id,d.servicio_id,
+                d.taller_id,d.visita_id,d.llamada_id) for d in self.tabla_detalle]
+        if sorted(old) != sorted(key(v) for v in rows):
+            raise ValidationError(_('El detalle cambió. Genere y revise el reporte nuevamente.'))
+        tickets.check_access('write')
+        tickets.write({'puntuado': True})
+        self.write({'tabla_puntaje':[Command.clear()]+[Command.create(v) for v in summary]})
+        super(SistemaPuntajeSoporte, self).write({'state':'hecho'})
+        return True
 
-        domain = [
-            ('date_deadline', '>=', self.fecha_inicio),
-            ('date_deadline', '<=', self.fecha_final),
-            ('puntuado', '=', False),
-            ('user_id', 'in', self.users_ids.ids),
-            ('stage_id', '=', 4)
-        ]
-            
-        tickets_list = self.env['crm.lead'].search([('id', 'in', self.tickets_ids)])
-
-        if tickets_list:
-            
-            for ticket_item in tickets_list:
-                if ticket_item.marca_spt:
-                    ticket_item.write({'puntuado': True})
-        
-        self.state = 'hecho'
-    
     def exportar_excel(self):
+        self.ensure_one()
+        self.check_access('read')
+        if not self.env.su and not self.env.user.has_group('base.group_allow_export'):
+            raise AccessError(_('No tiene permiso para exportar.'))
         output = io.BytesIO()
-        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+        workbook = xlsxwriter.Workbook(output, {'in_memory': True, 'strings_to_formulas': False, 'strings_to_urls': False})
 
         # Crear hojas de Excel
         worksheet_puntaje = workbook.add_worksheet('Tabla de puntajes')
@@ -325,7 +216,7 @@ class SistemaPuntajeSoporte(models.Model):
             'name': f'reporte_puntaje_spt_{self.fecha_inicio}_{self.fecha_final}.xlsx',
             'type': 'binary',
             'datas': base64.b64encode(output.getvalue()),
-            'store_fname': f'reporte_puntaje_spt_{self.fecha_inicio}_{self.fecha_final}.xlsx',
+            'res_model': self._name, 'res_id': self.id, 'public': False,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         })
 
@@ -351,6 +242,34 @@ class TablaPuntaje(models.Model):
     llamada_id = fields.Float('Puntos llamada')
     total = fields.Float('Total')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        parents = self.env['sistema.puntaje.soporte'].browse(
+            [v['sistema_puntaje'] for v in vals_list if v.get('sistema_puntaje')])
+        if any(p.state == 'hecho' for p in parents):
+            raise ValidationError(_('El reporte confirmado no debe modificarse.'))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        parents = self.sistema_puntaje
+        if vals.get('sistema_puntaje'):
+            parents |= self.env['sistema.puntaje.soporte'].browse(vals['sistema_puntaje'])
+        if any(p.state == 'hecho' for p in parents):
+            raise ValidationError(_('El reporte confirmado no debe modificarse.'))
+        return super().write(vals)
+
+    def unlink(self):
+        if any(p.state == 'hecho' for p in self.sistema_puntaje):
+            raise ValidationError(_('El reporte confirmado no debe modificarse.'))
+        return super().unlink()
+
+    @api.constrains('sistema_puntaje','tecnico_id')
+    def _check_scope(self):
+        for line in self:
+            if not line.sistema_puntaje or line.sistema_puntaje.company_id != self.env.company or self.env.company not in line.tecnico_id.company_ids:
+                raise AccessError(_('El técnico debe pertenecer a la empresa del reporte.'))
+
+
 class PuntajeDetalles(models.Model):
     _name = "sistema.detalles.puntaje"
     _description = "Resumen detallado de los tickets puntuados"
@@ -366,3 +285,30 @@ class PuntajeDetalles(models.Model):
     taller_id = fields.Float('Puntos taller')
     visita_id = fields.Float('Puntos visita')
     llamada_id = fields.Float('Puntos llamada')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        parents = self.env['sistema.puntaje.soporte'].browse(
+            [v['sistema_puntaje'] for v in vals_list if v.get('sistema_puntaje')])
+        if any(p.state == 'hecho' for p in parents):
+            raise ValidationError(_('El reporte confirmado no debe modificarse.'))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        parents = self.sistema_puntaje
+        if vals.get('sistema_puntaje'):
+            parents |= self.env['sistema.puntaje.soporte'].browse(vals['sistema_puntaje'])
+        if any(p.state == 'hecho' for p in parents):
+            raise ValidationError(_('El reporte confirmado no debe modificarse.'))
+        return super().write(vals)
+
+    def unlink(self):
+        if any(p.state == 'hecho' for p in self.sistema_puntaje):
+            raise ValidationError(_('El reporte confirmado no debe modificarse.'))
+        return super().unlink()
+
+    @api.constrains('sistema_puntaje','tecnico_id','ticket_id')
+    def _check_scope(self):
+        for line in self:
+            if not line.sistema_puntaje or line.sistema_puntaje.company_id != self.env.company or self.env.company not in line.tecnico_id.company_ids or line.ticket_id.company_id != self.env.company:
+                raise AccessError(_('El ticket y técnico deben pertenecer a la empresa del reporte.'))

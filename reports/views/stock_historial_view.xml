@@ -20,10 +20,11 @@
                         <field name="name"/>
                         
                              
-                        <field name="company_id" />
+                        <field name="company_id" readonly="1"/>
                     
                         <field name="date_from"/>
                         <field name="date_to"/>
+                        <field name="location_ids" widget="many2many_tags" readonly="state != 'borrador'"/>
                         
                     </group>
                     
