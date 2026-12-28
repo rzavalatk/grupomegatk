@@ -2,20 +2,20 @@
 <templates xml:space="preserve">
     <t t-name="hrms_dashboard.Summary">
         <div class="o_action p-4 overflow-auto">
-            <t t-if="state.summary">
+            <t t-if="this.state.summary">
                 <h2>Resumen de Recursos Humanos</h2>
-                <p><t t-esc="state.summary.company"/> · <t t-esc="state.summary.as_of"/></p>
+                <p><t t-out="this.state.summary.company"/> · <t t-out="this.state.summary.as_of"/></p>
                 <div class="row g-3">
                     <div class="col-12 col-md-4"><div class="card card-body">
-                        <h5>Empleados activos</h5><h2 t-esc="state.summary.employee_count"/>
+                        <h5>Empleados activos</h5><h2 t-out="this.state.summary.employee_count"/>
                     </div></div>
                     <div class="col-12 col-md-4"><div class="card card-body">
                         <h5>Solicitudes pendientes</h5>
-                        <h2 t-esc="state.summary.pending_leave_count === null ? 'Sin acceso' : state.summary.pending_leave_count"/>
+                        <h2 t-out="this.state.summary.pending_leave_count === null ? 'Sin acceso' : this.state.summary.pending_leave_count"/>
                     </div></div>
                     <div class="col-12 col-md-4"><div class="card card-body">
                         <h5>Ausencias aprobadas hoy</h5>
-                        <h2 t-esc="state.summary.approved_leave_today_count === null ? 'Sin acceso' : state.summary.approved_leave_today_count"/>
+                        <h2 t-out="this.state.summary.approved_leave_today_count === null ? 'Sin acceso' : this.state.summary.approved_leave_today_count"/>
                     </div></div>
                 </div>
                 <p class="text-muted mt-3">Resumen de la empresa activa. Para detalles, use las aplicaciones nativas de RRHH.</p>
