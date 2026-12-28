@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Open HRMS - Empleados desde Usuario',
-    'version': '18.0.1.0.0',
+    'version': '20.0.1.0.0',
     'category': 'Human Resources',
     'summary': 'Crea automáticamente empleados al crear usuarios',
     'description': "Este módulo facilita la creación automática de "
