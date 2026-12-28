@@ -1,0 +1,1 @@
+{'name': 'MEGATK payroll migration metadata laboratory', 'version': '20.0.1.0.0', 'license': 'LGPL-3', 'depends': ['hr_payroll', 'hr_holidays', 'account'], 'installable': True, 'auto_install': False, 'data': []}
