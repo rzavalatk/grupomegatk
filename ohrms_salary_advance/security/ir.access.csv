@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,operation,domain
+salary_advance_current_company,Salary advances active company,model_salary_advance,,crud,"[('company_id','=',company_id)]"
+access_salary_advance_user,Own salary advance,model_salary_advance,base.group_user,cru,"[('employee_id.user_id','=',user.id)]"
+access_salary_advance_officer,HR officer salary advance,model_salary_advance,hr.group_hr_user,cru,
+access_salary_advance_manager,HR manager salary advance,model_salary_advance,hr.group_hr_manager,cru,
+access_account_manager,Accounting salary advance read,model_salary_advance,account.group_account_manager,r,

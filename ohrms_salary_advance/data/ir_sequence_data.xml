@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<odoo>
+<odoo noupdate="1">
     <!--   Sequence number for salary advance.-->
     <record id="ir_seq_hr_advance" model="ir.sequence">
         <field name="name">Solicitud de adelanto de salario</field>

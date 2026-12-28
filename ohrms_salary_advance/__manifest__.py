@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Open HRMS - Adelanto de Salario',
-    'version': '18.0.1.0.0',
+    'version': '20.0.1.0.0',
     'category': 'Human Resources',
     'summary': 'Adelanto de Salario en Open HRMS',
     'description': """Este módulo es un componente de la suite Open HRMS. 
@@ -13,11 +13,9 @@
     'company': 'Cybrosys Techno Solutions',
     'maintainer': 'Cybrosys Techno Solutions',
     'website': "https://www.openhrms.com",
-    'depends': ['hr', 'account',
-                'hr_contract'],
+    'depends': ['hr', 'account'],
     'data': [
-        'security/ir.model.access.csv',
-        'security/salary_advance_security.xml',
+        'security/ir.access.csv',
         'data/ir_sequence_data.xml',
         'views/salary_advance_views.xml',
     ],
