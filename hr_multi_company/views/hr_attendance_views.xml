@@ -8,7 +8,7 @@
         <field name="inherit_id" ref="hr_attendance.hr_attendance_view_form"/>
         <field name="arch" type="xml">
             <field name="check_out" position="after">
-                <field name="company_id" options="{'no_create': True}"
+                <field name="company_id" readonly="1" options="{'no_create': True}"
                        groups="base.group_multi_company"/>
             </field>
         </field>

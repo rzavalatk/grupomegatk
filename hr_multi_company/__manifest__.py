@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Open HRMS - Multi-Compañía',
-    'version': '18.0',
+    'version': '20.0.1.0.0',
     'category': 'Generic Modules/Human Resources',
     'summary': """Habilita Multi-Compañía""",
     'description': 'Este módulo habilita características multi-compañía',
@@ -9,10 +9,10 @@
     'company': 'David Zuniga - MegaTK',
     'maintainer': 'David Zuniga - MegaTK',
     'website': "https://www.megatk.com",
-    'depends': ['hr', 'hr_contract',
+    'depends': ['hr',
                 'hr_expense', 'hr_attendance', 'hr_employee_transfer'],
     'data': [
-        'security/multi_company_security.xml',
+        'security/ir.access.csv',
         'views/hr_attendance_views.xml',
     ],
     'images': ['static/description/banner.png'],
