@@ -57,24 +57,26 @@ class ChainOfBots(models.Model):
     sequence = fields.Integer(readonly=True)
     # The old chat.bots target is absent from this repository. Preserve the
     # integer reference, never guess a native chatbot.script ID.
-    chatbot = fields.Integer(readonly=True, groups=SYSTEM)
+    chatbot = fields.Integer(readonly=True, groups=SYSTEM, copy=False)
 
 
 class ImLivechatMultiChannel(models.Model):
     _inherit = 'im_livechat.channel'
-    multi_chatbot = fields.Boolean(readonly=True, groups=SYSTEM)
-    company_id = fields.Many2one('res.company', readonly=True, groups=SYSTEM)
-    bot_default_reply = fields.Char(readonly=True, groups=SYSTEM)
-    mailing_list_id = fields.Many2one('mailing.list', readonly=True, groups=SYSTEM)
-    issue_category = fields.Many2one('online.help.category', readonly=True, groups=SYSTEM)
-    timer = fields.Char(readonly=True, groups=SYSTEM)
+    multi_chatbot = fields.Boolean(readonly=True, groups=SYSTEM, copy=False)
+    company_id = fields.Many2one('res.company', readonly=True, groups=SYSTEM, copy=False)
+    bot_default_reply = fields.Char(readonly=True, groups=SYSTEM, copy=False)
+    mailing_list_id = fields.Many2one('mailing.list', readonly=True, groups=SYSTEM, copy=False)
+    issue_category = fields.Many2one('online.help.category', readonly=True, groups=SYSTEM, copy=False)
+    timer = fields.Char(readonly=True, groups=SYSTEM, copy=False)
     _legacy_bot_fields = frozenset(('multi_chatbot','company_id','bot_default_reply','mailing_list_id','issue_category','timer'))
 
     @api.model_create_multi
     def create(self, vals_list):
-        if any(self._legacy_bot_fields.intersection(vals) for vals in vals_list):
+        if any(vals.get(key) for vals in vals_list for key in self._legacy_bot_fields):
             raise AccessError(HISTORY)
-        return super().create(vals_list)
+        # Native copy and signup can supply empty defaults; never clone a
+        # legacy configuration into a new channel.
+        return super().create([{k:v for k,v in vals.items() if k not in self._legacy_bot_fields} for vals in vals_list])
 
     def write(self, vals):
         if self._legacy_bot_fields.intersection(vals):
@@ -122,13 +124,13 @@ class OnlineHelpdesk(models.Model):
 
 class MailChannelMulti(models.Model):
     _inherit = 'discuss.channel'
-    helpdesk_lead_id = fields.Many2one('online.helpdesk', readonly=True, groups=SYSTEM)
+    helpdesk_lead_id = fields.Many2one('online.helpdesk', readonly=True, groups=SYSTEM, copy=False)
 
     @api.model_create_multi
     def create(self, vals_list):
-        if any('helpdesk_lead_id' in vals for vals in vals_list):
+        if any(vals.get('helpdesk_lead_id') for vals in vals_list):
             raise AccessError(HISTORY)
-        return super().create(vals_list)
+        return super().create([{k:v for k,v in vals.items() if k != 'helpdesk_lead_id'} for vals in vals_list])
 
     def write(self, vals):
         if 'helpdesk_lead_id' in vals:
@@ -148,14 +150,15 @@ class OnlineHelpCategory(models.Model):
 
 class ResUsersMulti(models.Model):
     _inherit = 'res.users'
-    issue_category = fields.Many2one('online.help.category', readonly=True, groups=SYSTEM)
-    is_busy = fields.Boolean(readonly=True, groups=SYSTEM)
+    issue_category = fields.Many2one('online.help.category', readonly=True, groups=SYSTEM, copy=False)
+    is_busy = fields.Boolean(readonly=True, groups=SYSTEM, copy=False)
 
     @api.model_create_multi
     def create(self, vals_list):
-        if any({'issue_category','is_busy'}.intersection(vals) for vals in vals_list):
+        legacy = {'issue_category','is_busy'}
+        if any(vals.get(key) for vals in vals_list for key in legacy):
             raise AccessError(HISTORY)
-        return super().create(vals_list)
+        return super().create([{k:v for k,v in vals.items() if k not in legacy} for vals in vals_list])
 
     def write(self, vals):
         if {'issue_category','is_busy'}.intersection(vals):
@@ -165,4 +168,4 @@ class ResUsersMulti(models.Model):
 
 class ResConfigSettingsInheritMulti(models.TransientModel):
     _inherit = 'res.config.settings'
-    is_chain_of_bot = fields.Boolean(readonly=True, groups=SYSTEM)
+    is_chain_of_bot = fields.Boolean(readonly=True, groups=SYSTEM, copy=False)
