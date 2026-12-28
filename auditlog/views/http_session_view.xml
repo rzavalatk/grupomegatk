@@ -37,11 +37,9 @@
                 <field name="user_id" />
                 <field name="name" />
                 <field name="create_date" />
-                <group string="Group By...">
-                    <filter name="group_by_user_id" string="User" domain="[]" context="{'group_by':'user_id'}" />
+                <filter name="group_by_user_id" string="User" domain="[]" context="{'group_by':'user_id'}" />
                     <filter name="group_by_create_date" string="Created on" domain="[]" context="{'group_by':'create_date'}" />
-                </group>
-            </search>
+                </search>
         </field>
     </record>
     <record model="ir.actions.act_window" id="action_auditlog_http_session_tree">

@@ -59,10 +59,8 @@
                 <filter name="state_draft" domain="[('state','=','draft')]" string="Draft" />
                 <filter name="state_subscribed" domain="[('state','=','subscribed')]" string="Subscribed" />
                 <field name="model_id" />
-                <group string="Group By...">
-                    <filter name="group_by_state" string="State" domain="[]" context="{'group_by':'state'}" />
-                </group>
-            </search>
+                <filter name="group_by_state" string="State" domain="[]" context="{'group_by':'state'}" />
+                </search>
         </field>
     </record>
     <record model="ir.actions.act_window" id="action_auditlog_rule_tree">
@@ -130,15 +128,13 @@
                 <field name="model_id" />
                 <field name="res_id" />
                 <field name="user_id" />
-                <group string="Group By...">
-                    <filter name="group_by_user_id" string="User" domain="[]" context="{'group_by':'user_id'}" />
+                <filter name="group_by_user_id" string="User" domain="[]" context="{'group_by':'user_id'}" />
                     <filter name="group_by_model_id" string="Model" domain="[]" context="{'group_by':'model_id'}" />
                     <filter name="group_by_res_id" string="Resource ID" domain="[]" context="{'group_by':'res_id'}" />
                     <filter name="group_by_create_date" string="Date" domain="[]" context="{'group_by':'create_date'}" />
                     <filter name="group_by_http_session" string="User session" domain="[]" context="{'group_by':'http_session_id'}" />
                     <filter name="group_by_http_request" string="HTTP Request" domain="[]" context="{'group_by':'http_request_id'}" />
-                </group>
-            </search>
+                </search>
         </field>
     </record>
     <record model="ir.actions.act_window" id="action_auditlog_log_tree">
@@ -175,16 +171,14 @@
                 <field name="model_id" />
                 <field name="res_id" />
                 <field name="user_id" />
-                <group string="Group By...">
-                    <filter name="group_by_user_id" string="User" domain="[]" context="{'group_by':'user_id'}" />
+                <filter name="group_by_user_id" string="User" domain="[]" context="{'group_by':'user_id'}" />
                     <filter name="group_by_model_id" string="Model" domain="[]" context="{'group_by':'model_id'}" />
                     <filter name="group_by_field_id" string="Field" domain="[]" context="{'group_by':'field_id'}" />
                     <filter name="group_by_res_id" string="Resource ID" domain="[]" context="{'group_by':'res_id'}" />
                     <filter name="group_by_create_date" string="Date" domain="[]" context="{'group_by':'create_date'}" />
                     <filter name="group_by_http_session" string="User session" domain="[]" context="{'group_by':'http_session_id'}" />
                     <filter name="group_by_http_request" string="HTTP Request" domain="[]" context="{'group_by':'http_request_id'}" />
-                </group>
-            </search>
+                </search>
         </field>
     </record>
     <record id="action_auditlog_line" model="ir.actions.act_window">
