@@ -352,3 +352,47 @@ class TestMasterDataCompanyIsolation(TransactionCase):
             self.assertEqual(child.company_id, company)
             child.write({'name': 'QA Updated Delivery Contact'})
             self.assertEqual(child.name, 'QA Updated Delivery Contact')
+
+    def test_legacy_contact_hierarchy_requires_classification(self):
+        # Existing inconsistent ownership must be preserved for review but
+        # not exposed to the active company's normal contact workflows.
+        # Only synthetic fixtures are created, bypassing the opt-in guard.
+        manager = new_test_user(self.env, login='qa_legacy_contact_hierarchy',
+            groups='base.group_user,base.group_partner_manager',
+            company_id=self.companies[0].id, company_ids=[Command.set(self.companies.ids)])
+        parents = {c.id: self.env['res.partner'].sudo().with_company(c).create({
+            'name': 'QA Legacy Parent %s' % c.id, 'is_company': True, 'company_id': c.id,
+        }) for c in self.companies}
+        legacy = self.env['res.partner'].sudo().create({'name': 'QA Unclassified Parent Legacy',
+            'is_company': True, 'company_id': False})
+        approved = self.env['res.partner'].sudo().create({'name': 'QA Approved Technical Parent',
+            'is_company': True, 'company_id': False, 'megatk_shared_technical': True})
+        for company in self.companies:
+            model = self.env['res.partner'].with_user(manager).with_context(
+                allowed_company_ids=[company.id] + (self.companies - company).ids)
+            own = parents[company.id]
+            foreign = parents[(self.companies - company)[0].id]
+            fixtures = []
+            for parent in (own, foreign, legacy, approved):
+                child = self.env['res.partner'].sudo().with_company(company).create({
+                    'name': 'QA Historical Address', 'type': 'invoice', 'company_id': company.id,
+                    'parent_id': parent.id})
+                self.assertEqual(child.company_id, company)
+                self.assertEqual(child.parent_id, parent)
+                fixtures.append(child)
+            for child, parent in zip(fixtures, (own, foreign, legacy, approved)):
+                visible = parent in (own, approved)
+                with self.subTest(company=company.id, parent=parent.id):
+                    self.assertEqual(bool(model.search([('id', '=', child.id)])), visible)
+                with self.subTest(company=company.id, parent=parent.id, operation='read'):
+                    if visible:
+                        self.assertEqual(model.browse(child.id).read(['name'])[0]['id'], child.id)
+                    else:
+                        with self.assertRaises(AccessError):
+                            model.browse(child.id).read(['name'])
+                if not visible:
+                    with self.subTest(company=company.id, parent=parent.id, operation='write'):
+                        with self.assertRaises(AccessError), self.cr.savepoint():
+                            model.browse(child.id).write({'name': 'QA Forbidden Modification'})
+                self.assertEqual(child.sudo().company_id, company)
+                self.assertEqual(child.sudo().parent_id, parent)
