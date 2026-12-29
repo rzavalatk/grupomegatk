@@ -457,3 +457,55 @@ class TestMasterDataCompanyIsolation(TransactionCase):
                         model.browse(own.id).write({value_field: new_value})
                         self.assertEqual(model.browse(own.id)[value_field], new_value)
                         model.browse(own.id).write({value_field: before})
+
+
+    def test_custom_sale_price_references_and_legacy_ownership(self):
+        user = new_test_user(self.env, login='qa_custom_price_links',
+            groups='base.group_user,product.group_product_manager,precios_megatk.manager_lista_precio_megatk',
+            company_id=self.companies[0].id, company_ids=[Command.set(self.companies.ids)])
+        discount = self.env['lista.precios.tipo.descuento'].sudo().create({
+            'name': 'QA Synthetic Price Links', 'descuento': -5})
+        for company in self.companies:
+            other = (self.companies - company)[0]
+            ctx = dict(allowed_company_ids=[company.id] + (self.companies - company).ids)
+            heads = self.env['lista.precios.megatk'].with_user(user).with_context(**ctx)
+            lines = self.env['lista.precios.megatk.line'].with_user(user).with_context(**ctx)
+            rates = self.env['lista.precios.producto'].with_user(user).with_context(**ctx)
+            own = heads.create({'name': discount.id, 'descuento': -5})
+            self.assertEqual(own.company_id, company)
+            foreign = heads.sudo().create({'name': discount.id, 'company_id': other.id})
+            for owner in (other.id, False):
+                with self.subTest(company=company.id, owner=owner):
+                    with self.cr.savepoint(), self.assertRaises(AccessError):
+                        heads.create({'name': discount.id, 'company_id': owner})
+                    with self.cr.savepoint(), self.assertRaises(AccessError):
+                        own.write({'company_id': owner})
+            product, foreign_product = self.products[company.id], self.products[other.id]
+            for model, parent_field, values, price_field in (
+                    (lines, 'obj_padre', {'precio_descuento': 95}, 'precio_descuento'),
+                    (rates, 'lista_id', {'precio': 95, 'name': discount.id}, 'precio')):
+                vals = dict(values, **{parent_field: own.id, 'product_id': product.id})
+                record = model.create(vals)
+                for field, value in ((parent_field, foreign.id), ('product_id', foreign_product.id),
+                                      ('product_id', self.shared_product.id)):
+                    with self.subTest(company=company.id, model=model._name, field=field, value=value):
+                        with self.cr.savepoint(), self.assertRaises(AccessError):
+                            model.create(dict(vals, **{field: value}))
+                        with self.cr.savepoint(), self.assertRaises(AccessError):
+                            record.write({field: value})
+                    self.assertEqual(record.sudo()[parent_field], own)
+                    self.assertEqual(record.sudo().product_id, product)
+                legacy = model.sudo().create(dict(vals, product_id=foreign_product.id))
+                self.assertFalse(model.search([('id', '=', legacy.id)]))
+                with self.assertRaises(AccessError):
+                    model.browse(legacy.id).read([price_field])
+                self.assertEqual(legacy.sudo().product_id, foreign_product)
+            # Unlinked legacy prices with a clearly owned product can be
+            # attributed by that product; unknown shared product stays hidden.
+            standalone = rates.sudo().create({'name': discount.id, 'product_id': product.id, 'precio': 96})
+            unresolved = rates.sudo().create({'name': discount.id, 'product_id': self.shared_product.id, 'precio': 97})
+            self.assertEqual(rates.search([('id', '=', standalone.id)]).ids, standalone.ids)
+            self.assertFalse(rates.search([('id', '=', unresolved.id)]))
+            company.sudo().write({'megatk_strict_masterdata': False})
+            self.assertEqual(rates.search([('id', '=', unresolved.id)]).ids, unresolved.ids)
+            company.sudo().write({'megatk_strict_masterdata': True})
