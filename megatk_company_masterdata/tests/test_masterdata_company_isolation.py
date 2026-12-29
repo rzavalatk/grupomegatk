@@ -509,3 +509,37 @@ class TestMasterDataCompanyIsolation(TransactionCase):
             company.sudo().write({'megatk_strict_masterdata': False})
             self.assertEqual(rates.search([('id', '=', unresolved.id)]).ids, unresolved.ids)
             company.sudo().write({'megatk_strict_masterdata': True})
+
+
+    def test_sale_line_rejects_direct_foreign_custom_price_ids(self):
+        discount = self.env['lista.precios.tipo.descuento'].sudo().create({
+            'name': 'QA Draft Price', 'descuento': 0})
+        rates = {}
+        for company in self.companies:
+            rates[company.id] = self.env['lista.precios.producto'].sudo().create({
+                'name': discount.id, 'product_id': self.products[company.id].id, 'precio': 100})
+        for company in self.companies:
+            user = self._order_user(company, 'sales_team.group_sale_salesman')
+            other = (self.companies - company)[0]
+            orders = self.env['sale.order'].with_user(user).with_context(allowed_company_ids=company.ids)
+            order = orders.create({'company_id': company.id, 'partner_id': self.customers[company.id].id,
+                'user_id': user.id})
+            lines = orders.env['sale.order.line']
+            product = self.products[company.id].product_variant_id
+            self.products[company.id].sudo().write({'list_price': 100})
+            own = rates[company.id]
+            foreign = rates[other.id]
+            vals = {'order_id': order.id, 'product_id': product.id, 'product_uom_qty': 1,
+                    'price_unit': 100, 'precio_id': own.id, 'precio_ids': own.id}
+            line = lines.create(vals)
+            self.assertEqual(line.precio_id, own)
+            self.assertEqual(line.precio_ids, own)
+            for field in ('precio_id', 'precio_ids'):
+                with self.subTest(company=company.id, field=field, operation='create'):
+                    with self.cr.savepoint(), self.assertRaises((AccessError, UserError, ValidationError)):
+                        lines.create(dict(vals, **{field: foreign.id}))
+                with self.subTest(company=company.id, field=field, operation='write'):
+                    with self.cr.savepoint(), self.assertRaises((AccessError, UserError, ValidationError)):
+                        line.write({field: foreign.id})
+                self.assertEqual(line.sudo()[field], own)
+            self.assertEqual(line.price_unit, 100)

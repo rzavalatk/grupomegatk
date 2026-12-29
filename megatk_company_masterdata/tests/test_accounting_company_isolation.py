@@ -136,3 +136,38 @@ class TestFourCompanyAccountingIsolation(AccountTestInvoicingCommon):
                     own.invoice_line_ids.write({'product_id': self.products[foreign.id].id})
                 self.assertEqual(own.company_id, company)
                 self.assertEqual(own.invoice_line_ids.product_id, self.products[company.id])
+
+
+    def test_draft_invoice_rejects_direct_foreign_custom_price_ids(self):
+        discount = self.env['lista.precios.tipo.descuento'].sudo().create({
+            'name': 'QA Invoice Price', 'descuento': 0})
+        rates = {}
+        for data in self.data:
+            company = data['company']
+            rates[company.id] = self.env['lista.precios.producto'].sudo().create({
+                'name': discount.id, 'product_id': self.products[company.id].product_tmpl_id.id,
+                'precio': 100})
+        for index, data in enumerate(self.data):
+            company = data['company']
+            other = self.data[(index + 1) % len(self.data)]['company']
+            moves = self._moves(data)
+            own, foreign = rates[company.id], rates[other.id]
+            vals = self._invoice_vals(data, 'out_invoice', 100)
+            vals['invoice_line_ids'][0][2].update({'precio_id': own.id, 'precio_ids': own.id})
+            move = moves.create(vals)
+            line = move.invoice_line_ids
+            self.assertEqual(move.state, 'draft')
+            self.assertEqual(line.precio_id, own)
+            self.assertEqual(line.precio_ids, own)
+            for field in ('precio_id', 'precio_ids'):
+                with self.subTest(company=company.id, field=field, operation='create'):
+                    bad = self._invoice_vals(data, 'out_invoice', 100)
+                    bad['invoice_line_ids'][0][2].update({'precio_id': own.id, 'precio_ids': own.id, field: foreign.id})
+                    with self.cr.savepoint(), self.assertRaises((AccessError, UserError, ValidationError)):
+                        moves.create(bad)
+                with self.subTest(company=company.id, field=field, operation='write'):
+                    with self.cr.savepoint(), self.assertRaises((AccessError, UserError, ValidationError)):
+                        line.write({field: foreign.id})
+                self.assertEqual(line.sudo()[field], own)
+            self.assertEqual(move.state, 'draft')
+            self.assertEqual(line.price_unit, 100)
