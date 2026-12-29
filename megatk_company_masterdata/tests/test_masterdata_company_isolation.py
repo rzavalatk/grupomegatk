@@ -340,6 +340,11 @@ class TestMasterDataCompanyIsolation(TransactionCase):
                         with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
                             model.create({'name': 'QA Forbidden Child', 'type': 'invoice',
                                           'parent_id': parent.id, **values})
+                with self.subTest(company=company.id, parent=parent.id, operation='context default create'):
+                    with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                        model.with_context(default_parent_id=parent.id).create({
+                            'name': 'QA Forbidden Default Child', 'type': 'invoice',
+                            'company_id': company.id})
                 with self.subTest(company=company.id, parent=parent.id, operation='write'):
                     with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
                         child.write({'parent_id': parent.id})
