@@ -412,3 +412,48 @@ class TestMasterDataCompanyIsolation(TransactionCase):
             company.sudo().write({'megatk_strict_masterdata': False})
             self.assertEqual(model.search([('id', '=', wrong_child.id)]).ids, wrong_child.ids)
             company.sudo().write({'megatk_strict_masterdata': True})
+
+
+    def test_custom_sale_price_catalog_respects_active_company(self):
+        # The custom sales-price tables hold independently sensitive discounts,
+        # costs and prices. Product ACL alone must not expose those rows.
+        user = new_test_user(self.env, login='qa_custom_sale_prices',
+            groups='base.group_user,product.group_product_manager,precios_megatk.manager_lista_precio_megatk',
+            company_id=self.companies[0].id, company_ids=[Command.set(self.companies.ids)])
+        discount = self.env['lista.precios.tipo.descuento'].sudo().create({
+            'name': 'QA Synthetic Discount', 'descuento': -5})
+        heads, lines, rates = {}, {}, {}
+        for company in self.companies:
+            heads[company.id] = self.env['lista.precios.megatk'].sudo().with_company(company).create({
+                'name': discount.id, 'company_id': company.id, 'descuento': -5})
+            lines[company.id] = self.env['lista.precios.megatk.line'].sudo().create({
+                'obj_padre': heads[company.id].id, 'product_id': self.products[company.id].id,
+                'precio_publico': 100, 'precio_descuento': 95, 'costo': 70})
+            rates[company.id] = self.env['lista.precios.producto'].sudo().create({
+                'name': discount.id, 'lista_id': heads[company.id].id,
+                'product_id': self.products[company.id].id, 'precio': 95, 'descuento': -5})
+        for company in self.companies:
+            for records, value_field, new_value in (
+                    (heads, 'descuento', -7),
+                    (lines, 'precio_descuento', 93),
+                    (rates, 'precio', 93)):
+                own = records[company.id]
+                foreign = records[(self.companies - company)[0].id]
+                model = own.browse().with_user(user).with_context(
+                    allowed_company_ids=[company.id] + (self.companies - company).ids)
+                before = foreign.sudo()[value_field]
+                with self.subTest(company=company.id, model=model._name, operation='search'):
+                    self.assertEqual(model.search([('id', 'in', [r.id for r in records.values()])]).ids, own.ids)
+                with self.subTest(company=company.id, model=model._name, operation='read'):
+                    with self.assertRaises(AccessError):
+                        model.browse(foreign.id).read([value_field])
+                with self.subTest(company=company.id, model=model._name, operation='write'):
+                    with self.cr.savepoint(), self.assertRaises(AccessError):
+                        model.browse(foreign.id).write({value_field: new_value})
+                self.assertEqual(foreign.sudo()[value_field], before)
+                with self.subTest(company=company.id, model=model._name, operation='own'):
+                    self.assertEqual(model.browse(own.id).read([value_field])[0]['id'], own.id)
+                    with self.cr.savepoint():
+                        model.browse(own.id).write({value_field: new_value})
+                        self.assertEqual(model.browse(own.id)[value_field], new_value)
+                        model.browse(own.id).write({value_field: before})
