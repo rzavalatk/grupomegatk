@@ -236,3 +236,49 @@ class TestMasterDataCompanyIsolation(TransactionCase):
                 order.order_line.write({'product_id': foreign_product.id})
             self.assertEqual(order.partner_id, vendor)
             self.assertEqual(order.order_line.product_id, product)
+
+    def test_supplier_price_lists_follow_active_company(self):
+        # Vendor prices, lead times and references must follow the active company,
+        # including a manager explicitly authorized for all four companies.
+        user = new_test_user(self.env, login='qa_supplier_pricelist_switch',
+            groups='base.group_user,base.group_partner_manager,product.group_product_manager,purchase.group_purchase_manager',
+            company_id=self.companies[0].id, company_ids=[Command.set(self.companies.ids)])
+        supplier_model = self.env['product.supplierinfo']
+        prices = {}
+        for company in self.companies:
+            model = supplier_model.with_user(user).with_context(allowed_company_ids=[company.id] + (self.companies - company).ids)
+            self.assertFalse(model.env.su)
+            prices[company.id] = model.create({'company_id': company.id,
+                'partner_id': self.vendors[company.id].id,
+                'product_tmpl_id': self.products[company.id].id,
+                'price': 25 + company.id, 'min_qty': 1, 'delay': 3})
+            self.assertEqual(prices[company.id].company_id, company)
+            self.assertEqual(prices[company.id].price, 25 + company.id)
+        all_ids = [rec.id for rec in prices.values()]
+        for company in self.companies:
+            other = (self.companies - company)[0]
+            model = supplier_model.with_user(user).with_context(allowed_company_ids=[company.id] + (self.companies - company).ids)
+            own = model.browse(prices[company.id].id)
+            foreign = model.browse(prices[other.id].id)
+            with self.subTest(company=company.id, operation='search'):
+                self.assertEqual(model.search([('id', 'in', all_ids)]).ids, own.ids)
+            with self.subTest(company=company.id, operation='read'):
+                with self.assertRaises(AccessError):
+                    foreign.read(['price', 'delay'])
+            base = {'company_id': company.id, 'partner_id': self.vendors[company.id].id,
+                'product_tmpl_id': self.products[company.id].id, 'price': 99, 'min_qty': 1, 'delay': 3}
+            for field, value in (('partner_id', self.vendors[other.id].id),
+                    ('product_tmpl_id', self.products[other.id].id),
+                    ('company_id', False), ('company_id', other.id)):
+                with self.subTest(company=company.id, operation='create', field=field, value=value):
+                    with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                        model.create(dict(base, **{field: value}))
+                with self.subTest(company=company.id, operation='write', field=field, value=value):
+                    with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                        own.write({field: value})
+            with self.subTest(company=company.id, operation='legitimate price edit'):
+                own.write({'price': 35 + company.id})
+                self.assertEqual(own.price, 35 + company.id)
+                self.assertEqual(own.company_id, company)
+                self.assertEqual(own.partner_id, self.vendors[company.id])
+                self.assertEqual(own.product_tmpl_id, self.products[company.id])
