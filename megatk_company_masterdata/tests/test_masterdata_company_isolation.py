@@ -396,3 +396,19 @@ class TestMasterDataCompanyIsolation(TransactionCase):
                             model.browse(child.id).write({'name': 'QA Forbidden Modification'})
                 self.assertEqual(child.sudo().company_id, company)
                 self.assertEqual(child.sudo().parent_id, parent)
+            # Commercial root remains foreign even though the immediate
+            # contact is owned by the active company. Do not expose descendants.
+            wrong_child = fixtures[1]
+            nested = self.env['res.partner'].sudo().with_company(company).create({
+                'name': 'QA Historical Nested Contact', 'type': 'contact',
+                'company_id': company.id, 'parent_id': wrong_child.id})
+            self.assertEqual(nested.company_id, company)
+            self.assertEqual(nested.commercial_partner_id, foreign)
+            self.assertFalse(model.search([('id', '=', nested.id)]))
+            with self.assertRaises(AccessError):
+                model.browse(nested.id).read(['name'])
+            self.assertEqual(nested.sudo().parent_id, wrong_child)
+            # When strict mode is off, original data is still available.
+            company.sudo().write({'megatk_strict_masterdata': False})
+            self.assertEqual(model.search([('id', '=', wrong_child.id)]).ids, wrong_child.ids)
+            company.sudo().write({'megatk_strict_masterdata': True})
