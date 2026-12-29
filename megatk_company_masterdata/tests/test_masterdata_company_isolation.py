@@ -269,6 +269,7 @@ class TestMasterDataCompanyIsolation(TransactionCase):
                 'product_tmpl_id': self.products[company.id].id, 'price': 99, 'min_qty': 1, 'delay': 3}
             for field, value in (('partner_id', self.vendors[other.id].id),
                     ('product_tmpl_id', self.products[other.id].id),
+                    ('product_id', self.products[other.id].product_variant_id.id),
                     ('company_id', False), ('company_id', other.id)):
                 with self.subTest(company=company.id, operation='create', field=field, value=value):
                     with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
@@ -282,3 +283,34 @@ class TestMasterDataCompanyIsolation(TransactionCase):
                 self.assertEqual(own.company_id, company)
                 self.assertEqual(own.partner_id, self.vendors[company.id])
                 self.assertEqual(own.product_tmpl_id, self.products[company.id])
+
+    def test_supplier_prices_legacy_ownership_requires_classification(self):
+        company, other = self.companies[:2]
+        model = self.env['product.supplierinfo']
+        # Simulate existing legacy metadata; never change production history.
+        shared = model.sudo().create({'company_id': False, 'partner_id': self.vendors[company.id].id,
+            'product_tmpl_id': self.products[company.id].id, 'price': 11})
+        foreign_link = model.sudo().create({'company_id': company.id, 'partner_id': self.vendors[other.id].id,
+            'product_tmpl_id': self.products[company.id].id, 'price': 22})
+        user = new_test_user(self.env, login='qa_supplier_legacy',
+            groups='base.group_user,base.group_partner_manager,product.group_product_manager,purchase.group_purchase_manager',
+            company_id=company.id, company_ids=[Command.set(self.companies.ids)])
+        scoped = model.with_user(user).with_context(allowed_company_ids=[company.id] + (self.companies - company).ids)
+        self.assertFalse(scoped.search([('id', 'in', (shared | foreign_link).ids)]))
+        for record in (shared, foreign_link):
+            with self.assertRaises(AccessError):
+                scoped.browse(record.id).read(['price'])
+            with self.assertRaises(AccessError), self.cr.savepoint():
+                scoped.browse(record.id).write({'price': 99})
+        self.assertFalse(shared.company_id)
+        self.assertEqual(shared.price, 11)
+        self.assertEqual(foreign_link.partner_id, self.vendors[other.id])
+        self.assertEqual(foreign_link.price, 22)
+        # A normal create without an explicit company belongs to the active one.
+        own = scoped.create({'partner_id': self.vendors[company.id].id,
+            'product_id': self.products[company.id].product_variant_id.id, 'price': 33})
+        self.assertEqual(own.company_id, company)
+        self.assertEqual(own.product_tmpl_id, self.products[company.id])
+        # Keep old behavior when the feature is not enabled; legacy data remains intact.
+        company.write({'megatk_strict_masterdata': False})
+        self.assertEqual(scoped.search([('id', '=', shared.id)]).ids, shared.ids)
