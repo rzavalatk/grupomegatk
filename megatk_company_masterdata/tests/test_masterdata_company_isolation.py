@@ -314,3 +314,36 @@ class TestMasterDataCompanyIsolation(TransactionCase):
         # Keep old behavior when the feature is not enabled; legacy data remains intact.
         company.write({'megatk_strict_masterdata': False})
         self.assertEqual(scoped.search([('id', '=', shared.id)]).ids, shared.ids)
+
+    def test_contact_hierarchy_respects_active_company(self):
+        # A manager with all four companies enabled must not link delivery,
+        # invoice or ordinary contacts to a foreign or unclassified parent.
+        manager = new_test_user(self.env, login='qa_contact_hierarchy',
+            groups='base.group_user,base.group_partner_manager',
+            company_id=self.companies[0].id, company_ids=[Command.set(self.companies.ids)])
+        parents = {c.id: self.env['res.partner'].sudo().with_company(c).create({
+            'name': 'QA Company Parent %s' % c.id, 'is_company': True, 'company_id': c.id,
+        }) for c in self.companies}
+        legacy = self.env['res.partner'].sudo().create({'name': 'QA Unclassified Parent',
+            'is_company': True, 'company_id': False})
+        for company in self.companies:
+            model = self.env['res.partner'].with_user(manager).with_context(
+                allowed_company_ids=[company.id] + (self.companies - company).ids)
+            own = parents[company.id]
+            child = model.create({'name': 'QA Delivery Contact', 'type': 'delivery', 'parent_id': own.id})
+            self.assertEqual(child.company_id, company)
+            self.assertEqual(child.parent_id, own)
+            foreign = parents[(self.companies - company)[0].id]
+            for parent in (foreign, legacy):
+                for values in ({}, {'company_id': company.id}):
+                    with self.subTest(company=company.id, parent=parent.id, values=values):
+                        with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                            model.create({'name': 'QA Forbidden Child', 'type': 'invoice',
+                                          'parent_id': parent.id, **values})
+                with self.subTest(company=company.id, parent=parent.id, operation='write'):
+                    with self.assertRaises((AccessError, UserError, ValidationError)), self.cr.savepoint():
+                        child.write({'parent_id': parent.id})
+            self.assertEqual(child.parent_id, own)
+            self.assertEqual(child.company_id, company)
+            child.write({'name': 'QA Updated Delivery Contact'})
+            self.assertEqual(child.name, 'QA Updated Delivery Contact')
